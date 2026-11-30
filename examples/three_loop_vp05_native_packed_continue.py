@@ -5,10 +5,11 @@ from examples import three_loop_vp05_native_boundary_shell as prev
 n=prev.n;b=prev.b;v=prev.v
 ROOT=n.BASE/"output"/"vp05_independent_ibp_native08"
 OBS={69:(135000,89345,59376749),196:(65000,52538,57204542),200:(105000,78380,53615833)}
-CAP=120000000
+CAP=300000000
+FILL_MAX=100000
 GB=10**9
 MIN_BATCH=64
-OBS08={69:(193050,110983,94559540),196:(105000,78118,104011758),200:(170000,108502,99713108)}
+OBS08={69:(193050,110983,94559540),196:(112500,82059,113092856),200:(190000,116915,119502841)}
 SOURCE_SHA={69:"73e119402c69bd13510f68c823c6f0b84ebab278fbc26ef1ff3071571e6efc15",196:"bff2ff445bec43223a01843a06a2e94d8b3c607cb7cc1ca7027ab8f603d8732c",200:"be8f572d57590a562a7ab88cf89818cb5747d8205ab3c95aa20709cd567fa9e7"}
 
 class NativeStop(RuntimeError):
@@ -81,7 +82,7 @@ def run_native(cmd,paths,deadline,reserve):
                 raise
     return time.monotonic()-started,peak
 
-def job(sec,kernel,exe,work,deadline,batch,paths,cap):
+def job(sec,kernel,exe,work,deadline,batch,paths,cap,fill):
     source=prev.ROOT/f"sec{sec}_s5_p0.bin"
     original,_=header(source)
     if original["meta"]!=prev.meta(sec,5,0,"empty") or tuple(original[k] for k in ("cursor","rank","terms"))!=OBS[sec]:raise RuntimeError("Native07 source scope")
@@ -100,10 +101,12 @@ def job(sec,kernel,exe,work,deadline,batch,paths,cap):
     ev={ij:[(b.c.old.evaluate(x,p,z),tuple(b.c.old.evaluate(y,p,z) for y in cs)) for x,cs in entries] for ij,entries in kernel.items()}
     cursor=state["cursor"];maximum=batch
     # Start below the known failed 5000-row transactions.
-    if sec in (196,200):batch=min(batch,2500)
+    if sec==196:batch=min(batch,1250)
+    if sec==200:batch=min(batch,2500)
     iterator=itertools.islice(b.c.rows(sec,5),cursor,None)
     v.log("VP05_NATIVE08_RESUME",sector=sec,rows=cursor,rank=state["rank"],terms=state["terms"],source_sha256=digest)
     reason=None
+    if state["terms"]>cap:raise RuntimeError("Requested term cap below saved state")
     while cursor<end and time.monotonic()<deadline:
         stop=min(cursor+batch,end)
         started=time.monotonic()
@@ -121,7 +124,7 @@ def job(sec,kernel,exe,work,deadline,batch,paths,cap):
             before,_=header(current)
             if before!=state:raise RuntimeError("Current checkpoint changed")
             v.log("VP05_NATIVE08_BATCH",sector=sec,start=cursor,stop=stop)
-            cmd=["wsl","--exec",n.wslpath(exe),n.wslpath(current),n.wslpath(inp),n.wslpath(out),n.wslpath(mf),str(p),str(cursor),str(state["rank"]),str(state["keys"]),str(state["terms"]),str(stop),str(cap)]
+            cmd=["wsl","--exec",n.wslpath(exe),n.wslpath(current),n.wslpath(inp),n.wslpath(out),n.wslpath(mf),str(p),str(cursor),str(state["rank"]),str(state["keys"]),str(state["terms"]),str(stop),str(cap),str(fill)]
             native_s,peak=run_native(cmd,paths,min(deadline,time.monotonic()+1560),8*cap+GB)
             new,checksum=header(out,False)
             if new["meta"]!=meta or new["cursor"]!=stop or not state["rank"]<=new["rank"]<=state["rank"]+stop-cursor or not state["terms"]<=new["terms"]<=cap:raise RuntimeError("Output scope")
@@ -150,9 +153,9 @@ def job(sec,kernel,exe,work,deadline,batch,paths,cap):
     return result
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument("--hours",type=float,default=12);ap.add_argument("--batch-rows",type=int,default=5000);ap.add_argument("--term-cap",type=int,default=CAP);ap.add_argument("--swap-volume",type=Path,default=None)
+    ap=argparse.ArgumentParser();ap.add_argument("--hours",type=float,default=12);ap.add_argument("--batch-rows",type=int,default=5000);ap.add_argument("--term-cap",type=int,default=CAP);ap.add_argument("--fill-cap",type=int,default=FILL_MAX);ap.add_argument("--swap-volume",type=Path,default=None)
     args=ap.parse_args()
-    if not 0<args.hours<=12 or not 64<=args.batch_rows<=5000 or not 60000000<=args.term_cap<=CAP:ap.error("Invalid scope")
+    if not 0<args.hours<=12 or not 64<=args.batch_rows<=5000 or not 120000000<=args.term_cap<=CAP or not 20000<=args.fill_cap<=FILL_MAX:ap.error("Invalid scope")
     ROOT.mkdir(exist_ok=True);lock=ROOT/"running.lock"
     with lock.open("x") as f:f.write(str(os.getpid()))
     deadline=time.monotonic()+args.hours*3600
@@ -167,9 +170,9 @@ def main():
         with tempfile.TemporaryDirectory(prefix="native08_",dir=ROOT) as folder:
             work=Path(folder);exe=work/"native"
             subprocess.run(["wsl","--exec","g++","-std=c++17","-O3","-Wall","-Wextra",n.wslpath(n.BASE/"examples"/"vp05_native_packed.cpp"),"-o",n.wslpath(exe)],check=True,timeout=120)
-            for sec in (69,196,200):
+            for sec in (69,200,196):
                 if time.monotonic()>=deadline:break
-                results.append(job(sec,kernel,exe,work,deadline,args.batch_rows,paths,args.term_cap))
+                results.append(job(sec,kernel,exe,work,deadline,args.batch_rows,paths,args.term_cap,args.fill_cap))
         v.log("VP05_NATIVE08_NOT_CLOSURE",results=results,full_closure_proven=False)
     finally:lock.unlink()
 if __name__=="__main__":main()
