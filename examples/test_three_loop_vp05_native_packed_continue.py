@@ -15,7 +15,8 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,"checksum"):m.header(p)
     def test_observed(self):
         self.assertEqual(sum(x[0] for x in m.OBS.values()),305000)
-        self.assertEqual(m.CAP,120000000)
+        self.assertEqual(m.CAP,300000000)
+        self.assertEqual(m.FILL_MAX,100000)
     def test_native_resume(self):
         import os,subprocess,time
         b=m.b;n=m.n;p=1000003
@@ -38,7 +39,7 @@ class Tests(unittest.TestCase):
             mf.write_text(json.dumps(meta,separators=(",",":")),encoding="ascii")
             with inp.open("wb") as f:
                 for raw in rows[1:]:n.write_row(f,((b.c.key(k),v%p) for k,v in raw.items() if v%p))
-            subprocess.run(prefix+[conv(exe),conv(src),conv(inp),conv(out),conv(mf),str(p),"1",str(h["rank"]),str(h["keys"]),str(h["terms"]),"4",str(m.CAP)],check=True,timeout=60)
+            subprocess.run(prefix+[conv(exe),conv(src),conv(inp),conv(out),conv(mf),str(p),"1",str(h["rank"]),str(h["keys"]),str(h["terms"]),"4",str(m.CAP),str(m.FILL_MAX)],check=True,timeout=60)
             _,checksum=m.header(out,False)
             with out.open("ab") as f:f.write(checksum)
             cursor,actual,_,_=b.load(out,meta,p)
@@ -59,8 +60,8 @@ class Tests(unittest.TestCase):
         self.assertEqual(m.next_batch(5000,100,5000),5000)
         self.assertEqual(m.next_batch(1250,600,5000),1250)
     def test_resume_observations(self):
-        self.assertEqual(sum(x[0] for x in m.OBS08.values()),468050)
-        self.assertEqual(sum(193050-x[0] for x in m.OBS08.values()),111100)
+        self.assertEqual(sum(x[0] for x in m.OBS08.values()),495550)
+        self.assertEqual(sum(193050-x[0] for x in m.OBS08.values()),83600)
 if __name__=="__main__":unittest.main()
 
 
