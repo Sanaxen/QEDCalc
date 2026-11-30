@@ -17,7 +17,8 @@ struct Hash { size_t operator()(K k) const {
     return std::hash<uint64_t>{}(uint64_t(k)) ^ (std::hash<uint64_t>{}(uint64_t(k>>64))<<1);
 }};
 using Pivot=std::vector<std::pair<K,U>>;
-static constexpr U FILL=20000, CAP=120000000;
+static constexpr U FILL_MAX=100000, CAP=300000000;
+static U FILL=FILL_MAX;
 static uint64_t peak_ram=0,peak_swap=0;
 static bool warned=false;
 static auto start=std::chrono::steady_clock::now();
@@ -106,7 +107,8 @@ void save(const std::string& path,const Store& st,U cursor,const std::string& me
 int main(int argc,char**argv){
     try{
         // source, raw input, output payload, meta file, p,cursor,rank,keys,terms,end,cap
-        if(argc!=12)throw std::runtime_error("argument count");
+        if(argc!=12&&argc!=13)throw std::runtime_error("argument count");
+        if(argc==13){auto requested=std::stoull(argv[12]);if(requested<20000||requested>FILL_MAX)throw std::runtime_error("fill scope");FILL=U(requested);}
         U p=std::stoul(argv[5]),cursor=std::stoul(argv[6]),rank=std::stoul(argv[7]),keys=std::stoul(argv[8]),end=std::stoul(argv[10]);
         uint64_t terms=std::stoull(argv[9]),cap=std::stoull(argv[11]);
         if((p!=1000003&&p!=1000033)||end<cursor||end-cursor>5000||cap>CAP||terms>cap)throw std::runtime_error("scope");
@@ -119,11 +121,11 @@ int main(int argc,char**argv){
             guard();Row r=readrow(in,p);for(auto x:r)if(!canonical(x.first))throw std::runtime_error("raw key");
             U steps=0;
             while(!r.empty()){
-                if(r.size()>FILL)throw std::runtime_error("fill cap");
+                if(r.size()>FILL)throw std::runtime_error("fill cap at row "+std::to_string(cursor)+" size "+std::to_string(r.size()));
                 K lead=r.rbegin()->first;U factor=r.rbegin()->second;
                 auto it=st.lookup.find(lead);
                 if(it==st.lookup.end()){
-                    if(st.terms+r.size()>cap)throw std::runtime_error("term cap");
+                    if(st.terms+r.size()>cap)throw std::runtime_error("term cap at row "+std::to_string(cursor)+" proposed "+std::to_string(st.terms+r.size()));
                     U inv=power(factor,p-2,p);
                     Record row{cursor,st.intern(lead),{}};row.data.reserve(r.size());
                     for(auto x:r)row.data.emplace_back(st.intern(x.first),uint64_t(x.second)*inv%p);
