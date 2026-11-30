@@ -50,5 +50,17 @@ class Tests(unittest.TestCase):
             self.assertEqual(actual.terms,store.terms)
             self.assertEqual({k:dict(actual.items(k)) for k in actual.piv},{k:dict(store.items(k)) for k in store.piv})
             self.assertEqual(n.sha(src),original)
+    def test_adaptive_batch(self):
+        self.assertEqual(m.next_batch(5000,0,5000,True),2500)
+        self.assertEqual(m.next_batch(2500,0,5000,True),1250)
+        self.assertEqual(m.next_batch(1250,1000,5000),625)
+        self.assertEqual(m.next_batch(625,100,5000),1250)
+        self.assertEqual(m.next_batch(64,0,5000,True),64)
+        self.assertEqual(m.next_batch(5000,100,5000),5000)
+        self.assertEqual(m.next_batch(1250,600,5000),1250)
+    def test_resume_observations(self):
+        self.assertEqual(sum(x[0] for x in m.OBS08.values()),468050)
+        self.assertEqual(sum(193050-x[0] for x in m.OBS08.values()),111100)
 if __name__=="__main__":unittest.main()
+
 
