@@ -7,6 +7,18 @@ ROOT=n.BASE/"output"/"vp05_independent_ibp_native08"
 OBS={69:(135000,89345,59376749),196:(65000,52538,57204542),200:(105000,78380,53615833)}
 CAP=120000000
 GB=10**9
+MIN_BATCH=64
+OBS08={69:(193050,110983,94559540),196:(105000,78118,104011758),200:(170000,108502,99713108)}
+SOURCE_SHA={69:"73e119402c69bd13510f68c823c6f0b84ebab278fbc26ef1ff3071571e6efc15",196:"bff2ff445bec43223a01843a06a2e94d8b3c607cb7cc1ca7027ab8f603d8732c",200:"be8f572d57590a562a7ab88cf89818cb5747d8205ab3c95aa20709cd567fa9e7"}
+
+class NativeStop(RuntimeError):
+    pass
+
+def next_batch(batch,elapsed,maximum,timed_out=False):
+    if timed_out:return max(MIN_BATCH,batch//2)
+    if elapsed>900:return max(MIN_BATCH,batch//2)
+    if elapsed<300:return min(maximum,max(MIN_BATCH,batch*2))
+    return batch
 
 def header(path,checked=True):
     if path.is_symlink() or not path.is_file():raise RuntimeError("Checkpoint path")
@@ -40,42 +52,61 @@ def host_guard(paths,reserve=0):
         if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):raise RuntimeError("Host memory query")
         if m.available<8*1024**3:print("VP05_NATIVE08_HOST_RAM_WARNING available="+str(m.available),flush=True)
         if m.available_page<512*1024**2:raise RuntimeError("Host critical commit reserve")
-        return m.available
+        return (m.total-m.available)/1024**3
     return None
 
 def run_native(cmd,paths,deadline,reserve):
-    with subprocess.Popen(cmd) as proc:
-        try:
-            while proc.poll() is None:
-                host_guard(paths,reserve)
-                if time.monotonic()>=deadline:raise TimeoutError("Time budget")
-                time.sleep(5)
-            if proc.returncode:raise RuntimeError("Native exit "+str(proc.returncode))
-        except BaseException:
-            if proc.poll() is None:
-                import re
-                subprocess.run(["wsl","--exec","pkill","-f","^"+re.escape(cmd[2])+" "],check=False,timeout=15)
-                if proc.poll() is None:proc.kill()
-            raise
+    started=time.monotonic();peak=0
+    # Redirect stderr to disk to avoid pipe backpressure and distinguish actual
+    # native time cap from term, fill, memory and unknown failures.
+    with tempfile.TemporaryFile(mode="w+b") as err:
+        with subprocess.Popen(cmd,stderr=err) as proc:
+            try:
+                while proc.poll() is None:
+                    used=host_guard(paths,reserve)
+                    if used is not None:peak=max(peak,used)
+                    if time.monotonic()>=deadline:raise TimeoutError("Time budget")
+                    time.sleep(5)
+                err.seek(0)
+                detail=err.read(65536).decode("utf-8","replace").strip()
+                if detail:print(detail,flush=True)
+                if proc.returncode:
+                    reason=detail.splitlines()[-1] if detail else "unknown"
+                    raise NativeStop("Native exit "+str(proc.returncode)+": "+reason)
+            except BaseException:
+                if proc.poll() is None:
+                    import re
+                    subprocess.run(["wsl","--exec","pkill","-f","^"+re.escape(cmd[2])+" "],check=False,timeout=15)
+                    if proc.poll() is None:proc.kill()
+                raise
+    return time.monotonic()-started,peak
 
 def job(sec,kernel,exe,work,deadline,batch,paths,cap):
     source=prev.ROOT/f"sec{sec}_s5_p0.bin"
     original,_=header(source)
     if original["meta"]!=prev.meta(sec,5,0,"empty") or tuple(original[k] for k in ("cursor","rank","terms"))!=OBS[sec]:raise RuntimeError("Native07 source scope")
     digest=n.sha(source)
+    if digest!=SOURCE_SHA[sec]:raise RuntimeError("Native07 source SHA mismatch")
     meta={**b.meta(sec,5,0),"native_batch":8,"source_sha256":digest}
     path=ROOT/source.name
     if path.exists():
         state,_=header(path)
         if state["meta"]!=meta or not OBS[sec][0]<=state["cursor"]<=b.c.expected(5):raise RuntimeError("Resume scope")
-    else:state=original
+    else:raise RuntimeError("Native08 checkpoint missing; preserve prior state")
+    observed=OBS08[sec]
+    if state["cursor"]<observed[0] or state["rank"]<observed[1] or state["terms"]<observed[2]:raise RuntimeError("Native08 checkpoint regression")
+    if state["cursor"]==observed[0] and tuple(state[k] for k in ("cursor","rank","terms"))!=observed:raise RuntimeError("Native08 observed state mismatch")
     p,z,d=b.c.old.POINTS[0];end=b.c.expected(5)
     ev={ij:[(b.c.old.evaluate(x,p,z),tuple(b.c.old.evaluate(y,p,z) for y in cs)) for x,cs in entries] for ij,entries in kernel.items()}
-    cursor=state["cursor"];iterator=itertools.islice(b.c.rows(sec,5),cursor,None)
+    cursor=state["cursor"];maximum=batch
+    # Start below the known failed 5000-row transactions.
+    if sec in (196,200):batch=min(batch,2500)
+    iterator=itertools.islice(b.c.rows(sec,5),cursor,None)
     v.log("VP05_NATIVE08_RESUME",sector=sec,rows=cursor,rank=state["rank"],terms=state["terms"],source_sha256=digest)
     reason=None
     while cursor<end and time.monotonic()<deadline:
         stop=min(cursor+batch,end)
+        started=time.monotonic()
         inp=work/"raw.in";out=work/"packed.payload";mf=work/"meta.json"
         try:
             host_guard(paths,8*cap+GB)
@@ -91,15 +122,25 @@ def job(sec,kernel,exe,work,deadline,batch,paths,cap):
             if before!=state:raise RuntimeError("Current checkpoint changed")
             v.log("VP05_NATIVE08_BATCH",sector=sec,start=cursor,stop=stop)
             cmd=["wsl","--exec",n.wslpath(exe),n.wslpath(current),n.wslpath(inp),n.wslpath(out),n.wslpath(mf),str(p),str(cursor),str(state["rank"]),str(state["keys"]),str(state["terms"]),str(stop),str(cap)]
-            run_native(cmd,paths,min(deadline,time.monotonic()+1560),8*cap+GB)
+            native_s,peak=run_native(cmd,paths,min(deadline,time.monotonic()+1560),8*cap+GB)
             new,checksum=header(out,False)
             if new["meta"]!=meta or new["cursor"]!=stop or not state["rank"]<=new["rank"]<=state["rank"]+stop-cursor or not state["terms"]<=new["terms"]<=cap:raise RuntimeError("Output scope")
             with out.open("ab") as f:f.write(checksum);f.flush();os.fsync(f.fileno())
             if header(out)[0]!=new or n.sha(source)!=digest:raise RuntimeError("Checkpoint/source verification")
             os.replace(out,path);state=new;cursor=stop
-            v.log("VP05_NATIVE08_SAVED",sector=sec,rows=cursor,rank=state["rank"],terms=state["terms"])
-        except (RuntimeError,TimeoutError) as exc:
-            if str(exc).startswith(("Native exit ","Disk reserve guard","Host critical commit reserve","Time budget")):reason=str(exc);break
+            v.log("VP05_NATIVE08_SAVED",sector=sec,rows=cursor,rank=state["rank"],terms=state["terms"],native_process_s=native_s,batch_elapsed_s=time.monotonic()-started,peak_windows_ram_gib=peak)
+            batch=next_batch(batch,native_s,maximum)
+        except (NativeStop,TimeoutError) as exc:
+            timed_out=str(exc).endswith(": native time cap") or isinstance(exc,TimeoutError)
+            if timed_out and time.monotonic()<deadline and batch>MIN_BATCH:
+                old_batch=batch;batch=next_batch(batch,0,maximum,True)
+                # Failed input iterator was consumed; restart at durable cursor.
+                iterator=itertools.islice(b.c.rows(sec,5),cursor,None)
+                v.log("VP05_NATIVE08_RETRY",sector=sec,rows=cursor,old_batch=old_batch,new_batch=batch,reason=str(exc))
+                continue
+            reason=str(exc);break
+        except RuntimeError as exc:
+            if str(exc).startswith(("Disk reserve guard","Host critical commit reserve")):reason=str(exc);break
             raise
         finally:
             inp.unlink(missing_ok=True);out.unlink(missing_ok=True);mf.unlink(missing_ok=True)
