@@ -16,6 +16,8 @@ if /I "%MODE%"=="plan" goto :plan
 if /I "%MODE%"=="status" goto :status
 if /I "%MODE%"=="run" goto :run
 if /I "%MODE%"=="resume" goto :resume
+if /I "%MODE%"=="defer" goto :defer
+if /I "%MODE%"=="release" goto :release
 goto :usage
 
 :plan
@@ -54,12 +56,26 @@ if "%ARG2%"=="" (
 )
 exit /b %ERRORLEVEL%
 
+:defer
+if "%ARG2%"=="" goto :usage
+if "%ARG3%"=="" goto :usage
+".venv\Scripts\python.exe" -m examples.three_loop_master_basis_batch_controller --defer "%ARG2%" --reason "%ARG3%"
+exit /b %ERRORLEVEL%
+
+:release
+if "%ARG2%"=="" goto :usage
+if not "%ARG3%"=="" goto :usage
+".venv\Scripts\python.exe" -m examples.three_loop_master_basis_batch_controller --release "%ARG2%"
+exit /b %ERRORLEVEL%
+
 :usage
 echo Usage:
 echo   %~nx0 plan [START_FAMILY] [MAX_FAMILIES]
 echo   %~nx0 run [START_FAMILY] [MAX_FAMILIES]
 echo   %~nx0 resume [MAX_FAMILIES]
 echo   %~nx0 status
+echo   %~nx0 defer FAMILY "REASON"
+echo   %~nx0 release FAMILY
 echo.
 echo Examples:
 echo   %~nx0 plan Q12_full 5
