@@ -2,6 +2,7 @@
 Separate diagnostic output; never changes canonical audits or registry.
 """
 import argparse,hashlib,json,subprocess,sys
+from examples.three_loop_master_basis_batch_controller import _controller_lock
 from pathlib import Path
 from examples import three_loop_master_basis_candidate_closure as closure
 from three_loop.master_basis_api import build_family_spec,export_kira_project,find_master_list,parse_integral
@@ -59,8 +60,8 @@ def plan(family,baseline,envelope):
     return spec,jobs,pins
 
 def state(project,item,family):
-    if not project.exists():return "new",None
     if project.is_symlink():raise RuntimeError("Linked project")
+    if not project.exists():return "new",None
     manifest=project/"sector_pilot_manifest.json"
     data=json.loads(manifest.read_text(encoding="utf-8"))
     if data["item"]!=item or set(data["sha256"])!=set(FILES) or any(sha(project/f)!=h for f,h in data["sha256"].items()):
@@ -119,4 +120,8 @@ if __name__=="__main__":
     p.add_argument("--family",required=True)
     p.add_argument("--baseline",required=True)
     p.add_argument("--envelope",required=True)
-    raise SystemExit(run(p.parse_args()))
+    args=p.parse_args()
+    if args.mode=="run":
+        with _controller_lock():
+            raise SystemExit(run(args))
+    raise SystemExit(run(args))
