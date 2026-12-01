@@ -912,6 +912,65 @@ def show_status() -> None:
         print(f"  {row.get('key')}: {row.get('status')} {row.get('detail','')}")
 
 
+def _run_family(family: str) -> int:
+    spec = master_basis_api.build_family_spec(family)
+    baseline = spec.baseline_seed
+    print(
+        f"\n##### FAMILY {family} baseline={baseline.tag} #####",
+        flush=True,
+    )
+    steps = family_steps(family)
+    queue_keys = {step.key for step in build_queue(start_family=family)}
+    for step in steps:
+        if step.key not in queue_keys:
+            print(f"SKIP existing/pass: {step.key}", flush=True)
+            continue
+        code = _run_step(step)
+        if code:
+            print(
+                f"STOP: {step.key} failed; fix API/config and rerun with "
+                f"--run --start-family {family}",
+                flush=True,
+            )
+            return code
+
+    boundary_solver = steps[1].solver if len(steps) > 1 else steps[0].solver
+    code, audit = _run_boundary_audit(family, baseline.tag, boundary_solver)
+    if code or not audit.get("audit_pass"):
+        print(f"STOP: boundary audit failed for {family}", flush=True)
+        return code or 24
+
+    if audit.get("union_reduction_needed"):
+        print(f"{family}: seed-dependent masters detected; entering union rescue.", flush=True)
+        code = _run_union_rescue(family, baseline.tag)
+        if code:
+            return code
+        return 0
+
+    if not audit.get("stable_under_one_axis_extensions"):
+        print(
+            f"STOP: {family} is neither stable nor marked for union reduction.",
+            flush=True,
+        )
+        return 25
+
+    count = int(audit.get("baseline_master_count", 0))
+    source = str(audit.get("baseline_master_source") or "")
+    if count <= 0 or not source:
+        print(f"STOP: invalid stable baseline metadata for {family}", flush=True)
+        return 26
+    _record_promotion_ready(
+        family,
+        baseline.tag,
+        basis_count=count,
+        basis_source=source,
+        proof_mode="stable-one-axis-baseline",
+        proof_audit=str(_boundary_audit_path(family, baseline.tag, boundary_solver)),
+    )
+
+    return 0
+
+
 def run_batch(
     start_family: str | None,
     max_families: int | None,
@@ -958,64 +1017,13 @@ def run_batch(
         flush=True,
     )
 
-    for index, family in enumerate(families, start=1):
+    for family in families:
         if _family_is_ready(family):
             print(f"SKIP promotion-ready family: {family}", flush=True)
             continue
-        spec = master_basis_api.build_family_spec(family)
-        baseline = spec.baseline_seed
-        print(
-            f"\n##### FAMILY {index}/{len(families)} {family} baseline={baseline.tag} #####",
-            flush=True,
-        )
-        steps = family_steps(family)
-        queue_keys = {step.key for step in build_queue(start_family=family)}
-        for step in steps:
-            if step.key not in queue_keys:
-                print(f"SKIP existing/pass: {step.key}", flush=True)
-                continue
-            code = _run_step(step)
-            if code:
-                print(
-                    f"STOP: {step.key} failed; fix API/config and rerun with "
-                    f"--run --start-family {family}",
-                    flush=True,
-                )
-                return code
-
-        boundary_solver = steps[1].solver if len(steps) > 1 else steps[0].solver
-        code, audit = _run_boundary_audit(family, baseline.tag, boundary_solver)
-        if code or not audit.get("audit_pass"):
-            print(f"STOP: boundary audit failed for {family}", flush=True)
-            return code or 24
-
-        if audit.get("union_reduction_needed"):
-            print(f"{family}: seed-dependent masters detected; entering union rescue.", flush=True)
-            code = _run_union_rescue(family, baseline.tag)
-            if code:
-                return code
-            continue
-
-        if not audit.get("stable_under_one_axis_extensions"):
-            print(
-                f"STOP: {family} is neither stable nor marked for union reduction.",
-                flush=True,
-            )
-            return 25
-
-        count = int(audit.get("baseline_master_count", 0))
-        source = str(audit.get("baseline_master_source") or "")
-        if count <= 0 or not source:
-            print(f"STOP: invalid stable baseline metadata for {family}", flush=True)
-            return 26
-        _record_promotion_ready(
-            family,
-            baseline.tag,
-            basis_count=count,
-            basis_source=source,
-            proof_mode="stable-one-axis-baseline",
-            proof_audit=str(_boundary_audit_path(family, baseline.tag, boundary_solver)),
-        )
+        code = _run_family(family)
+        if code:
+            return code
 
     print(
         "All scheduled families reached promotion-ready status. "
