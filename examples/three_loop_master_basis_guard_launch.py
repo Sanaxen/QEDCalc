@@ -5,18 +5,66 @@ from three_loop.integral_family_classification import ROOT
 GB=10**9
 GIB=1024**3
 
-def host_reason(project):
-    system=Path(os.environ.get("SystemDrive","C:")+"/")
-    free=min(shutil.disk_usage(project).free,shutil.disk_usage(system).free)
+def system_memory():
+    class P(ctypes.Structure):
+        _fields_=[("cb",ctypes.c_ulong)]+[(name,ctypes.c_size_t) for name in
+            ("CommitTotal","CommitLimit","CommitPeak","PhysicalTotal","PhysicalAvailable",
+             "SystemCache","KernelTotal","KernelPaged","KernelNonpaged","PageSize")]+[
+             (name,ctypes.c_ulong) for name in ("HandleCount","ProcessCount","ThreadCount")]
+    p=P();p.cb=ctypes.sizeof(p)
+    if not ctypes.windll.psapi.GetPerformanceInfo(ctypes.byref(p),p.cb):
+        raise RuntimeError("GetPerformanceInfo failed")
+    if not p.PageSize or not p.CommitLimit:
+        raise RuntimeError("Invalid performance counters")
+    return {"commit_total_bytes":p.CommitTotal*p.PageSize,
+            "commit_limit_bytes":p.CommitLimit*p.PageSize,
+            "commit_available_bytes":max(0,p.CommitLimit-p.CommitTotal)*p.PageSize,
+            "physical_available_bytes":p.PhysicalAvailable*p.PageSize}
+
+def pagefile_usage():
+    # CIM reports actual pagefile usage in MiB, not reserved commit.
+    raw=subprocess.check_output(["powershell.exe","-NoProfile","-NonInteractive","-Command",
+        "$ErrorActionPreference='Stop'; @(Get-CimInstance Win32_PageFileUsage | Select-Object Name,AllocatedBaseSize,CurrentUsage) | ConvertTo-Json -Compress"],text=True,timeout=20).strip()
+    if not raw:raise RuntimeError("No pagefile counters")
+    rows=json.loads(raw)
+    if isinstance(rows,dict):rows=[rows]
+    if not isinstance(rows,list) or not rows:raise RuntimeError("Invalid pagefile counters")
+    for row in rows:
+        if not isinstance(row.get("Name"),str) or not all(isinstance(row.get(k),int) and row[k]>=0 for k in ("AllocatedBaseSize","CurrentUsage")):
+            raise RuntimeError("Invalid pagefile usage")
+    return rows
+
+def wsl_swap():
+    raw=subprocess.check_output(["wsl.exe","--exec","cat","/proc/meminfo"],text=True,timeout=20)
+    values={}
+    for line in raw.splitlines():
+        key,_,value=line.partition(":")
+        if key in ("SwapTotal","SwapFree"):values[key]=int(value.split()[0])*1024
+    if set(values)!={"SwapTotal","SwapFree"} or not 0<=values["SwapFree"]<=values["SwapTotal"]:
+        raise RuntimeError("Invalid WSL swap counters")
+    return values["SwapTotal"]-values["SwapFree"]
+
+def resource_reason(free,pagefile,swap):
     if free<50*GB:return "disk reserve"
-    if free<100*GB:print("STANDARD_HOST_DISK_WARNING",free,flush=True)
-    class M(ctypes.Structure):
-        _fields_=[("length",ctypes.c_ulong),("load",ctypes.c_ulong)]+[(x,ctypes.c_ulonglong) for x in ("total","available","total_page","available_page","total_virtual","available_virtual","extended")]
-    m=M();m.length=ctypes.sizeof(m)
-    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):raise RuntimeError("Host memory query failed")
-    if m.available<8*GIB:print("STANDARD_HOST_RAM_WARNING",m.available,flush=True)
-    if m.available_page<512*1024**2:return "critical commit reserve"
+    if pagefile+swap>=50*GB:return "combined pagefile and WSL swap limit"
     return None
+
+def host_sample(project):
+    rows=pagefile_usage()
+    # Include the project, system, and all pagefile volumes.
+    volumes=[project,Path(os.environ.get("SystemDrive","C:")+"/")]
+    volumes.extend(Path(row["Name"]).anchor for row in rows)
+    free=min(shutil.disk_usage(p).free for p in volumes)
+    data=system_memory()
+    data.update({"pagefiles":rows,"pagefile_used_bytes":sum(row["CurrentUsage"] for row in rows)*1024**2,
+                 "wsl_swap_bytes":wsl_swap(),"free_bytes":free})
+    data["combined_swap_bytes"]=data["pagefile_used_bytes"]+data["wsl_swap_bytes"]
+    data["reason"]=resource_reason(free,data["pagefile_used_bytes"],data["wsl_swap_bytes"])
+    if data["physical_available_bytes"]<8*GIB:print("STANDARD_HOST_RAM_WARNING",data["physical_available_bytes"],flush=True)
+    if data["commit_available_bytes"]<4*GIB:print("STANDARD_HOST_COMMIT_WARNING",data["commit_available_bytes"],flush=True)
+    if free<100*GB:print("STANDARD_HOST_DISK_WARNING",free,flush=True)
+    if data["combined_swap_bytes"]>=30*GB:print("STANDARD_HOST_SWAP_WARNING",data["combined_swap_bytes"],flush=True)
+    return data
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument("--project",type=Path,required=True);ap.add_argument("--log",required=True)
@@ -28,7 +76,16 @@ def main():
     if project.parent!=(ROOT/"output").resolve() or not project.name.startswith("kira_"):raise RuntimeError("Unexpected project scope")
     receipt=project/"standard_guard_exit.json";sentinel=project/"standard_guard_host_stop"
     if any(p.exists() for p in (receipt,sentinel,project/"standard_guard_running.lock")):raise RuntimeError("Existing guard state; review before retry")
-    reason=host_reason(project)
+    host_metrics=project/"standard_guard_host_metrics.jsonl"
+    if host_metrics.exists():raise RuntimeError("Existing host metrics; review before retry")
+    def record_sample():
+        data=host_sample(project)
+        data["timestamp"]=time.time()
+        with host_metrics.open("a",encoding="utf-8") as f:
+            f.write(json.dumps(data)+"\n");f.flush()
+        if data["reason"]:print("STANDARD_HOST_STOP",json.dumps(data),flush=True)
+        return data["reason"]
+    reason=record_sample()
     if reason:raise RuntimeError("Host preflight: "+reason)
     # Use wslpath from the default distribution, same one used by legacy BATs.
     script=subprocess.check_output(["wsl.exe","--exec","wslpath","-a",str(ROOT/"scripts/standard_stage2_guard.py")],text=True,timeout=30).strip()
@@ -42,7 +99,7 @@ def main():
             requested=True
     try:
         while proc.poll() is None:
-            reason=host_reason(project)
+            reason=record_sample()
             if reason:stop(reason)
             if requested:
                 # Linux monitor owns solver process-group termination.
