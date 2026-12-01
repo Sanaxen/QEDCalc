@@ -25,6 +25,9 @@ from __future__ import annotations
 import argparse
 from contextlib import contextmanager
 import os
+import hashlib
+import uuid
+import tempfile
 from datetime import datetime, timedelta
 import json
 from pathlib import Path
@@ -74,6 +77,42 @@ def _bat(name: str = "run_three_loop_master_basis_seed.bat") -> Path:
     return ROOT / name
 
 
+class VerifiedGuardStop(Exception):
+    """A current invocation's validated RAM/time stop receipt."""
+
+
+class ProtectedExecutionStop(Exception):
+    """Stop the entire batch; never enter fallback on this exception."""
+
+
+def _guarded_bat(cmd, family: str):
+    with tempfile.TemporaryDirectory(prefix="stage2_guard_", dir=AUDIT_DIR) as tmp:
+        event = Path(tmp) / "event.json"
+        token = uuid.uuid4().hex
+        env = {**os.environ, "QEDCALC_GUARD_TOKEN": token, "QEDCALC_GUARD_EVENT": str(event)}
+        proc = subprocess.run(cmd, cwd=ROOT, env=env)
+        if proc.returncode == 125:
+            data = _read_json(event)
+            project = Path(str(data.get("project", ""))).resolve()
+            receipt = project / "standard_guard_exit.json"
+            if (data.get("token") != token or project.parent != (ROOT / "output").resolve()
+                    or not project.name.startswith("kira_" + family.lower() + "_")
+                    or not receipt.is_file()
+                    or hashlib.sha256(receipt.read_bytes()).hexdigest() != data.get("receipt_sha256")):
+                raise ProtectedExecutionStop("Unverified guard stop; inspect current invocation")
+            result = _read_json(receipt)
+            if (result.get("success") is not False or result.get("reason") != data.get("reason")
+                    or result.get("reason") not in ("ram_stop", "time_stop")
+                    or result.get("kira_returncode") not in (-15, -9)):
+                raise ProtectedExecutionStop("Invalid guard receipt")
+            raise VerifiedGuardStop(f"{result['reason']}: {project}")
+        if proc.returncode == 126 or event.exists():
+            raise ProtectedExecutionStop("Protected project/global resource stop; review before retry")
+        if proc.returncode != 0:
+            raise ProtectedExecutionStop(f"Unclassified BAT failure exit={proc.returncode}: {family}")
+        return proc
+
+
 def _run_step(step: BatchStep) -> int:
     cmd = ["cmd.exe", "/d", "/c", str(_bat()), step.family, step.seed.tag, step.solver]
     est = estimate_step(step)
@@ -87,7 +126,11 @@ def _run_step(step: BatchStep) -> int:
     )
     start = time.perf_counter()
     update_checkpoint(step, status="running")
-    proc = subprocess.run(cmd, cwd=ROOT)
+    try:
+        proc = _guarded_bat(cmd, step.family)
+    except (VerifiedGuardStop, ProtectedExecutionStop) as exc:
+        update_checkpoint(step, status="guard-stopped" if isinstance(exc, VerifiedGuardStop) else "review-required", elapsed_s=time.perf_counter()-start, detail=str(exc))
+        raise
     elapsed = time.perf_counter() - start
     spec = master_basis_api.build_family_spec(step.family)
     append_runtime({
@@ -181,7 +224,11 @@ def _run_bat_stage(
     print(f"\n=== RUN {family}:{phase} via {bat_name} ===", flush=True)
     start = time.perf_counter()
     update_checkpoint(step, status="running")
-    proc = subprocess.run(cmd, cwd=ROOT)
+    try:
+        proc = _guarded_bat(cmd, step.family)
+    except (VerifiedGuardStop, ProtectedExecutionStop) as exc:
+        update_checkpoint(step, status="guard-stopped" if isinstance(exc, VerifiedGuardStop) else "review-required", elapsed_s=time.perf_counter()-start, detail=str(exc))
+        raise
     elapsed = time.perf_counter() - start
     spec = master_basis_api.build_family_spec(family)
     append_runtime({
@@ -962,7 +1009,7 @@ def show_status() -> None:
             suffix = " (family already ready; historical/stale)" if ready else ""
             print(f"  {row.get('key')}: running{suffix}")
 
-    problem_statuses = {"fail", "soft-fail", "needs_union"}
+    problem_statuses = {"fail", "soft-fail", "needs_union", "guard-stopped", "review-required"}
     problems = [row for row in rows if row.get("status") in problem_statuses]
     unresolved: list[dict] = []
     superseded: list[dict] = []
@@ -1091,7 +1138,15 @@ def run_batch(
         if _family_is_ready(family):
             print(f"SKIP promotion-ready family: {family}", flush=True)
             continue
-        code = _run_family(family)
+        try:
+            code = _run_family(family)
+        except VerifiedGuardStop as exc:
+            _change_deferral(family, str(exc))
+            print("AUTO DEFER:", family, str(exc), flush=True)
+            continue
+        except ProtectedExecutionStop as exc:
+            print("STOP FOR REVIEW:", str(exc), flush=True)
+            return 126
         if code:
             return code
 
