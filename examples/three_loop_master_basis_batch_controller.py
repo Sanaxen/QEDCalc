@@ -80,6 +80,10 @@ def _bat(name: str = "run_three_loop_master_basis_seed.bat") -> Path:
 class VerifiedGuardStop(Exception):
     """A current invocation's validated RAM/time stop receipt."""
 
+    def __init__(self, message, project=None):
+        super().__init__(message)
+        self.project = project
+
 
 class ProtectedExecutionStop(Exception):
     """Stop the entire batch; never enter fallback on this exception."""
@@ -126,7 +130,7 @@ def _guarded_bat(cmd, family: str):
                     or result.get("reason") not in ("ram_stop", "time_stop")
                     or result.get("kira_returncode") not in (-15, -9)):
                 raise ProtectedExecutionStop("Invalid guard receipt")
-            raise VerifiedGuardStop(f"{result['reason']}: {project}")
+            raise VerifiedGuardStop(f"{result['reason']}: {project}", project)
         if proc.returncode == 126 or event.exists():
             raise ProtectedExecutionStop("Protected project/global resource stop; review before retry")
         if proc.returncode != 0:
@@ -1162,7 +1166,17 @@ def run_batch(
         try:
             code = _run_family(family)
         except VerifiedGuardStop as exc:
-            _change_deferral(family, str(exc))
+            reason = str(exc)
+            if exc.project is not None:
+                from examples.three_loop_master_basis_sector_rescue import run as rescue
+                try:
+                    local = rescue(family, exc.project)
+                except Exception as err:
+                    print("STOP FOR REVIEW: sector rescue:", str(err), flush=True)
+                    return 126
+                if local.get("report"):
+                    reason += "; local evidence: " + local["report"]
+            _change_deferral(family, reason)
             print("AUTO DEFER:", family, str(exc), flush=True)
             continue
         except ProtectedExecutionStop as exc:
