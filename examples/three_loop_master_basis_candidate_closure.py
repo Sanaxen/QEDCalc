@@ -584,6 +584,32 @@ def finalize(args: argparse.Namespace) -> None:
                     out.flush()
                     os.fsync(out.fileno())
                 raise SystemExit(31)
+        # A completed mathematical mismatch is not a solver or resource failure.
+        # Emit a distinct authenticated event only for real, successful masters runs.
+        if args.solver == "masters" and len(rows) == 3 and any(row.get("new_masters") for row in rows):
+            valid = True
+            for row in rows:
+                if "error" in row or not row.get("master_count") or row.get("master_source_mode") is None:
+                    valid = False
+                    break
+                receipt = Path(row["project"]) / "standard_guard_exit.json"
+                if not receipt.is_file():
+                    valid = False
+                    break
+                result = json.loads(receipt.read_text(encoding="utf-8"))
+                if result.get("success") is not True or result.get("reason") != "kira_exit" or result.get("kira_returncode") != 0:
+                    valid = False
+                    break
+            token = os.environ.get("QEDCALC_GUARD_TOKEN")
+            event = os.environ.get("QEDCALC_GUARD_EVENT")
+            if valid and token and event:
+                with Path(event).open("x", encoding="utf-8") as out:
+                    json.dump({"token": token, "kind": "closure_new_masters",
+                               "audit": str(audit_json),
+                               "sha256": hashlib.sha256(audit_json.read_bytes()).hexdigest()}, out)
+                    out.flush()
+                    os.fsync(out.fileno())
+                raise SystemExit(32)
         raise SystemExit(1)
 
 
