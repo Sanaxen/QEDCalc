@@ -1,7 +1,7 @@
 """Generic exact-sector candidate-retention pilot against existing full closure.
 Separate diagnostic output; never changes canonical audits or registry.
 """
-import argparse,hashlib,json,subprocess,sys
+import argparse,hashlib,json,subprocess,sys,re,math
 from examples.three_loop_master_basis_batch_controller import _controller_lock
 from pathlib import Path
 from examples import three_loop_master_basis_candidate_closure as closure
@@ -12,6 +12,35 @@ from three_loop.integral_family_classification import ROOT
 FILES=("jobs.yaml","config/integralfamilies.yaml","config/kinematics.yaml","mandatory.txt","preferred.txt","qedcalc_master_basis_manifest.json")
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+def measure(project,log):
+    metrics=project/"standard_guard_metrics.jsonl"
+    receipt=project/"standard_guard_exit.json"
+    result=json.loads(receipt.read_text(encoding="utf-8"))
+    if result.get("success") is not True or result.get("reason")!="kira_exit" or result.get("kira_returncode")!=0:
+        raise RuntimeError("Measurement requires completed guard receipt")
+    rows=[json.loads(line) for line in metrics.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if not rows:raise RuntimeError("Empty metrics")
+    for row in rows:
+        if any(not isinstance(row.get(k),(int,float)) or not math.isfinite(row[k]) or row[k]<0 for k in ("elapsed_s","ram_bytes","swap_bytes","free_bytes")):
+            raise RuntimeError("Invalid metric")
+    times=[r["elapsed_s"] for r in rows]
+    if times!=sorted(times):raise RuntimeError("Nonmonotone metrics")
+    counts=[]
+    with log.open(encoding="utf-8",errors="replace") as f:
+        for line in f:
+            m=re.search(r"(\d+) equations:\s*(\d+) zero \+ (\d+) independent",line)
+            if m:
+                total,zero,independent=map(int,m.groups())
+                if total!=zero+independent:raise RuntimeError("Inconsistent equation count")
+                counts.append(total)
+    return {"samples":len(rows),"sampled_peak_wsl_ram_bytes":max(r["ram_bytes"] for r in rows),
+            "initial_wsl_ram_bytes":rows[0]["ram_bytes"],
+            "sampled_peak_swap_bytes":max(r["swap_bytes"] for r in rows),
+            "min_free_bytes":min(r["free_bytes"] for r in rows),
+            "guard_elapsed_s":result["elapsed_s"],"equation_counts":counts,
+            "max_reported_equations":max(counts,default=None),
+            "measurement_sha256":{str(p):sha(p) for p in (metrics,receipt,log)}}
+
 def group_targets(family,targets):
     groups={}
     for target in targets:
@@ -45,6 +74,10 @@ def plan(family,baseline,envelope):
     if len(rows)!=3 or {r["seed"] for r in rows}!={s.tag for s in seeds}:
         raise RuntimeError("Boundary scope mismatch")
     pins={str(audit):sha(audit),str(manifest):sha(manifest)}
+    reference={}
+    for path in (Path(m["candidate_master_file"]),Path(m["source_union_target_file"])):
+        pins[str(path)]=sha(path)
+    if set(closure._read_integrals(Path(m["candidate_master_file"]),family))!=set(targets):raise RuntimeError("Candidate file mismatch")
     for seed in seeds:
         row=next(r for r in rows if r["seed"]==seed.tag)
         project=closure._project(family,"masters",baseline,seed)
@@ -54,10 +87,12 @@ def plan(family,baseline,envelope):
         mandatory=project/closure.MANDATORY_NAME
         if set(masters)!=set(targets) or set(closure._read_integrals(mandatory,family))!=set(targets):
             raise RuntimeError("Reference targets/masters changed")
+        reference[seed.tag]=measure(project,project/"kira_masters_candidate_closure.log")
+        pins.update(reference[seed.tag]["measurement_sha256"])
         for f in (p,mandatory,project/"jobs.yaml",project/"config/integralfamilies.yaml",project/"config/kinematics.yaml"):
             pins[str(f)]=sha(f)
     jobs=[{"seed":seed.tag,"sector":sector,"targets":ts} for seed in seeds for sector,ts in groups.items()]
-    return spec,jobs,pins
+    return spec,jobs,pins,reference
 
 def state(project,item,family):
     if project.is_symlink():raise RuntimeError("Linked project")
@@ -77,17 +112,19 @@ def state(project,item,family):
     p,masters=find_master_list(project,family)
     # Lower-sector masters may be returned, so report exact sector equality
     # separately from all unexpected masters.
-    actual=group_targets(family,masters)
+    actual=group_targets(family,masters) if masters else {}
     expected=set(item["targets"])
     exact=set(actual.get(item["sector"],[]))
-    return "completed",{"exact_sector_match":exact==expected,"missing":sorted(expected-exact),"extra":sorted(exact-expected),"all_masters":masters,"source":str(p),"source_sha256":sha(p),"guard":result}
+    return "completed",{"exact_sector_match":exact==expected,"missing":sorted(expected-exact),"extra":sorted(exact-expected),"all_masters":masters,"source":str(p),"source_sha256":sha(p),"guard":result,"measurement":measure(project,project/"sector_pilot.log")}
 
 def run(args):
     baseline=closure._parse_seed(args.baseline)
     envelope=closure._parse_seed(args.envelope)
-    spec,jobs,pins=plan(args.family,baseline,envelope)
-    print("SECTOR_PILOT_PLAN",json.dumps({"jobs":jobs,"reference_pins":pins}),flush=True)
+    spec,jobs,pins,reference=plan(args.family,baseline,envelope)
+    print("SECTOR_PILOT_PLAN",json.dumps({"jobs":jobs,"reference_pins":pins,"reference_measurements":reference}),flush=True)
     if args.mode=="plan":return 0
+    records=[]
+    expected_by_seed={seed.tag:{t for item in jobs if item["seed"]==seed.tag for t in item["targets"]} for seed in envelope.one_axis_extensions()}
     for item in jobs:
         project=ROOT/"output"/f"kira_{args.family.lower()}_sector_pilot_{baseline.tag}_{envelope.tag}_{item['seed']}_sec{item['sector']}"
         status,detail=state(project,item,args.family)
@@ -107,12 +144,34 @@ def run(args):
                 return 1
         if status!="completed":return 1
         print("SECTOR_PILOT_RESULT",json.dumps({"item":item,"detail":detail}),flush=True)
-        if not detail["exact_sector_match"]:
-            print("SECTOR_PILOT_MISMATCH_NOT_CLOSURE",flush=True)
-            return 2
+        records.append({"item":item,"detail":detail})
         if any(sha(Path(p))!=h for p,h in pins.items()):raise RuntimeError("Reference changed")
-    print("SECTOR_PILOT_ALL_EXACT_SECTOR_MATCH_NOT_CLOSURE",len(jobs),flush=True)
-    return 0
+    comparisons={}
+    for seed,expected in expected_by_seed.items():
+        selected=[r for r in records if r["item"]["seed"]==seed]
+        measures=[r["detail"]["measurement"] for r in selected]
+        actual={m for r in selected for m in r["detail"]["all_masters"]}
+        exact=all(r["detail"]["exact_sector_match"] for r in selected)
+        full=reference[seed]
+        comparisons[seed]={"jobs":len(selected),"exact_sector_match":exact,
+            "union_match":actual==expected,"union_missing":sorted(expected-actual),"union_extra":sorted(actual-expected),
+            "full_sampled_peak_wsl_ram_bytes":full["sampled_peak_wsl_ram_bytes"],
+            "split_sampled_peak_wsl_ram_bytes":max(m["sampled_peak_wsl_ram_bytes"] for m in measures),
+            "full_guard_elapsed_s":full["guard_elapsed_s"],
+            "split_guard_elapsed_s":sum(m["guard_elapsed_s"] for m in measures),
+            "full_max_reported_equations":full["max_reported_equations"],
+            "split_max_reported_equations":max((m["max_reported_equations"] for m in measures if m["max_reported_equations"] is not None),default=None),
+            "full_samples":full["samples"],"split_samples":sum(m["samples"] for m in measures)}
+    report={"status":"SECTOR_PILOT_COMPARISON_NOT_CLOSURE","family":args.family,
+            "baseline":baseline.tag,"envelope":envelope.tag,"reference_pins":pins,
+            "reference_measurements":reference,"records":records,"comparisons":comparisons,
+            "full_closure_proven_by_split":False}
+    path=closure.AUDIT_DIR/f"{args.family.lower()}_{baseline.tag}_{envelope.tag}_sector_pilot_comparison.json"
+    if path.exists():
+        if json.loads(path.read_text(encoding="utf-8"))!=report:raise RuntimeError("Existing comparison differs")
+    else:atomic_json(path,report)
+    print("SECTOR_PILOT_COMPARISON",json.dumps({"comparisons":comparisons,"report":str(path),"sha256":sha(path),"full_closure_proven_by_split":False}),flush=True)
+    return 0 if all(v["exact_sector_match"] and v["union_match"] for v in comparisons.values()) else 2
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
