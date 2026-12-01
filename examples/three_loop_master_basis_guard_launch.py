@@ -20,7 +20,9 @@ def host_reason(project):
 
 def main():
     ap=argparse.ArgumentParser();ap.add_argument("--project",type=Path,required=True);ap.add_argument("--log",required=True)
+    ap.add_argument("--seconds",type=int,default=43200)
     args=ap.parse_args()
+    if not 10<=args.seconds<=43200:ap.error("Invalid time ceiling")
     if os.name!="nt":raise RuntimeError("Windows WSL launcher required")
     project=args.project.resolve()
     if project.parent!=(ROOT/"output").resolve() or not project.name.startswith("kira_"):raise RuntimeError("Unexpected project scope")
@@ -30,7 +32,7 @@ def main():
     if reason:raise RuntimeError("Host preflight: "+reason)
     # Use wslpath from the default distribution, same one used by legacy BATs.
     script=subprocess.check_output(["wsl.exe","--exec","wslpath","-a",str(ROOT/"scripts/standard_stage2_guard.py")],text=True,timeout=30).strip()
-    cmd=["wsl.exe","--cd",str(project),"python3",script,"--log",args.log]
+    cmd=["wsl.exe","--cd",str(project),"python3",script,"--log",args.log,"--seconds",str(args.seconds)]
     proc=subprocess.Popen(cmd)
     requested=False
     def stop(why):
