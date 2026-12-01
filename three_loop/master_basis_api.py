@@ -19,6 +19,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -398,6 +399,13 @@ def export_kira_project(
 ) -> Path:
     root = Path(root)
     seed = seed or spec.baseline_seed
+    # Standard guarded BATs opt in to fail-closed preservation. Do not
+    # overwrite even configuration/target files of an earlier attempt.
+    if clean and os.environ.get("QEDCALC_STANDARD_GUARD") == "1":
+        if root.is_symlink() or (root.exists() and any(root.iterdir())):
+            print("STANDARD_PROTECTED_PROJECT:", root, flush=True)
+            raise SystemExit(126)
+        clean = False
     root.mkdir(parents=True, exist_ok=True)
     if clean:
         clean_runtime_outputs(root)
