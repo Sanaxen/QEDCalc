@@ -1,5 +1,5 @@
 """Windows launcher for the standard WSL monitor. Never deletes runtime state."""
-import argparse,ctypes,json,os,shutil,subprocess,time
+import argparse,ctypes,json,os,shutil,subprocess,time,hashlib
 from pathlib import Path
 from three_loop.integral_family_classification import ROOT
 GB=10**9
@@ -56,7 +56,17 @@ def main():
     if proc.returncode==0 and result.get("success") is True and result.get("reason")=="kira_exit" and result.get("kira_returncode")==0:return 0
     if proc.returncode==125 and result.get("success") is False and result.get("reason") in ("ram_stop","swap_stop","time_stop","disk_stop","host_stop"):
         print("STANDARD_VERIFIED_GUARD_STOP",result,flush=True)
-        return 125
+        # Only local RAM/time ceilings may permit moving on. Global pressure
+        # (swap/disk/host), or a preflight stop before launch, stops the batch.
+        if result.get("reason") in ("ram_stop","time_stop") and result.get("kira_returncode") in (-15,-9):
+            token=os.environ.get("QEDCALC_GUARD_TOKEN")
+            event=os.environ.get("QEDCALC_GUARD_EVENT")
+            if token and event:
+                with Path(event).open("x",encoding="utf-8") as f:
+                    json.dump({"token":token,"project":str(project),"receipt_sha256":hashlib.sha256(receipt.read_bytes()).hexdigest(),"reason":result["reason"]},f)
+                    f.flush();os.fsync(f.fileno())
+                return 125
+        return 126
     return 1
 
 if __name__=="__main__":raise SystemExit(main())
