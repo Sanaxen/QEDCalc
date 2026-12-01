@@ -91,6 +91,27 @@ def _guarded_bat(cmd, family: str):
         token = uuid.uuid4().hex
         env = {**os.environ, "QEDCALC_GUARD_TOKEN": token, "QEDCALC_GUARD_EVENT": str(event)}
         proc = subprocess.run(cmd, cwd=ROOT, env=env)
+        if proc.returncode == 31:
+            data = _read_json(event)
+            audit = Path(str(data.get("audit", ""))).resolve()
+            expected_prefix = "three_loop_" + family.lower() + "_masters_"
+            if (len(cmd) != 7 or Path(cmd[3]).name != "run_three_loop_master_basis_candidate_closure.bat"
+                    or data.get("token") != token or data.get("kind") != "closure_refinement"
+                    or audit.parent != AUDIT_DIR.resolve()
+                    or not audit.name.startswith(expected_prefix + cmd[5] + "_candidate_")
+                    or not audit.name.endswith("_closure_audit.json")
+                    or not audit.is_file()
+                    or hashlib.sha256(audit.read_bytes()).hexdigest() != data.get("sha256")):
+                raise ProtectedExecutionStop("Unverified refinement event")
+            payload = _read_json(audit)
+            rows = payload.get("boundary_rows", [])
+            if (payload.get("family") != family or payload.get("baseline_seed") != cmd[5]
+                    or payload.get("solver") != "masters" or payload.get("audit_pass") is not False
+                    or len(rows) != 3 or not all(isinstance(row, dict) and "error" not in row
+                        and not row.get("new_masters") and (row.get("stable") or row.get("refinement_candidate")) for row in rows)
+                    or not any(row.get("refinement_candidate") for row in rows)):
+                raise ProtectedExecutionStop("Invalid strict-subset audit")
+            return proc
         if proc.returncode == 125:
             data = _read_json(event)
             project = Path(str(data.get("project", ""))).resolve()
