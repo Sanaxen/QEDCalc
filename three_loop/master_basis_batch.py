@@ -10,6 +10,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from functools import lru_cache
 import json
+import os
+import tempfile
 from pathlib import Path
 import statistics
 from typing import Any, Iterable
@@ -110,13 +112,32 @@ def append_runtime(record: dict[str, Any]) -> None:
     )
 
 
+def atomic_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            json.dump(payload, out, indent=2, ensure_ascii=False)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(name, path)
+    finally:
+        if os.path.exists(name):
+            os.unlink(name)
+
+
 def load_checkpoint() -> dict[str, Any]:
-    return _read_json(CHECKPOINT) or {"schema_version": 1, "steps": {}}
+    if not CHECKPOINT.exists():
+        return {"schema_version": 1, "steps": {}}
+    data = _read_json(CHECKPOINT)
+    if not isinstance(data, dict) or not isinstance(data.get("steps"), dict):
+        raise RuntimeError("Invalid existing batch checkpoint; preserve and review")
+    return data
 
 
 def save_checkpoint(payload: dict[str, Any]) -> None:
     AUDIT_DIR.mkdir(parents=True, exist_ok=True)
-    CHECKPOINT.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    atomic_json(CHECKPOINT, payload)
 
 
 def update_checkpoint(step: BatchStep, *, status: str, elapsed_s: float | None = None,
