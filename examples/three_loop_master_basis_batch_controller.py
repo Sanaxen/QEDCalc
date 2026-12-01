@@ -23,6 +23,8 @@ unattended computation never edits the executable canonical registry itself.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
+import os
 from datetime import datetime, timedelta
 import json
 from pathlib import Path
@@ -778,6 +780,69 @@ def _family_is_ready(family: str) -> bool:
     return prior.get("status") == "pass"
 
 
+DEFERRED_PATH = AUDIT_DIR / "three_loop_master_basis_deferred.json"
+CONTROL_LOCK = AUDIT_DIR / "three_loop_master_basis_controller.lock"
+
+
+@contextmanager
+def _controller_lock():
+    AUDIT_DIR.mkdir(parents=True, exist_ok=True)
+    with CONTROL_LOCK.open("x", encoding="utf-8") as f:
+        f.write(str(os.getpid()) + "\n")
+    try:
+        yield
+    finally:
+        CONTROL_LOCK.unlink()
+
+
+def _load_deferred() -> dict:
+    if not DEFERRED_PATH.exists():
+        return {"schema_version": 1, "active": {}, "history": []}
+    data = _read_json(DEFERRED_PATH)
+    if (data.get("schema_version") != 1 or not isinstance(data.get("active"), dict)
+            or not isinstance(data.get("history"), list)
+            or any(not isinstance(v, dict) or not isinstance(v.get("reason"), str)
+                   for v in data["active"].values())):
+        raise RuntimeError("Invalid deferral ledger; preserve and review")
+    return data
+
+
+def _change_deferral(family: str, reason: str | None) -> None:
+    from three_loop.master_basis_batch import atomic_json
+    if family not in execution_families():
+        raise ValueError("Not a scheduled canonical family: " + family)
+    data = _load_deferred()
+    active = data["active"]
+    if reason is None:
+        if family not in active:
+            raise ValueError("Family is not deferred: " + family)
+        old = active.pop(family)
+        event = {"family": family, "action": "release", "previous": old}
+    else:
+        if not reason.strip():
+            raise ValueError("Deferral requires a reason")
+        if _family_is_ready(family):
+            raise ValueError("Family already promotion-ready: " + family)
+        if family in active:
+            print("ALREADY DEFERRED:", family, active[family], flush=True)
+            return
+        active[family] = {"reason": reason.strip(), "time": datetime.now().astimezone().isoformat()}
+        event = {"family": family, "action": "defer", **active[family]}
+    event["event_time"] = datetime.now().astimezone().isoformat()
+    data["history"].append(event)
+    atomic_json(DEFERRED_PATH, data)
+    print("DEFERRAL EVENT:", json.dumps(event, ensure_ascii=False), flush=True)
+
+
+def _show_deferred() -> int:
+    active = _load_deferred()["active"]
+    pending = [f for f in execution_families() if f in active and not _family_is_ready(f)]
+    print("deferred unfinished families:", len(pending))
+    for family in pending:
+        print("  DEFERRED", family, active[family]["reason"])
+    return len(pending)
+
+
 def _select_families(
     start_family: str | None,
     max_families: int | None,
@@ -795,6 +860,9 @@ def _select_families(
 
     if skip_ready:
         families = [family for family in families if not _family_is_ready(family)]
+
+    deferred = _load_deferred()["active"]
+    families = [family for family in families if family not in deferred]
 
     if max_families is not None:
         families = families[:max_families]
@@ -824,6 +892,7 @@ def show_plan(start_family: str | None, max_families: int | None) -> None:
     queue = _queue_for_families(families)
     estimate = estimate_queue(queue)
     print("QEDCalc master-basis batch plan")
+    _show_deferred()
     print(f"selected families: {len(families)}")
     print(f"selected canonical families: {len(families)}" + (
         f" / max {max_families}" if max_families is not None else ""
@@ -881,7 +950,8 @@ def show_status() -> None:
     print("raw checkpoint step status counts:", counts)
 
     next_family = _auto_resume_family()
-    print("auto-resume family:", next_family or "none (all pending families are promotion-ready)")
+    print("auto-resume family:", next_family or "none (no runnable unfinished family)")
+    _show_deferred()
 
     running = [row for row in rows if row.get("status") == "running"]
     if running:
@@ -980,8 +1050,8 @@ def run_batch(
     if resume_mode and start_family is None:
         start_family = _auto_resume_family()
         if start_family is None:
-            print("Nothing to resume: all currently pending families are promotion-ready.", flush=True)
-            return 0
+            print("Nothing runnable to resume.", flush=True)
+            return 30 if _show_deferred() else 0
         print(f"AUTO RESUME: first unfinished family is {start_family}", flush=True)
 
     families, diagram_count = _select_families(start_family, max_families)
@@ -992,8 +1062,8 @@ def run_batch(
                 flush=True,
             )
         else:
-            print("No unfinished pending family remains.", flush=True)
-        return 0
+            print("No runnable unfinished pending family remains.", flush=True)
+        return 30 if _show_deferred() else 0
 
     initial_queue = _queue_for_families(families)
     initial_estimate = estimate_queue(initial_queue)
@@ -1025,6 +1095,9 @@ def run_batch(
         if code:
             return code
 
+    if _show_deferred():
+        print("Selected run finished; deferred families remain unfinished.", flush=True)
+        return 30
     print(
         "All scheduled families reached promotion-ready status. "
         "Review promotion-ready audits, then update the executable registry in Git.",
@@ -1040,6 +1113,9 @@ def main() -> None:
     mode.add_argument("--status", action="store_true")
     mode.add_argument("--run", action="store_true")
     mode.add_argument("--resume", action="store_true")
+    mode.add_argument("--defer", metavar="FAMILY")
+    mode.add_argument("--release", metavar="FAMILY")
+    p.add_argument("--reason")
     p.add_argument("--start-family")
     p.add_argument("--max-families", type=int)
     args = p.parse_args()
@@ -1051,13 +1127,14 @@ def main() -> None:
     if args.status:
         show_status()
         return
-    raise SystemExit(
-        run_batch(
-            args.start_family,
-            args.max_families,
-            resume_mode=bool(args.resume),
-        )
-    )
+    with _controller_lock():
+        if args.defer:
+            _change_deferral(args.defer, args.reason or "")
+            return
+        if args.release:
+            _change_deferral(args.release, None)
+            return
+        raise SystemExit(run_batch(args.start_family, args.max_families, resume_mode=bool(args.resume)))
 
 
 if __name__ == "__main__":
