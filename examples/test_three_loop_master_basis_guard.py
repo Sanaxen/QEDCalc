@@ -53,4 +53,20 @@ class TestGuard(unittest.TestCase):
                 with patch.object(c.subprocess,"run",return_value=SimpleNamespace(returncode=31)):
                     with self.assertRaises(c.ProtectedExecutionStop):c._guarded_bat(cmd,"Q28_full")
 
+    def test_mismatch_event(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            audit=Path(tmp)/"closure.json"
+            audit.write_text("{}",encoding="utf-8")
+            cmd=["cmd.exe","/d","/c","run_three_loop_master_basis_candidate_closure.bat","Q30_full","r9s3d0","masters"]
+            def launch(cmd,cwd,env):
+                Path(env["QEDCALC_GUARD_EVENT"]).write_text(json.dumps({"token":env["QEDCALC_GUARD_TOKEN"],"kind":"closure_new_masters","audit":str(audit),"sha256":hashlib.sha256(audit.read_bytes()).hexdigest()}),encoding="utf-8")
+                return SimpleNamespace(returncode=32)
+            with patch.object(c,"AUDIT_DIR",Path(tmp)),patch.object(c.subprocess,"run",side_effect=launch):
+                with patch.object(c,"validate_closure_mismatch",return_value={}):
+                    with self.assertRaises(c.VerifiedClosureMismatch):c._guarded_bat(cmd,"Q30_full")
+                with patch.object(c,"validate_closure_mismatch",side_effect=ValueError("invalid")):
+                    with self.assertRaises(c.ProtectedExecutionStop):c._guarded_bat(cmd,"Q30_full")
+            with patch.object(c,"AUDIT_DIR",Path(tmp)),patch.object(c.subprocess,"run",return_value=SimpleNamespace(returncode=32)):
+                with self.assertRaises(c.ProtectedExecutionStop):c._guarded_bat(cmd,"Q30_full")
+
 if __name__=="__main__":unittest.main()
