@@ -15,6 +15,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import hashlib
 from pathlib import Path
 import re
 from typing import Iterable
@@ -565,6 +567,23 @@ def finalize(args: argparse.Namespace) -> None:
     if not stable_all:
         for item in errors:
             print("ERROR:", item)
+        # Only a completed, current strict-subset audit may return refinement
+        # control to the guarded controller. Other errors remain failures.
+        if (args.solver == "masters" and len(rows) == 3
+                and all("error" not in row and not row.get("new_masters")
+                        and (row.get("stable") or row.get("refinement_candidate"))
+                        for row in rows)
+                and any(row.get("refinement_candidate") for row in rows)):
+            token = os.environ.get("QEDCALC_GUARD_TOKEN")
+            event = os.environ.get("QEDCALC_GUARD_EVENT")
+            if token and event:
+                with Path(event).open("x", encoding="utf-8") as out:
+                    json.dump({"token": token, "kind": "closure_refinement",
+                               "audit": str(audit_json),
+                               "sha256": hashlib.sha256(audit_json.read_bytes()).hexdigest()}, out)
+                    out.flush()
+                    os.fsync(out.fileno())
+                raise SystemExit(31)
         raise SystemExit(1)
 
 
