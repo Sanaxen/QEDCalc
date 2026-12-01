@@ -13,7 +13,7 @@ def memory():
         key,_,value=line.partition(":")
         if key in ("MemTotal","MemAvailable","SwapTotal","SwapFree"):
             values[key]=int(value.split()[0])*1024
-    if len(values)!=4 or not 0<values["MemAvailable"]<=values["MemTotal"] or not 0<=values["SwapFree"]<=values["SwapTotal"]:
+    if len(values)!=4 or values["MemTotal"]<23*GIB or not 0<values["MemAvailable"]<=values["MemTotal"] or not 0<=values["SwapFree"]<=values["SwapTotal"]:
         raise RuntimeError("Invalid WSL memory counters")
     return values["MemTotal"]-values["MemAvailable"],values["SwapTotal"]-values["SwapFree"]
 
@@ -74,10 +74,15 @@ def main():
                 met.write(json.dumps({"elapsed_s":elapsed,"ram_bytes":ram,"swap_bytes":swap,"free_bytes":free,"reason":reason})+"\n");met.flush()
                 if ram>=18*GIB or swap>=30*GB or free<100*GB:
                     print("STANDARD_GUARD_WARNING",ram,swap,free,flush=True)
+                if proc is not None and proc.poll() is not None:
+                    code=proc.returncode;reason="kira_exit";break
                 if reason:
                     if proc is not None:terminate(proc);code=proc.returncode
                     break
                 if proc is None:
+                    # Refuse a concurrent Kira process, even outside the standard controller.
+                    check=subprocess.run(["pgrep","-x","kira"],capture_output=True,text=True)
+                    if check.returncode!=1:raise RuntimeError("Existing Kira process or failed process check")
                     proc=subprocess.Popen(["kira","jobs.yaml"],stdout=log,stderr=subprocess.STDOUT,start_new_session=True,env={**os.environ,"FERMATPATH":str(Path.home()/"fermat/Ferl7/fer64")})
                 mirror()
                 code=proc.poll()
