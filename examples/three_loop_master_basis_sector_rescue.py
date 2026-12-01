@@ -51,6 +51,11 @@ def run(family,project):
     key=hashlib.sha256(json.dumps(pins,sort_keys=True).encode()).hexdigest()[:16]
     spec=build_family_spec(family)
     records=[];started=0
+    # Retain diagnostics even if a later job fails; individual projects are immutable.
+    report_path=closure.AUDIT_DIR/f"{family.lower()}_sector_rescue_{key}_{time.time_ns()}.json"
+    def save():
+        atomic_json(report_path,{"status":"STANDARD_SECTOR_RESCUE_NOT_CLOSURE","family":family,"baseline":baseline.tag,"envelope":envelope,"source_pins":pins,"planned":jobs,"records":records,"full_closure_proven":False})
+    save()
     start=time.monotonic()
     for item in jobs:
         if any(pilot.sha(Path(p))!=h for p,h in pins.items()):raise RuntimeError("Rescue source changed")
@@ -73,19 +78,19 @@ def run(family,project):
             code=subprocess.run([sys.executable,"-m","examples.three_loop_master_basis_guard_launch","--project",str(path),"--log","sector_pilot.log","--seconds",str(remaining)],cwd=ROOT).returncode
             status,detail=pilot.state(path,item,family)
             if code!=0 or status!="completed":
-                records.append({"item":item,"status":status,"detail":detail})
+                records.append({"item":item,"status":status,"detail":detail});save()
                 if not (code==126 and status=="stopped" and detail.get("reason") in ("ram_stop","time_stop") and detail.get("kira_returncode") in (-15,-9)):
                     raise RuntimeError("Local rescue stopped; review global resources or execution failure")
                 break
         elif status=="stopped":
             if detail.get("reason") not in ("ram_stop","time_stop") or detail.get("kira_returncode") not in (-15,-9):raise RuntimeError("Previous global stop requires review")
-            records.append({"item":item,"status":status,"detail":detail});break
+            records.append({"item":item,"status":status,"detail":detail});save();break
         if status!="completed":raise RuntimeError("Unexpected local state")
-        records.append({"item":item,"status":status,"detail":detail})
+        records.append({"item":item,"status":status,"detail":detail});save()
         print("STANDARD_SECTOR_RESCUE_RESULT",json.dumps(records[-1]),flush=True)
     if any(pilot.sha(Path(p))!=h for p,h in pins.items()):raise RuntimeError("Rescue source changed")
     report={"status":"STANDARD_SECTOR_RESCUE_NOT_CLOSURE","family":family,"baseline":baseline.tag,"envelope":envelope,"source_pins":pins,"planned":jobs,"records":records,"full_closure_proven":False}
-    path=closure.AUDIT_DIR/f"{family.lower()}_sector_rescue_{key}_{time.time_ns()}.json"
-    atomic_json(path,report)
+    path=report_path
+    save()
     print("STANDARD_SECTOR_RESCUE",json.dumps({"report":str(path),"sha256":pilot.sha(path),"completed":sum(r["status"]=="completed" for r in records),"planned":len(jobs),"full_closure_proven":False}),flush=True)
     return {"status":report["status"],"report":str(path),"jobs":len(records)}
