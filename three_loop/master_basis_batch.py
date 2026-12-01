@@ -228,7 +228,7 @@ def estimate_step(step: BatchStep) -> dict[str, Any]:
         else:
             samples = [896.5, 2045.2, 3298.4, 18358.8]
     median = statistics.median(samples)
-    low = max(60.0, min(samples) * 0.7)
+    low = min(median, max(60.0, min(samples) * 0.7))
     high = max(median * 2.0, max(samples) * 1.25)
     return {
         "median_s": float(median),
