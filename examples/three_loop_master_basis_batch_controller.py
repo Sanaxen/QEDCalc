@@ -85,8 +85,60 @@ class VerifiedGuardStop(Exception):
         self.project = project
 
 
+class VerifiedClosureMismatch(Exception):
+    """Completed guarded masters closure with new master representatives."""
+
+
 class ProtectedExecutionStop(Exception):
     """Stop the entire batch; never enter fallback on this exception."""
+
+
+def validate_closure_mismatch(family, baseline_tag, audit):
+    """Read-only verification; neither changes candidates nor promotes a family."""
+    from examples import three_loop_master_basis_candidate_closure as cc
+    audit = Path(audit).resolve()
+    data = _read_json(audit)
+    if (data.get("family") != family or data.get("baseline_seed") != baseline_tag
+            or data.get("solver") != "masters" or data.get("audit_pass") is not False
+            or data.get("stable_under_one_axis_extensions") is not False):
+        raise ValueError("Invalid audit identity/status")
+    baseline = cc._parse_seed(baseline_tag)
+    envelope = cc._parse_seed(data["candidate_envelope"])
+    expected = AUDIT_DIR / (cc._stem(family, "masters", baseline, envelope) + "_audit.json")
+    if audit != expected.resolve():raise ValueError("Unexpected audit path")
+    manifest = _read_json(expected.with_name(expected.name.replace("_audit.json", "_manifest.json")))
+    for key in ("family","baseline_seed","solver","candidate_envelope","candidate_master_file","candidate_master_count","closure_mode","closure_target_count"):
+        if manifest.get(key) != data.get(key):raise ValueError("Manifest mismatch: " + key)
+    candidate = cc._read_integrals(Path(data["candidate_master_file"]),family)
+    if candidate != manifest["candidate_masters"] or len(candidate)!=data["candidate_master_count"]:
+        raise ValueError("Candidate source mismatch")
+    targets = manifest["closure_targets"]
+    if len(targets)!=data["closure_target_count"] or not set(candidate)<=set(targets):
+        raise ValueError("Invalid closure targets")
+    rows = data["boundary_rows"]
+    seeds = envelope.one_axis_extensions()
+    if len(rows)!=3 or {row["seed"] for row in rows}!={seed.tag for seed in seeds}:
+        raise ValueError("Boundary scope mismatch")
+    new_found=False
+    for seed in seeds:
+        row=next(r for r in rows if r["seed"]==seed.tag)
+        project=cc._project(family,"masters",baseline,seed)
+        if "error" in row or Path(row["project"]).resolve()!=project.resolve():
+            raise ValueError("Invalid boundary row")
+        receipt=_read_json(project/"standard_guard_exit.json")
+        if receipt.get("success") is not True or receipt.get("reason")!="kira_exit" or receipt.get("kira_returncode")!=0:
+            raise ValueError("Boundary not completed")
+        if cc._read_integrals(project/cc.MANDATORY_NAME,family)!=targets:
+            raise ValueError("Mandatory targets changed")
+        path,masters=master_basis_api.find_master_list(project,family)
+        if Path(row["masters_final"]).resolve()!=path.resolve() or not masters or len(masters)!=row["master_count"]:
+            raise ValueError("Master source mismatch")
+        missing=sorted(set(candidate)-set(masters));new=sorted(set(masters)-set(candidate))
+        if missing!=row["missing_candidate_masters"] or new!=row["new_masters"] or row["stable"]!=(not missing and not new):
+            raise ValueError("Master comparison mismatch")
+        new_found |= bool(new)
+    if not new_found:raise ValueError("No new masters")
+    return data
 
 
 def _guarded_bat(cmd, family: str):
@@ -116,6 +168,19 @@ def _guarded_bat(cmd, family: str):
                     or not any(row.get("refinement_candidate") for row in rows)):
                 raise ProtectedExecutionStop("Invalid strict-subset audit")
             return proc
+        if proc.returncode == 32:
+            data = _read_json(event)
+            audit = Path(str(data.get("audit", ""))).resolve()
+            if (len(cmd) != 7 or Path(cmd[3]).name != "run_three_loop_master_basis_candidate_closure.bat"
+                    or cmd[4] != family or cmd[6] != "masters"
+                    or data.get("token") != token or data.get("kind") != "closure_new_masters"
+                    or not audit.is_file() or hashlib.sha256(audit.read_bytes()).hexdigest() != data.get("sha256")):
+                raise ProtectedExecutionStop("Unverified closure mismatch event")
+            try:
+                validate_closure_mismatch(family, cmd[5], audit)
+            except Exception as exc:
+                raise ProtectedExecutionStop("Invalid closure mismatch evidence: " + str(exc)) from exc
+            raise VerifiedClosureMismatch(f"new masters in completed closure: {audit}; sha256={data['sha256']}")
         if proc.returncode == 125:
             data = _read_json(event)
             project = Path(str(data.get("project", ""))).resolve()
@@ -153,7 +218,7 @@ def _run_step(step: BatchStep) -> int:
     update_checkpoint(step, status="running")
     try:
         proc = _guarded_bat(cmd, step.family)
-    except (VerifiedGuardStop, ProtectedExecutionStop) as exc:
+    except (VerifiedGuardStop, VerifiedClosureMismatch, ProtectedExecutionStop) as exc:
         update_checkpoint(step, status="guard-stopped" if isinstance(exc, VerifiedGuardStop) else "review-required", elapsed_s=time.perf_counter()-start, detail=str(exc))
         raise
     elapsed = time.perf_counter() - start
@@ -1178,6 +1243,10 @@ def run_batch(
                     reason += "; local evidence: " + local["report"]
             _change_deferral(family, reason)
             print("AUTO DEFER:", family, str(exc), flush=True)
+            continue
+        except VerifiedClosureMismatch as exc:
+            _change_deferral(family, str(exc))
+            print("AUTO DEFER CLOSURE MISMATCH:", family, str(exc), flush=True)
             continue
         except ProtectedExecutionStop as exc:
             print("STOP FOR REVIEW:", str(exc), flush=True)
