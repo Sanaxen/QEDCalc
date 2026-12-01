@@ -1,6 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
+set "QEDCALC_STANDARD_GUARD=1"
 
 if "%~1"=="" goto :usage
 if "%~2"=="" goto :usage
@@ -41,7 +42,7 @@ echo seed: %SEED%
 echo solver: %SOLVER%
 echo Windows project: %WIN_PROJECT%
 
-wsl.exe --cd "%WIN_PROJECT%" bash -lc "set -o pipefail; command -v kira >/dev/null 2>&1 || { echo 'ERROR: kira not found in WSL PATH'; exit 127; }; export FERMATPATH=$HOME/fermat/Ferl7/fer64; rm -rf results sectormappings tmp firefly_saves ff_save firefly_saves_alt pyred; echo FERMATPATH=$FERMATPATH; kira jobs.yaml 2>&1 | tee kira_%SOLVER%_%SEED%.log"
+".venv\Scripts\python.exe" -m examples.three_loop_master_basis_guard_launch --project "%WIN_PROJECT%" --log "kira_%SOLVER%_%SEED%.log"
 set "KIRA_ERR=%ERRORLEVEL%"
 if not "%KIRA_ERR%"=="0" (
   echo ERROR: Kira exited with code %KIRA_ERR%.
