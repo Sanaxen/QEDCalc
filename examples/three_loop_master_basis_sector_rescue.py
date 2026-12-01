@@ -86,6 +86,10 @@ def run(family,project):
             if detail.get("reason") not in ("ram_stop","time_stop") or detail.get("kira_returncode") not in (-15,-9):raise RuntimeError("Previous global stop requires review")
             records.append({"item":item,"status":status,"detail":detail});save();break
         if status!="completed":raise RuntimeError("Unexpected local state")
+        actual=set(detail["all_masters"])
+        detail["preferred_retained"]=sorted(set(item["preferred"]) & actual)
+        detail["preferred_missing"]=sorted(set(item["preferred"]) - actual)
+        detail["local_evidence_only"]=True
         records.append({"item":item,"status":status,"detail":detail});save()
         print("STANDARD_SECTOR_RESCUE_RESULT",json.dumps(records[-1]),flush=True)
     if any(pilot.sha(Path(p))!=h for p,h in pins.items()):raise RuntimeError("Rescue source changed")
