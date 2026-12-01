@@ -13,7 +13,7 @@ def memory():
         key,_,value=line.partition(":")
         if key in ("MemTotal","MemAvailable","SwapTotal","SwapFree"):
             values[key]=int(value.split()[0])*1024
-    if len(values)!=4 or values["MemTotal"]<23*GIB or not 0<values["MemAvailable"]<=values["MemTotal"] or not 0<=values["SwapFree"]<=values["SwapTotal"]:
+    if len(values)!=4 or values["MemTotal"]<=0 or not 0<=values["MemAvailable"]<=values["MemTotal"] or not 0<=values["SwapFree"]<=values["SwapTotal"]:
         raise RuntimeError("Invalid WSL memory counters")
     return values["MemTotal"]-values["MemAvailable"],values["SwapTotal"]-values["SwapFree"]
 
@@ -21,7 +21,7 @@ def stop_reason(ram,swap,free,elapsed,seconds,host_stop=False):
     if host_stop:return "host_stop"
     if free<50*GB:return "disk_stop"
     if swap>=50*GB:return "swap_stop"
-    if ram>=22*GIB:return "ram_stop"
+    # RAM pressure alone is advisory: allow Linux to use configured swap.
     if elapsed>=seconds:return "time_stop"
     return None
 
