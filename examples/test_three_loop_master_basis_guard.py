@@ -33,4 +33,24 @@ class TestGuard(unittest.TestCase):
                 with patch.object(c.subprocess,"run",return_value=SimpleNamespace(returncode=0)):
                     self.assertEqual(c._guarded_bat(["dummy"],"Q28_full").returncode,0)
 
+
+    def test_refinement_event(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            audit_dir=Path(tmp)
+            audit=audit_dir/"three_loop_q28_full_masters_r7s3d0_candidate_r7s3d0_closure_audit.json"
+            cmd=["cmd.exe","/d","/c","run_three_loop_master_basis_candidate_closure.bat","Q28_full","r7s3d0","masters"]
+            payload={"family":"Q28_full","baseline_seed":"r7s3d0","solver":"masters","audit_pass":False,
+                     "boundary_rows":[{"stable":True},{"stable":True},{"refinement_candidate":True}]}
+            def launch(cmd,cwd,env):
+                audit.write_text(json.dumps(payload),encoding="utf-8")
+                Path(env["QEDCALC_GUARD_EVENT"]).write_text(json.dumps({"token":env["QEDCALC_GUARD_TOKEN"],"kind":"closure_refinement","audit":str(audit),"sha256":hashlib.sha256(audit.read_bytes()).hexdigest()}),encoding="utf-8")
+                return SimpleNamespace(returncode=31)
+            with patch.object(c,"AUDIT_DIR",audit_dir):
+                with patch.object(c.subprocess,"run",side_effect=launch):
+                    self.assertEqual(c._guarded_bat(cmd,"Q28_full").returncode,31)
+                    payload["boundary_rows"][2]["new_masters"]=["unexpected"]
+                    with self.assertRaises(c.ProtectedExecutionStop):c._guarded_bat(cmd,"Q28_full")
+                with patch.object(c.subprocess,"run",return_value=SimpleNamespace(returncode=31)):
+                    with self.assertRaises(c.ProtectedExecutionStop):c._guarded_bat(cmd,"Q28_full")
+
 if __name__=="__main__":unittest.main()
