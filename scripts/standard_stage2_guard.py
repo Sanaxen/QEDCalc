@@ -1,7 +1,8 @@
 """WSL-only monitored Kira launch, preserving original project artifacts.
 No change to Kira arguments or ordering. Sampled limits, not hard memory quotas.
 """
-import argparse,json,os,shutil,signal,subprocess,time
+import argparse,errno,json,os,shutil,signal,subprocess,time
+import sys
 from pathlib import Path
 
 GIB=1024**3
@@ -36,6 +37,20 @@ def terminate(proc):
     try:os.killpg(proc.pid,signal.SIGKILL)
     except ProcessLookupError:pass
 
+def mirror_chunk(path, offset, emit):
+    """Optional display only. Preserve offset on transient I/O failure."""
+    try:
+        with path.open("rb", buffering=0) as f:
+            f.seek(offset)
+            data=f.read(4096)
+        if data:
+            emit(data.decode("utf-8","replace"))
+        return offset+len(data), bool(data), False
+    except (OSError, MemoryError) as exc:
+        if isinstance(exc,OSError) and exc.errno not in (errno.ENOMEM,errno.EAGAIN,errno.EINTR,errno.EIO,errno.EPIPE):
+            raise
+        return offset, False, True
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--log",required=True)
@@ -62,12 +77,19 @@ def main():
             return ram,swap,free,elapsed
         with (project/args.log).open("x",encoding="utf-8") as log,metrics.open("x",encoding="utf-8") as met:
             offset=0
+            mirror_failures=0
             def mirror():
-                nonlocal offset
-                with (project/args.log).open("rb") as f:
-                    f.seek(offset);data=f.read(65536);offset=f.tell()
-                if data:print(data.decode("utf-8","replace"),end="",flush=True)
-                return bool(data)
+                nonlocal offset,mirror_failures
+                offset,more,failed=mirror_chunk(project/args.log,offset,
+                    lambda data:print(data,end="",flush=True))
+                if failed:
+                    mirror_failures+=1
+                    # Display failure must not interrupt resource checks.
+                    # Raw Kira stdout remains in the project log.
+                    if mirror_failures==1 or mirror_failures%12==0:
+                        try:print("STANDARD_LOG_MIRROR_RETRY",mirror_failures,flush=True)
+                        except (OSError,MemoryError):pass
+                return more
             while True:
                 ram,swap,free,elapsed=sample()
                 reason=stop_reason(ram,swap,free,elapsed,args.seconds,sentinel.exists())
@@ -88,13 +110,31 @@ def main():
                 code=proc.poll()
                 if code is not None:reason="kira_exit";break
                 time.sleep(5)
-            while mirror():pass
-        result={"reason":reason,"kira_returncode":code,"success":reason=="kira_exit" and code==0,"elapsed_s":time.monotonic()-start}
+            # Bound final display work. Full raw log remains authoritative.
+            for _ in range(256):
+                if not mirror():break
+        result={"reason":reason,"kira_returncode":code,"success":reason=="kira_exit" and code==0,"elapsed_s":time.monotonic()-start,"mirror_failures":mirror_failures,"mirrored_bytes":offset}
         tmp=receipt.with_suffix(".tmp")
         with tmp.open("x") as f:json.dump(result,f);f.flush();os.fsync(f.fileno())
         os.replace(tmp,receipt)
         print("STANDARD_GUARD_RESULT",json.dumps(result),flush=True)
         return 0 if result["success"] else 125 if reason!="kira_exit" else 1
+    except Exception as exc:
+        # Essential monitoring failure: never mark the run successful.
+        # First terminate/reap the solver, then attempt durable failure evidence.
+        if proc is not None:
+            if proc.poll() is None:terminate(proc)
+            code=proc.returncode
+        result={"reason":"monitor_error","kira_returncode":code,"success":False,
+                "elapsed_s":time.monotonic()-start,"error_type":type(exc).__name__,
+                "errno":getattr(exc,"errno",None)}
+        if not receipt.exists():
+            tmp=receipt.with_suffix(".error.tmp")
+            with tmp.open("x",encoding="utf-8") as f:
+                json.dump(result,f);f.flush();os.fsync(f.fileno())
+            os.replace(tmp,receipt)
+        print("STANDARD_GUARD_RESULT",json.dumps(result),flush=True)
+        return 126
     finally:
         if proc is not None and proc.poll() is None:terminate(proc)
         lock.unlink()
