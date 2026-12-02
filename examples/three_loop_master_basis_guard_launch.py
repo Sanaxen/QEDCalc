@@ -34,16 +34,6 @@ def pagefile_usage():
             raise RuntimeError("Invalid pagefile usage")
     return rows
 
-def wsl_swap():
-    raw=subprocess.check_output(["wsl.exe","--exec","cat","/proc/meminfo"],text=True,timeout=20)
-    values={}
-    for line in raw.splitlines():
-        key,_,value=line.partition(":")
-        if key in ("SwapTotal","SwapFree"):values[key]=int(value.split()[0])*1024
-    if set(values)!={"SwapTotal","SwapFree"} or not 0<=values["SwapFree"]<=values["SwapTotal"]:
-        raise RuntimeError("Invalid WSL swap counters")
-    return values["SwapTotal"]-values["SwapFree"]
-
 def resource_reason(free,pagefile,swap):
     if free<50*GB:return "disk reserve"
     return None
@@ -56,13 +46,13 @@ def host_sample(project):
     free=min(shutil.disk_usage(p).free for p in volumes)
     data=system_memory()
     data.update({"pagefiles":rows,"pagefile_used_bytes":sum(row["CurrentUsage"] for row in rows)*1024**2,
-                 "wsl_swap_bytes":wsl_swap(),"free_bytes":free})
-    data["combined_swap_bytes"]=data["pagefile_used_bytes"]+data["wsl_swap_bytes"]
-    data["reason"]=resource_reason(free,data["pagefile_used_bytes"],data["wsl_swap_bytes"])
+                 "wsl_swap_bytes":None,"free_bytes":free})
+    data["combined_swap_bytes"]=None  # WSL counters are recorded by the Linux guard
+    data["reason"]=resource_reason(free,data["pagefile_used_bytes"],None)
     if data["physical_available_bytes"]<8*GIB:print("STANDARD_HOST_RAM_WARNING",data["physical_available_bytes"],flush=True)
     if data["commit_available_bytes"]<4*GIB:print("STANDARD_HOST_COMMIT_WARNING",data["commit_available_bytes"],flush=True)
     if free<100*GB:print("STANDARD_HOST_DISK_WARNING",free,flush=True)
-    if data["combined_swap_bytes"]>=30*GB:print("STANDARD_HOST_SWAP_WARNING",data["combined_swap_bytes"],flush=True)
+    if data["pagefile_used_bytes"]>=30*GB:print("STANDARD_HOST_PAGEFILE_WARNING",data["pagefile_used_bytes"],flush=True)
     return data
 
 def main():
