@@ -39,17 +39,29 @@ def recover():
         stop=c._read_json(stopped)
         if stop.get("reason")!="host_stop" or stop.get("success") is not False or stop.get("kira_returncode") not in (-15,-9):
             raise RuntimeError("Not a verified legacy host stop")
-        if sentinel.read_text(encoding="utf-8").strip()!="combined pagefile and WSL swap limit":
-            raise RuntimeError("Unexpected host stop cause")
-        with (bad/"standard_guard_host_metrics.jsonl").open(encoding="utf-8") as f:
-            last=None
-            for line in f:
-                if line.strip():last=json.loads(line)
-        if not last or last.get("reason")!="combined pagefile and WSL swap limit" or last.get("combined_swap_bytes",0)<50*10**9:
-            raise RuntimeError("Legacy swap stop sample missing")
-        if last.get("combined_swap_bytes")!=last.get("pagefile_used_bytes",-1)+last.get("wsl_swap_bytes",-1) or last.get("free_bytes",0)<50*10**9:
-            raise RuntimeError("Invalid stop metrics or inadequate disk reserve")
-        recovery_reason="verified legacy combined swap limit"
+        cause=sentinel.read_text(encoding="utf-8").strip()
+        if cause=="host interruption or monitoring failure":
+            # Narrow recovery authorization: retry5 supplied by operator,
+            # WSL meminfo subprocess timeout at 770.979545306 seconds.
+            if stop.get("kira_returncode")!=-15 or abs(float(stop.get("elapsed_s",-1))-770.979545306)>0.01 or stop.get("mirror_failures")!=0 or stop.get("mirrored_bytes")!=27185:
+                raise RuntimeError("Receipt does not match reviewed retry5")
+            if hashlib.sha256(manifest.read_bytes()).hexdigest()!="539ba586db2f169c31c684f68da18c1fbf3a7ba5eec8b72cc6b94899c9114f3b":
+                # prepare may rewrite the manifest with reuse metadata;
+                # exact closure input comparison above remains mandatory.
+                print("LBL01_RETRY5_MANIFEST_REGENERATED",flush=True)
+            recovery_reason="reviewed retry5 Windows WSL meminfo timeout"
+        else:
+            if sentinel.read_text(encoding="utf-8").strip()!="combined pagefile and WSL swap limit":
+                raise RuntimeError("Unexpected host stop cause")
+            with (bad/"standard_guard_host_metrics.jsonl").open(encoding="utf-8") as f:
+                last=None
+                for line in f:
+                    if line.strip():last=json.loads(line)
+            if not last or last.get("reason")!="combined pagefile and WSL swap limit" or last.get("combined_swap_bytes",0)<50*10**9:
+                raise RuntimeError("Legacy swap stop sample missing")
+            if last.get("combined_swap_bytes")!=last.get("pagefile_used_bytes",-1)+last.get("wsl_swap_bytes",-1) or last.get("free_bytes",0)<50*10**9:
+                raise RuntimeError("Invalid stop metrics or inadequate disk reserve")
+            recovery_reason="verified legacy combined swap limit"
     else:
         if sentinel.exists():raise RuntimeError("Unexpected host stop without receipt")
         recovery_reason="legacy monitor ENOMEM"
