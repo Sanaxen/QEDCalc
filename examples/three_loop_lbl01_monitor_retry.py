@@ -1,4 +1,4 @@
-"""Explicit recovery of LBL01's documented legacy monitor ENOMEM interruption.
+"""Explicit recovery of LBL01 documented ENOMEM or verified legacy swap stop.
 Archive incomplete and prepared-only projects; preserve completed boundary.
 """
 import argparse,json,os,subprocess,time,hashlib
@@ -31,10 +31,28 @@ def recover():
     if receipt.get("success") is not True or receipt.get("reason")!="kira_exit" or receipt.get("kira_returncode")!=0 or not cc._reusable_masters_project(good,family,closure)[0]:
         raise RuntimeError("Completed r boundary not verified")
     bad=projects["r9s5d2"];pending=projects["r9s4d3"]
-    if (bad/"standard_guard_exit.json").exists() or not all((bad/n).is_file() for n in ("standard_guard_metrics.jsonl","standard_guard_host_metrics.jsonl","kira_masters_candidate_closure.log")):
-        raise RuntimeError("Interrupted boundary evidence differs from legacy monitor failure")
-    if (bad/"standard_guard_host_stop").exists():
-        raise RuntimeError("Unexpected host stop")
+    if not all((bad/n).is_file() for n in ("standard_guard_metrics.jsonl","standard_guard_host_metrics.jsonl","kira_masters_candidate_closure.log")):
+        raise RuntimeError("Interrupted boundary evidence missing")
+    stopped=bad/"standard_guard_exit.json"
+    sentinel=bad/"standard_guard_host_stop"
+    if stopped.exists():
+        stop=c._read_json(stopped)
+        if stop.get("reason")!="host_stop" or stop.get("success") is not False or stop.get("kira_returncode") not in (-15,-9):
+            raise RuntimeError("Not a verified legacy host stop")
+        if sentinel.read_text(encoding="utf-8").strip()!="combined pagefile and WSL swap limit":
+            raise RuntimeError("Unexpected host stop cause")
+        with (bad/"standard_guard_host_metrics.jsonl").open(encoding="utf-8") as f:
+            last=None
+            for line in f:
+                if line.strip():last=json.loads(line)
+        if not last or last.get("reason")!="combined pagefile and WSL swap limit" or last.get("combined_swap_bytes",0)<50*10**9:
+            raise RuntimeError("Legacy swap stop sample missing")
+        if last.get("combined_swap_bytes")!=last.get("pagefile_used_bytes",-1)+last.get("wsl_swap_bytes",-1) or last.get("free_bytes",0)<50*10**9:
+            raise RuntimeError("Invalid stop metrics or inadequate disk reserve")
+        recovery_reason="verified legacy combined swap limit"
+    else:
+        if sentinel.exists():raise RuntimeError("Unexpected host stop without receipt")
+        recovery_reason="legacy monitor ENOMEM"
     runtime=("standard_guard_exit.json","standard_guard_metrics.jsonl","standard_guard_host_metrics.jsonl","standard_guard_host_stop","kira_masters_candidate_closure.log","results","tmp","sectormappings","firefly_saves","ff_save","pyred")
     if any((pending/n).exists() for n in runtime):
         raise RuntimeError("d boundary not pristine")
@@ -44,7 +62,7 @@ def recover():
     archive=cc.ROOT/"output"/("lbl01_monitor_retry_archive_"+str(time.time_ns()))
     archive.mkdir()
     evidence={"family":family,"manifest_sha256":hashlib.sha256(manifest.read_bytes()).hexdigest(),
-              "retained":str(good),"archived":[str(bad),str(pending)]}
+              "reason":recovery_reason,"retained":str(good),"archived":[str(bad),str(pending)]}
     (archive/"recovery.json").write_text(json.dumps(evidence,indent=2),encoding="utf-8")
     for p in (bad,pending):p.rename(archive/p.name)
     print("LBL01_MONITOR_RETRY_ARCHIVED",json.dumps({"archive":str(archive),**evidence}),flush=True)
