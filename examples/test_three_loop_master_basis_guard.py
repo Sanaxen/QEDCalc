@@ -7,12 +7,12 @@ from scripts.standard_stage2_guard import stop_reason,GIB,GB
 
 class TestGuard(unittest.TestCase):
     def test_limits(self):
-        self.assertIsNone(stop_reason(21*GIB,49*GB,50*GB,1,43200))
+        self.assertIsNone(stop_reason(21*GIB,49*GB,60*GB,1,43200))
         self.assertIsNone(stop_reason(22*GIB,0,100*GB,1,43200))
         self.assertIsNone(stop_reason(30*GIB,49*GB,100*GB,1,43200))
         self.assertEqual(stop_reason(30*GIB,50*GB,100*GB,1,43200),"swap_stop")
         self.assertEqual(stop_reason(0,50*GB,100*GB,1,43200),"swap_stop")
-        self.assertEqual(stop_reason(0,0,50*GB-1,1,43200),"disk_stop")
+        self.assertEqual(stop_reason(0,0,60*GB-1,1,43200),"disk_stop")
         self.assertEqual(stop_reason(0,0,100*GB,43200,43200),"time_stop")
         self.assertEqual(stop_reason(0,0,100*GB,1,43200,True),"host_stop")
 
