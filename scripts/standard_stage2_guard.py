@@ -19,7 +19,7 @@ def memory():
 
 def stop_reason(ram,swap,free,elapsed,seconds,host_stop=False):
     if host_stop:return "host_stop"
-    if free<50*GB:return "disk_stop"
+    if free<60*GB:return "disk_stop"
     if swap>=50*GB:return "swap_stop"
     # RAM pressure alone is advisory: allow Linux to use configured swap.
     if elapsed>=seconds:return "time_stop"
