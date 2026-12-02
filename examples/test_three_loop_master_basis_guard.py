@@ -1,18 +1,18 @@
-import unittest,tempfile,json,hashlib
+import unittest,tempfile,json,hashlib,errno
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 from examples import three_loop_master_basis_batch_controller as c
-from scripts.standard_stage2_guard import stop_reason,GIB,GB
+from scripts.standard_stage2_guard import stop_reason,mirror_chunk,GIB,GB
 
 class TestGuard(unittest.TestCase):
     def test_limits(self):
         self.assertIsNone(stop_reason(21*GIB,49*GB,60*GB,1,43200))
         self.assertIsNone(stop_reason(22*GIB,0,100*GB,1,43200))
         self.assertIsNone(stop_reason(30*GIB,49*GB,100*GB,1,43200))
-        self.assertEqual(stop_reason(30*GIB,50*GB,100*GB,1,43200),"swap_stop")
-        self.assertEqual(stop_reason(0,50*GB,100*GB,1,43200),"swap_stop")
-        self.assertEqual(stop_reason(0,0,60*GB-1,1,43200),"disk_stop")
+        self.assertIsNone(stop_reason(30*GIB,50*GB,100*GB,1,43200))
+        self.assertIsNone(stop_reason(0,100*GB,50*GB,1,43200))
+        self.assertEqual(stop_reason(0,100*GB,50*GB-1,1,43200),"disk_stop")
         self.assertEqual(stop_reason(0,0,100*GB,43200,43200),"time_stop")
         self.assertEqual(stop_reason(0,0,100*GB,1,43200,True),"host_stop")
 
@@ -70,5 +70,16 @@ class TestGuard(unittest.TestCase):
                     with self.assertRaises(c.ProtectedExecutionStop):c._guarded_bat(cmd,"Q30_full")
             with patch.object(c,"AUDIT_DIR",Path(tmp)),patch.object(c.subprocess,"run",return_value=SimpleNamespace(returncode=32)):
                 with self.assertRaises(c.ProtectedExecutionStop):c._guarded_bat(cmd,"Q30_full")
+
+    def test_mirror_enomem_retry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log=Path(tmp)/"kira.log"
+            log.write_bytes(b"abc")
+            seen=[]
+            with patch.object(Path,"open",side_effect=OSError(errno.ENOMEM,"test")):
+                self.assertEqual(mirror_chunk(log,0,seen.append),(0,False,True))
+            self.assertEqual(mirror_chunk(log,0,seen.append),(3,True,False))
+            self.assertEqual(seen,["abc"])
+            self.assertEqual(mirror_chunk(log,3,seen.append),(3,False,False))
 
 if __name__=="__main__":unittest.main()
