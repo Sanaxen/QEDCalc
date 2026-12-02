@@ -45,8 +45,7 @@ def wsl_swap():
     return values["SwapTotal"]-values["SwapFree"]
 
 def resource_reason(free,pagefile,swap):
-    if free<60*GB:return "disk reserve"
-    if pagefile+swap>=50*GB:return "combined pagefile and WSL swap limit"
+    if free<50*GB:return "disk reserve"
     return None
 
 def host_sample(project):
