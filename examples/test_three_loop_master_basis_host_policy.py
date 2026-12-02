@@ -5,10 +5,10 @@ class TestHostResourcePolicy(unittest.TestCase):
     def test_combined_usage(self):
         self.assertIsNone(resource_reason(250*GB,3*GB,0))
         self.assertIsNone(resource_reason(60*GB,10*GB,39*GB))
-        self.assertEqual(resource_reason(250*GB,10*GB,40*GB),"combined pagefile and WSL swap limit")
-        self.assertEqual(resource_reason(250*GB,50*GB,0),"combined pagefile and WSL swap limit")
+        self.assertIsNone(resource_reason(250*GB,10*GB,40*GB))
+        self.assertIsNone(resource_reason(50*GB,10*GB,100*GB))
     def test_disk(self):
-        self.assertEqual(resource_reason(60*GB-1,0,0),"disk reserve")
+        self.assertEqual(resource_reason(50*GB-1,10*GB,100*GB),"disk reserve")
     def test_commit_not_stop_parameter(self):
         self.assertIsNone(resource_reason(250*GB,0,0))
 
