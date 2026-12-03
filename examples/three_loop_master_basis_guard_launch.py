@@ -38,21 +38,32 @@ def resource_reason(free,pagefile,swap):
     if free<50*GB:return "disk reserve"
     return None
 
-def host_sample(project):
-    rows=pagefile_usage()
-    # Include the project, system, and all pagefile volumes.
+def monitor_volumes(project, rows):
+    # Pagefile locations are discovered before launch, never via CIM during Kira.
     volumes=[project,Path(os.environ.get("SystemDrive","C:")+"/")]
     volumes.extend(Path(row["Name"]).anchor for row in rows)
+    return tuple(volumes)
+
+def advisory_warning(*args):
+    try:print(*args,flush=True)
+    except (OSError,MemoryError):pass
+
+def host_sample(project, volumes):
+    # Disk sampling is essential and must fail closed. Other counters are advisory.
     free=min(shutil.disk_usage(p).free for p in volumes)
-    data=system_memory()
-    data.update({"pagefiles":rows,"pagefile_used_bytes":sum(row["CurrentUsage"] for row in rows)*1024**2,
-                 "wsl_swap_bytes":None,"free_bytes":free})
-    data["combined_swap_bytes"]=None  # WSL counters are recorded by the Linux guard
-    data["reason"]=resource_reason(free,data["pagefile_used_bytes"],None)
-    if data["physical_available_bytes"]<8*GIB:print("STANDARD_HOST_RAM_WARNING",data["physical_available_bytes"],flush=True)
-    if data["commit_available_bytes"]<4*GIB:print("STANDARD_HOST_COMMIT_WARNING",data["commit_available_bytes"],flush=True)
-    if free<100*GB:print("STANDARD_HOST_DISK_WARNING",free,flush=True)
-    if data["pagefile_used_bytes"]>=30*GB:print("STANDARD_HOST_PAGEFILE_WARNING",data["pagefile_used_bytes"],flush=True)
+    data={"pagefiles":None,"pagefile_used_bytes":None,"wsl_swap_bytes":None,
+          "combined_swap_bytes":None,"free_bytes":free,
+          "reason":resource_reason(free,None,None)}
+    try:
+        data.update(system_memory())
+    except Exception as exc:
+        data["memory_sample_error"]=type(exc).__name__
+        advisory_warning("STANDARD_HOST_MEMORY_SAMPLE_WARNING",type(exc).__name__)
+    if data.get("physical_available_bytes",8*GIB)<8*GIB:
+        advisory_warning("STANDARD_HOST_RAM_WARNING",data["physical_available_bytes"])
+    if data.get("commit_available_bytes",4*GIB)<4*GIB:
+        advisory_warning("STANDARD_HOST_COMMIT_WARNING",data["commit_available_bytes"])
+    if free<100*GB:advisory_warning("STANDARD_HOST_DISK_WARNING",free)
     return data
 
 def main():
@@ -67,8 +78,12 @@ def main():
     if any(p.exists() for p in (receipt,sentinel,project/"standard_guard_running.lock")):raise RuntimeError("Existing guard state; review before retry")
     host_metrics=project/"standard_guard_host_metrics.jsonl"
     if host_metrics.exists():raise RuntimeError("Existing host metrics; review before retry")
+    # Preflight must establish the locations to monitor before launching Kira.
+    rows=pagefile_usage()
+    volumes=monitor_volumes(project,rows)
+    print("STANDARD_HOST_MONITOR_VOLUMES",json.dumps([str(p) for p in volumes]),flush=True)
     def record_sample():
-        data=host_sample(project)
+        data=host_sample(project,volumes)
         data["timestamp"]=time.time()
         with host_metrics.open("a",encoding="utf-8") as f:
             f.write(json.dumps(data)+"\n");f.flush()
