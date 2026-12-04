@@ -33,3 +33,24 @@ class LegacyReviewTests(unittest.TestCase):
             infer_scope({"closure_target_count":2},
                 {"closure_targets":["a","a"],"closure_target_count":2},
                 {}, {"a"}, {"a"})
+
+    def test_historical_refined_full_union(self):
+        a = {"closure_target_count": 2}
+        m = {"closure_target_count": 2, "closure_targets": ["a", "b"]}
+        u = {"stage": "master_basis_candidate_refinement"}
+        self.assertEqual(infer_scope(a, m, u, {"a"}, {"a", "b"})[0],
+                         "historical-refined-union-plus-candidate")
+
+    def test_historical_full_union_rejects_partial_union(self):
+        a = {"closure_target_count": 2}
+        m = {"closure_target_count": 2, "closure_targets": ["a", "b"]}
+        u = {"stage": "master_basis_candidate_refinement"}
+        with self.assertRaises(ValueError):
+            infer_scope(a, m, u, {"a"}, {"a", "b", "c"})
+
+    def test_historical_full_union_rejects_explicit_candidate_mode(self):
+        a = {"closure_target_count": 2, "closure_mode": "refined-candidate-only"}
+        m = {"closure_target_count": 2, "closure_targets": ["a", "b"]}
+        u = {"stage": "master_basis_candidate_refinement"}
+        with self.assertRaises(ValueError):
+            infer_scope(a, m, u, {"a"}, {"a", "b"})
