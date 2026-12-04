@@ -68,6 +68,31 @@ VP01_CANONICAL_FAMILY = "VP01_full"
 VP02_MASTER_BASIS = "VP02_final30"
 VP02_CANONICAL_FAMILY = "VP02_full"
 
+Q28_MASTER_BASIS = "Q28_final12"
+Q28_CANONICAL_FAMILY = "Q28_full"
+VP07_MASTER_BASIS = "VP07_final32"
+VP07_CANONICAL_FAMILY = "VP07_full"
+VP08_MASTER_BASIS = "VP08_final29"
+VP08_CANONICAL_FAMILY = "VP08_full"
+VP4A_MASTER_BASIS = "VP4A_final10"
+VP4A_CANONICAL_FAMILY = "VP4A_full"
+VP4B_MASTER_BASIS = "VP4B_final14"
+VP4B_CANONICAL_FAMILY = "VP4B_full"
+VP4C_MASTER_BASIS = "VP4C_final10"
+VP4C_CANONICAL_FAMILY = "VP4C_full"
+VP22_MASTER_BASIS = "VP22_final9"
+VP22_CANONICAL_FAMILY = "VP22_full"
+LBL01_MASTER_BASIS = "LBL01_final124"
+LBL01_CANONICAL_FAMILY = "LBL01_full"
+LBL03_MASTER_BASIS = "LBL03_final204"
+LBL03_CANONICAL_FAMILY = "LBL03_full"
+LBL04_MASTER_BASIS = "LBL04_final204"
+LBL04_CANONICAL_FAMILY = "LBL04_full"
+LBL05_MASTER_BASIS = "LBL05_final204"
+LBL05_CANONICAL_FAMILY = "LBL05_full"
+LBL06_MASTER_BASIS = "LBL06_final124"
+LBL06_CANONICAL_FAMILY = "LBL06_full"
+
 
 def _master_basis_id(family_id: str) -> str | None:
     if family_id == Q01_CANONICAL_FAMILY:
@@ -122,6 +147,30 @@ def _master_basis_id(family_id: str) -> str | None:
         return VP01_MASTER_BASIS
     if family_id == VP02_CANONICAL_FAMILY:
         return VP02_MASTER_BASIS
+    if family_id == Q28_CANONICAL_FAMILY:
+        return Q28_MASTER_BASIS
+    if family_id == VP07_CANONICAL_FAMILY:
+        return VP07_MASTER_BASIS
+    if family_id == VP08_CANONICAL_FAMILY:
+        return VP08_MASTER_BASIS
+    if family_id == VP4A_CANONICAL_FAMILY:
+        return VP4A_MASTER_BASIS
+    if family_id == VP4B_CANONICAL_FAMILY:
+        return VP4B_MASTER_BASIS
+    if family_id == VP4C_CANONICAL_FAMILY:
+        return VP4C_MASTER_BASIS
+    if family_id == VP22_CANONICAL_FAMILY:
+        return VP22_MASTER_BASIS
+    if family_id == LBL01_CANONICAL_FAMILY:
+        return LBL01_MASTER_BASIS
+    if family_id == LBL03_CANONICAL_FAMILY:
+        return LBL03_MASTER_BASIS
+    if family_id == LBL04_CANONICAL_FAMILY:
+        return LBL04_MASTER_BASIS
+    if family_id == LBL05_CANONICAL_FAMILY:
+        return LBL05_MASTER_BASIS
+    if family_id == LBL06_CANONICAL_FAMILY:
+        return LBL06_MASTER_BASIS
     return None
 
 
