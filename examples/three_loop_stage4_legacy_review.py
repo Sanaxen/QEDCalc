@@ -91,14 +91,24 @@ def verify_closure(family, registered):
     scope, targets = infer_scope(a,m,u,masters,union)
     evidence = [ready,source,proof,manifest,up,us]
     if scope == "refined-candidate-only":
-        parent = review.scoped(u["refined_from_closure_audit"], audit_root)
+        parent = review.scoped(u["refined_from_closure_audit" if solver == "masters" else "refined_from_reaudit"], audit_root)
         p = review.load(parent)
         require(p.get("family") == family and p.get("baseline_seed") == baseline.tag,
                 "Refinement parent mismatch")
         matches = [x for x in p["boundary_rows"]
                    if x["seed"] == u["refined_from_boundary_seed"]]
-        require(len(matches) == 1 and matches[0]["master_count"] == n,
-                "Refinement parent row mismatch")
+        require(len(matches) == 1 and matches[0]["master_count"] == n
+                and p["candidate_master_count"] > n, "Refinement parent row mismatch")
+        parent_row = matches[0]
+        if solver == "masters":
+            require(parent_row.get("refinement_candidate") is True
+                    and not parent_row.get("new_masters"), "Parent subset not verified")
+        else:
+            require(parent_row.get("kira_completed") is True
+                    and not parent_row.get("extra_masters")
+                    and not parent_row.get("missing_mandatory_targets")
+                    and not parent_row.get("extra_mandatory_targets"),
+                    "Parent FireFly subset not verified")
         evidence.append(parent)
     rows = a["boundary_rows"]
     seeds = envelope.one_axis_extensions()
@@ -134,7 +144,7 @@ def verify_closure(family, registered):
             if ok:
                 evidence.append(review.scoped(log,project))
                 completion.append("historical_log")
-            elif solver == "masters":
+            elif solver == "masters" and log is None:
                 completion.append("master_set_only")
             else:
                 raise ValueError("FireFly completion not verified: "+note)
