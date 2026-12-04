@@ -22,16 +22,22 @@ def require(ok, message):
     review.require(ok, message)
 
 def infer_scope(a, m, u, masters, union):
-    expected = ("refined-candidate-only" if u.get("stage") ==
-                "master_basis_candidate_refinement" else "union-plus-candidate")
-    for obj in (a, m):
-        require("closure_mode" not in obj or obj["closure_mode"] == expected,
-                "Conflicting closure mode")
+    refined = u.get("stage") == "master_basis_candidate_refinement"
+    expected = "refined-candidate-only" if refined else "union-plus-candidate"
     targets = m["closure_targets"]
     require(len(targets) == len(set(targets)) == a["closure_target_count"]
             == m["closure_target_count"], "Closure count mismatch")
-    require(set(targets) == (masters if expected == "refined-candidate-only"
-                            else masters | union), "Closure target scope mismatch")
+    # Historical full-union refinement predates closure_mode. Accept only
+    # exact full-union equality, with no explicit conflicting mode.
+    historical_full = (refined and "closure_mode" not in a and "closure_mode" not in m
+                       and set(targets) == masters | union and set(targets) != masters)
+    if historical_full:
+        return "historical-refined-union-plus-candidate", targets
+    for obj in (a, m):
+        require("closure_mode" not in obj or obj["closure_mode"] == expected,
+                "Conflicting closure mode")
+    require(set(targets) == (masters if refined else masters | union),
+            "Closure target scope mismatch")
     return expected, targets
 
 def verify_closure(family, registered):
@@ -90,7 +96,7 @@ def verify_closure(family, registered):
             "Union count mismatch")
     scope, targets = infer_scope(a,m,u,masters,union)
     evidence = [ready,source,proof,manifest,up,us]
-    if scope == "refined-candidate-only":
+    if scope in ("refined-candidate-only", "historical-refined-union-plus-candidate"):
         parent = review.scoped(u["refined_from_closure_audit" if solver == "masters" else "refined_from_reaudit"], audit_root)
         p = review.load(parent)
         require(p.get("family") == family and p.get("baseline_seed") == baseline.tag,
