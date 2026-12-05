@@ -48,15 +48,19 @@ NEW = {
 DEFERRED = {"VP05_full", "Q21_full", "Q23_full", "Q27_full",
             "Q29_full", "Q30_full", "LBL02_full"}
 
+# Stage4 is a historical snapshot; current registry includes Stage5-A.
+STAGE5A = {"Q21_full":"Q21_final43","Q27_full":"Q27_final121","Q29_full":"Q29_final133"}
+CURRENT_PENDING = DEFERRED - set(STAGE5A)
+
 class RegistrationTests(unittest.TestCase):
     def test_ids(self):
         self.assertEqual(len(LEGACY), 26)
         self.assertEqual(len(NEW), 12)
         self.assertEqual(sum(int(x.split("_final")[1]) for x in NEW.values()), 976)
         self.assertFalse(set(LEGACY) & set(NEW))
-        for family, basis in (LEGACY | NEW).items():
+        for family, basis in (LEGACY | NEW | STAGE5A).items():
             self.assertEqual(_master_basis_id(family), basis, family)
-        for family in DEFERRED | {"unknown_full"}:
+        for family in CURRENT_PENDING | {"unknown_full"}:
             self.assertIsNone(_master_basis_id(family), family)
 
     def test_schedule(self):
@@ -66,11 +70,11 @@ class RegistrationTests(unittest.TestCase):
         schedule = build_master_basis_schedule(rows)
         self.assertTrue(schedule["audit_pass"], schedule["errors"])
         self.assertEqual(schedule["canonical_family_count"], 45)
-        self.assertEqual(schedule["master_basis_complete_family_count"], 38)
-        self.assertEqual(schedule["master_basis_pending_family_count"], 7)
+        self.assertEqual(schedule["master_basis_complete_family_count"], 41)
+        self.assertEqual(schedule["master_basis_pending_family_count"], 4)
         self.assertEqual({r["canonical_family_id"]: r["master_basis_id"]
-                          for r in schedule["completed"]}, LEGACY | NEW)
-        self.assertEqual({r["canonical_family_id"] for r in schedule["schedule"]}, DEFERRED)
+                          for r in schedule["completed"]}, LEGACY | NEW | STAGE5A)
+        self.assertEqual({r["canonical_family_id"] for r in schedule["schedule"]}, CURRENT_PENDING)
         self.assertEqual(schedule["complete_diagram_coverage"] +
                          schedule["pending_diagram_coverage"], len(rows))
         self.assertEqual(len(rows), 72)
@@ -91,7 +95,7 @@ def verify_local():
         ready = {r["family"]: r for r in rows if r["status"] == "READY_EVIDENCE_MATCH"}
         review.require({k:r["basis_id"] for k,r in ready.items()} == NEW,
                        "Reviewed candidates mismatch")
-        review.require(set(c._load_deferred()["active"]) == DEFERRED,
+        review.require(set(c._load_deferred()["active"]) in (DEFERRED, CURRENT_PENDING),
                        "Deferral ledger mismatch")
         c._cache_registry_once()
         for family, prior in ready.items():
@@ -104,7 +108,7 @@ def verify_local():
             review.require(evidence(current) == evidence(prior),
                            family + ": evidence hashes changed")
             print("STAGE4_REGISTERED_EVIDENCE_MATCH", family, current["basis_id"], flush=True)
-        print("STAGE4_REGISTRATION_VERIFIED 38/45; 7 deferred; 12 evidence matches", flush=True)
+        print("STAGE4_HISTORICAL_REGISTRATION_VERIFIED 12 evidence matches; current registry tested separately", flush=True)
 
 if __name__ == "__main__":
     import sys
