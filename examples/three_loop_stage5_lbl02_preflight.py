@@ -90,9 +90,9 @@ def inspect(family, failed_seed, entry):
         row={"seed":seed.tag,"project":str(p),"state":state,
              "receipt":g,"runtime_present":runtime}
         if state=="COMPLETED":
-            path,actual,mode=api.find_or_infer_masters(p,family,mandatory_targets=targets)
+            path,actual,source_mode=api.find_or_infer_masters(p,family,mandatory_targets=targets)
             evidence.append(v.scoped(path,p))
-            row.update(master_count=len(set(actual)),master_source_mode=mode,
+            row.update(master_count=len(set(actual)),master_source_mode=source_mode,
                        missing_candidate=sorted(set(candidate)-set(actual)),
                        new_masters=sorted(set(actual)-set(candidate)))
         # Inspect only small runtime diagnostics, never use stopped masters.
