@@ -25,3 +25,13 @@ class CandidateScopeTests(unittest.TestCase):
     def test_duplicate(self):
         a=list(range(63))
         with self.assertRaises(ValueError):candidate_scope(a,a,a+[1])
+
+class ExchangeTests(unittest.TestCase):
+    def test_pinned_difference(self):
+        a=list(range(63));b=list(range(61))+[90,91]
+        exchange={"legacy_count":63,"manifest_count":63,"common_count":61,"legacy_only":[61,62],"manifest_only":[90,91]}
+        self.assertEqual(candidate_scope(a,b,b,exchange)["basis_exchange"],"PINNED_HISTORICAL_REPLAY_NOT_GLOBAL_CLOSURE")
+    def test_different_exchange(self):
+        a=list(range(63));b=list(range(61))+[90,91]
+        exchange={"legacy_count":63,"manifest_count":63,"common_count":61,"legacy_only":[61,62],"manifest_only":[90,92]}
+        with self.assertRaises(ValueError):candidate_scope(a,b,b,exchange)
