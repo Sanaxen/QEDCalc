@@ -24,6 +24,19 @@ def summarize(rows):
         result[seed]={"local_evidence":26-len(gaps),"missing":sorted(gaps)}
     return result
 
+def candidate_scope(candidates,manifest,targets):
+    # Master membership is independent of list serialization order.
+    a,b,t=set(candidates),set(manifest),set(targets)
+    info={"file_count":len(candidates),"manifest_count":len(manifest),
+          "target_count":len(targets),"same_order":candidates==manifest,
+          "file_only":sorted(a-b),"manifest_only":sorted(b-a),
+          "candidate_not_target":sorted(a-t),"target_not_candidate":sorted(t-a)}
+    print("VP05_CANDIDATE_SCOPE",json.dumps(info,ensure_ascii=False),flush=True)
+    v.require(len(candidates)==len(a)==len(manifest)==len(b)==63,"Candidate count or duplicate")
+    v.require(a==b,"Candidate membership mismatch")
+    v.require(len(t)==len(targets) and a==t,"Candidate-only target membership mismatch")
+    return info
+
 def main():
     with c._controller_lock():
         c._cache_registry_once()
@@ -42,7 +55,7 @@ def main():
         v.require(str(manifest) in pins,"Manifest not pinned")
         m=v.load(manifest)
         candidates=cc._read_integrals(Path(m["candidate_master_file"]),F)
-        v.require(len(candidates)==63 and candidates==m["candidate_masters"] and set(candidates)==set(m["closure_targets"]),"Candidate scope")
+        scope=candidate_scope(candidates,m["candidate_masters"],m["closure_targets"])
         base=cc._parse_seed(m["baseline_seed"]);env=cc._parse_seed(m["candidate_envelope"])
         v.require({x.tag for x in env.one_axis_extensions()}==set(EXPECTED),"Seed scope")
         standard=[]
@@ -66,7 +79,7 @@ def main():
         # Prior local retention remains historical evidence, not a current solver replay.
         r.check_pins(pins)
         dest=c.AUDIT_DIR/f"three_loop_stage5_vp05_preflight_{time.time_ns()}.json"
-        payload={"schema_version":1,"status":"VP05_STAGE5_PREFLIGHT_NOT_CLOSURE","family":F,"ledger_sha256":v.digest(c.DEFERRED_PATH),"historical_report_sha256":SHA,"candidate_count":63,"candidate_masters":candidates,"baseline":base.tag,"envelope":env.tag,"historical_local_counts":counts,"historical_local_total":57,"standard_boundaries":standard,"free_bytes":shutil.disk_usage(c.ROOT/"output").free,"evidence":pins,"full_closure_proven":False,"kira_executed":False}
+        payload={"schema_version":1,"status":"VP05_STAGE5_PREFLIGHT_NOT_CLOSURE","family":F,"ledger_sha256":v.digest(c.DEFERRED_PATH),"historical_report_sha256":SHA,"candidate_count":63,"candidate_scope":scope,"candidate_masters":candidates,"baseline":base.tag,"envelope":env.tag,"historical_local_counts":counts,"historical_local_total":57,"standard_boundaries":standard,"free_bytes":shutil.disk_usage(c.ROOT/"output").free,"evidence":pins,"full_closure_proven":False,"kira_executed":False}
         with dest.open("x",encoding="utf-8") as f:json.dump(payload,f,indent=2,ensure_ascii=False)
         print("VP05_STAGE5_PREFLIGHT",json.dumps({k:val for k,val in payload.items() if k not in ("evidence","candidate_masters")},ensure_ascii=False),flush=True)
         print("VP05_STAGE5_PREFLIGHT_REPORT",dest,flush=True)
