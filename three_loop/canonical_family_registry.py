@@ -106,6 +106,9 @@ Q23_CANONICAL_FAMILY = "Q23_full"
 Q30_MASTER_BASIS = "Q30_final63"
 Q30_CANONICAL_FAMILY = "Q30_full"
 
+LBL02_MASTER_BASIS = "LBL02_final204"
+LBL02_CANONICAL_FAMILY = "LBL02_full"
+
 
 def _master_basis_id(family_id: str) -> str | None:
     if family_id == Q01_CANONICAL_FAMILY:
@@ -194,6 +197,8 @@ def _master_basis_id(family_id: str) -> str | None:
         return Q23_MASTER_BASIS
     if family_id == Q30_CANONICAL_FAMILY:
         return Q30_MASTER_BASIS
+    if family_id == LBL02_CANONICAL_FAMILY:
+        return LBL02_MASTER_BASIS
     return None
 
 
