@@ -90,9 +90,10 @@ def main():
         r.verify_inputs(project,inputs);r.check_pins(pins);r.check_pins(d_pins)
         path,actual=api.find_master_list(project,F)
         r.plain(path,project)
+        v.require(len(actual)==len(set(actual)),"Duplicate s masters")
         result=l.compare(candidate,actual,p["legacy_candidate_masters"])
         payload={"status":"VP05_S_TRIAL_SET_MATCH" if result["manifest_match"] else "VP05_S_TRIAL_SET_DIFFERENCE","family":F,"seed":SEED,"parent_sha256":SHA,"project":str(project),"inputs":inputs,"master_source":str(path),"master_sha256":v.digest(path),"guard_sha256":v.digest(receipt),"actual_masters":actual,**result,"d_report_sha256":D_SHA,"d_evidence":d_pins,"full_closure_proven":False}
-        dest=c.AUDIT_DIR/f"three_loop_stage5_vp05_d_trial_{time.time_ns()}.json"
+        dest=c.AUDIT_DIR/f"three_loop_stage5_vp05_s_trial_{time.time_ns()}.json"
         with dest.open("x",encoding="utf-8") as f:json.dump(payload,f,indent=2,ensure_ascii=False)
         print("VP05_S_TRIAL_RESULT",json.dumps(payload,ensure_ascii=False),flush=True)
         print("VP05_S_TRIAL_REPORT",dest,flush=True)
