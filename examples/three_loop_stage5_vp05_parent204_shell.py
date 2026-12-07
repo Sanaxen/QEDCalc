@@ -1,7 +1,7 @@
 """Bounded sector204 s6 boundary pilot using direct analytic lower-sector substitution.
 Not full closure: no independence inference from candidate-protected modular traces.
 """
-import argparse, functools, itertools, json, os, shutil, time
+import argparse, functools, json, shutil, time
 from pathlib import Path
 from examples import three_loop_stage5_vp05_s_stop_inventory as stop
 from examples import three_loop_vp05_parent_exact_audit as audit
@@ -111,7 +111,7 @@ def run(hours):
                     elif sk!=sec and sk&sec==sk:pass
                     else:unknown.append(list(k))
                 value=sp.cancel(residual)
-                v.require(unknown or value==0,"Extended analytic IBP failure")
+                v.require(not unknown and value==0,"Extended analytic IBP failure or unsupported term")
                 checks.append({"sector":sec,"seed":list(ex),"operator":list(ij),"unknown":unknown,"residual":str(value)})
     ROOT.mkdir(exist_ok=True)
     scope={"parent_sha256":SHA,"kernel":f.e.b.c.PIN,"targets":[list(k) for k in targets],"seeds":[list(k) for k in seeds],"envelope_count":envelope_count}
