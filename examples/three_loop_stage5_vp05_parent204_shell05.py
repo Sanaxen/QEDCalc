@@ -46,12 +46,14 @@ def process_memory():
         return {"source":"unavailable","error":str(exc)}
 
 class Measured(s.exact.Trace):
+    hard_ops=HARD_MAX_OPS
+    hard_terms=HARD_MAX_TERMS
     def __init__(self,*args,max_ops=DEFAULT_MAX_OPS,max_terms=None,telemetry=False):
         super().__init__(*args)
-        if not p.MAX_OPS<=max_ops<=HARD_MAX_OPS:raise ValueError("Operation budget")
+        if not p.MAX_OPS<=max_ops<=self.hard_ops:raise ValueError("Operation budget")
         self.max_ops=max_ops
         self.max_terms=p.MAX_TERMS if max_terms is None else max_terms
-        if not p.MAX_TERMS<=self.max_terms<=HARD_MAX_TERMS:raise ValueError("Pivot term budget")
+        if not p.MAX_TERMS<=self.max_terms<=self.hard_terms:raise ValueError("Pivot term budget")
         self.telemetry=telemetry
         self.peak_fill=0
         self.phase="insertion"
@@ -292,6 +294,9 @@ def run(hours,max_ops=DEFAULT_MAX_OPS,*,continuation=None):
             log(tag+"_BASELINE_PASS",rows=rows,metrics=[e.metrics() for e in engines])
         if all(t["candidate_only"] for x in current for t in x["targets"]):break
     r.check_pins(pins)
+    if continuation is not None and continuation.get("on_complete") is not None:
+        continuation["on_complete"](engines=engines,seen=seen,rows=rows,current=current,lowchecks=lowchecks,pins=pins,deadline=deadline)
+        return
     payload={"status":"VP05_PARENT204_SHELL05_NOT_CLOSURE" if continuation is None else "VP05_PARENT204_SHELL06_NOT_CLOSURE","source_sha256":sha,"rows":rows,"shells":summaries,"metrics":[e.metrics() for e in engines],**({"process_memory":process_memory()} if telemetry else {}),"trials":current,"evidence":pins,"full_closure_proven":False}
     dest=root/f"report_{time.time_ns()}.json"
     with dest.open("x",encoding="utf-8") as out:json.dump(payload,out,indent=2)
