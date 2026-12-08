@@ -16,6 +16,11 @@ def evaluate(x,pt):
     p,z,dim=pt
     a,b=sp.fraction(x.subs(d,dim))
     return int(a)*pow(int(b),-1,p)%p
+def find_projection(results,target):
+    matches=[x for x in results if tuple(x["integral"])==tuple(target)]
+    if len(matches)!=1:
+        raise ValueError("Expected exactly one projection for "+str(tuple(target)))
+    return matches[0]
 def main():
     import json,time
     from examples import three_loop_stage5_vp05_parent204_covariance as cov
@@ -39,7 +44,7 @@ def main():
             t=trial[2]
             b.v.require(t["target"]==key(6) and dict((tuple(k),v) for k,v in t["remainder"])=={base:evaluate(rows[6][0],pt),master:evaluate(rows[6][1],pt)},"J6 point comparison")
         t1=target1(rows)
-        projection=next(x for x in data["results"] if x["integral"]==b.s.pilot_targets()[0])
+        projection=find_projection(data["results"],b.s.pilot_targets()[0])
         expected={tuple(key(6)):sp.S.One,tuple(key(5)):60/d,tuple(key(4)):720/(d*(d+2)),tuple(key(3)):960/(d*(d+2)*(d+4))}
         got={tuple(k):sp.sympify(v,locals={"d":d}) for k,v in projection["projected_expansion"]}
         b.v.require(got.keys()==expected.keys() and all(sp.cancel(got[k]-v)==0 for k,v in expected.items()),"Projection comparison")
