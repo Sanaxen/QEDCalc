@@ -39,7 +39,7 @@ def angular(counts, gram, dim):
             out+=n*gram[i][j]*angular(tuple(q),gram,dim+2)
     return out/dim
 
-def project(poly,guard=lambda:None):
+def project(poly,guard=lambda:None,phase=lambda name:None):
     # First average u at fixed w,v,p,q. Then average v at fixed w,p,q.
     # Use ordinary polynomial variables for contractions before projection.
     wp,wq,vp,vq,vnorm,uv,up,uq=sp.symbols("wp wq vp vq vnorm uv up uq")
@@ -48,26 +48,39 @@ def project(poly,guard=lambda:None):
          old.dot(1,2):uv,old.dot(1,3):up,old.dot(1,4):uq,
          old.dot(2,2):v2,old.dot(2,3):vp,old.dot(2,4):vq}
     def avg(expr,variables,parallel,gram,radius):
-        out=0
+        out={}
         for powers,coef in sp.Poly(expr,*variables).terms():
             guard()
             for counts in __import__("itertools").product(*(range(n+1) for n in powers)):
                 n=sum(counts)
                 if n%2:continue
                 weight=sp.prod(math.comb(a,c)*p**(a-c) for a,c,p in zip(powers,counts,parallel))
-                out+=coef*weight*radius**(n//2)*angular(counts,gram,d-1)
-        return sp.expand(out)
+                term=sp.expand(coef*weight*radius**(n//2)*angular(counts,gram,d-1))
+                for item in sp.Add.make_args(term):
+                    # Collect Laurent monomials before forming a large Add.
+                    c,m=item.as_independent(d,z,as_Add=False)
+                    # Separate d,z coefficients instead of expanding a giant
+                    # nested symbolic expression at the end of the stage.
+                    mon,fac=c,m
+                    out[mon]=out.get(mon,0)+fac
+            if len(out)>300000:raise RuntimeError("Sparse projection term cap")
+        phase("angular_collect")
+        return sp.Add(*(mon*sp.cancel(fac) for mon,fac in out.items() if fac))
     gu=((v2-vw**2/t,vp-vw*wp/t,vq-vw*wq/t),
         (vp-vw*wp/t,1-wp**2/t,-z/2-wp*wq/t),
         (vq-vw*wq/t,-z/2-wp*wq/t,z-wq**2/t))
     gv=((1-wp**2/t,-z/2-wp*wq/t),(-z/2-wp*wq/t,z-wq**2/t))
+    phase("u_projection")
     first=avg(sp.expand(poly.subs(sub,simultaneous=True)),(uv,up,uq),
               (uw*vw/t,uw*wp/t,uw*wq/t),gu,ur)
+    phase("v_projection")
     second=avg(first,(vp,vq),(vw*wp/t,vw*wq/t),gv,vr)
+    phase("w_projection")
     out=0
     for (i,j),coef in sp.Poly(second,wp,wq).terms():
         guard()
         out+=coef*cov.isotropic_moment(i,j,t,1,-z/2,z,d)
+    phase("projected_cancel")
     return sp.cancel(out)
 
 def tadpole(n,power,shift):
@@ -152,10 +165,24 @@ def run(hours):
         if dest.exists():
             item=b.v.load(dest)
             b.v.require(item["integral"]==list(key) and item["source_sha256"]==SHA,"Checkpoint scope")
+            # Recompute radial reduction from saved projected expression,
+            # not the expensive angular stages.
+            symbols={str(s):s for s in (t,A,B,C,E,d,z)}
+            rr,rad,neg=reduce_projected(sp.sympify(item["projected"],locals=symbols),guard)
+            b.v.require(item["negative_powers"]==neg and item["radial"]==[[[n,str(c)] for n,c in sorted(r.items())] for r in rad],"Checkpoint radial replay")
+            b.v.require((rr is None)==(item["coefficients"] is None),"Checkpoint coefficient scope")
+            if rr is not None:
+                b.v.require(all(sp.cancel(c-sp.sympify(s,locals=symbols))==0 for c,s in zip(rr,item["coefficients"])) and len(item["coefficients"])==2,"Checkpoint coefficient replay")
+                b.v.require(item["points"]==[[evaluate(c,pt) for c in rr] for pt in old.POINTS],"Checkpoint point replay")
         else:
+            def phase(name):
+                print("VP05_TENSOR_PHASE",json.dumps({"index":idx,"integral":list(key),"phase":name,"elapsed_s":round(time.monotonic()-start,2)}),flush=True)
+            phase("numerator_expand")
             num=sp.expand(sp.prod(p**(-x) for p,x in zip(polys,key) if x<0))
-            projected=project(num,guard)
+            projected=project(num,guard,phase)
+            phase("radial_reduce")
             result,radial,negative=reduce_projected(projected,guard)
+            phase("checkpoint_encode")
             item={"source_sha256":SHA,"integral":list(key),"projected":str(projected),
                   "radial":[[[n,str(c)] for n,c in sorted(r.items())] for r in radial],
                   "negative_powers":negative,"coefficients":None if result is None else list(map(str,result)),
