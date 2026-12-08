@@ -44,7 +44,7 @@ def select(ranked,limit=BATCH):
             if len(selected)>=limit:return selected
     return selected
 
-def continuation(**state):
+def continuation(*,on_complete=None,**state):
     engines=state["engines"];seen=state["seen"];rows=state["rows"]
     current=state["current"];pins=state["pins"];kernel=state["kernel"]
     candidates=state["candidates"];record=state["record"];insert=state["insert"]
@@ -69,6 +69,7 @@ def continuation(**state):
             selected=[(tuple(x[0]),tuple(x[1]),tuple(x[2])) for x in payload["selected"]]
             b.v.require(len(selected)<=BATCH and len({x[0] for x in selected})==len(selected) and all(ex not in seen and b.eligible(ex) and ij in kernel for ex,ij,_ in selected),"Plan seeds")
         else:
+            b.v.require(on_complete is None,"Required Shell09 plan missing")
             ranked=[];pairs=proposals(count,seen,kernel)
             t=time.monotonic();ops=[e.ops for e in engines]
             for e in engines:e.phase="probe"
@@ -94,17 +95,27 @@ def continuation(**state):
                 saved=b.v.load(path)
                 b.v.require(saved["source_sha256"]==SHA and saved["seed"]==list(ex) and saved["before"]==before,"Seed resume")
                 records=saved["rows"]
-            else:records=[record(ex,j) for j in sorted(kernel)]
+            else:
+                b.v.require(on_complete is None,"Required Shell09 seed missing")
+                records=[record(ex,j) for j in sorted(kernel)]
             t=time.monotonic();ops=[e.ops for e in engines]
             insert(ex,records);rows+=len(records);current=checks()
             b.v.require(all(x["candidate_relations"]==0 for x in current),"Candidate relation detected")
             result={"source_sha256":SHA,"round":rid,"seed":list(ex),"rows":records,"before":before,"after":current,"full_closure_proven":False}
-            pins[str(path)]=b.s.common.save(path,result)
+            if on_complete is None:pins[str(path)]=b.s.common.save(path,result)
+            else:
+                b.v.require(b.v.load(path)==result,"Shell09 seed replay mismatch")
+                pins[str(path)]=b.v.digest(path)
             stats={"round":rid,"done":i+1,"rows":rows,"residuals":len(b.inv.residuals(current,candidates)),"ready_both":sum(all(x["targets"][j]["candidate_only"] for x in current) for j in range(8))}
             summaries.append(stats);log("VP05_SHELL09_SEED",**stats,insertion_s=round(time.monotonic()-t,2),insertion_and_checks_ops=[e.ops-o for e,o in zip(engines,ops)],metrics=[e.metrics() for e in engines])
             if not b.inv.residuals(current,candidates):break
     b.r.check_pins(pins)
-    b.s.common.save(ROOT/"summary.json",{"status":"VP05_SHELL09_NOT_CLOSURE","source_sha256":SHA,"rows":rows,"steps":summaries,"trials":current,"evidence":pins,"full_closure_proven":False})
+    result={"status":"VP05_SHELL09_NOT_CLOSURE","source_sha256":SHA,"rows":rows,"steps":summaries,"trials":current,"evidence":pins,"full_closure_proven":False}
+    if on_complete is not None:
+        b.v.require(b.v.load(ROOT/"summary.json")==result,"Shell09 summary replay")
+        on_complete(**{**state,"rows":rows,"current":current,"pins":pins})
+        return
+    b.s.common.save(ROOT/"summary.json",result)
     log("VP05_SHELL09_NOT_CLOSURE",rows=rows,residuals=len(b.inv.residuals(current,candidates)))
 
 def main():
