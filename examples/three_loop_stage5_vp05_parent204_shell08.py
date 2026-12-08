@@ -16,7 +16,7 @@ def propose(count,seen,kernel,dots,limit=BATCH):
                 hits[ex].add(k)
     return sorted(hits,key=lambda ex:(-sum(count[k] for k in hits[ex]),b.a.degrees(ex),ex))[:limit]
 
-def run(hours):
+def run(hours,*,on_complete=None):
     start=time.monotonic();deadline=start+hours*3600
     def guard():
         if time.monotonic()>=deadline:raise TimeoutError("Shell08 budget")
@@ -101,16 +101,25 @@ def run(hours):
                 saved=b.v.load(path)
                 b.v.require(saved["pilot_sha256"]==PILOT_SHA and saved["seed"]==list(ex) and saved["before"]==before,"Resume scope")
                 records=saved["rows"]
-            else:records=[record(ex,ij) for ij in sorted(kernel)]
+            else:
+                b.v.require(on_complete is None,"Required Shell08 checkpoint missing")
+                records=[record(ex,ij) for ij in sorted(kernel)]
             insert(ex,records);current=checks()
             b.v.require(all(x["candidate_relations"]==0 for x in current),"Candidate relation detected")
             payload={"pilot_sha256":PILOT_SHA,"round":rid,"seed":list(ex),"rows":records,"before":before,"after":current,"full_closure_proven":False}
-            pins[str(path)]=b.s.common.save(path,payload)
+            if on_complete is None:pins[str(path)]=b.s.common.save(path,payload)
+            else:
+                b.v.require(b.v.load(path)==payload,"Shell08 checkpoint replay")
+                pins[str(path)]=b.v.digest(path)
             stats={"round":rid,"done":i+1,"total":len(todo),"rows":rows,"residuals":len(b.inv.residuals(current,candidates)),"ready_both":sum(all(x["targets"][j]["candidate_only"] for x in current) for j in range(8))}
             summaries.append(stats);log("VP05_SHELL08_SEED",**stats,metrics=[e.metrics() for e in engines])
             if not b.inv.residuals(current,candidates):break
     b.r.check_pins(pins)
     result={"status":"VP05_SHELL08_NOT_CLOSURE","pilot_sha256":PILOT_SHA,"rows":rows,"steps":summaries,"trials":current,"evidence":pins,"full_closure_proven":False}
+    if on_complete is not None:
+        b.v.require(b.v.load(ROOT/"summary.json")==result,"Shell08 summary replay")
+        on_complete(engines=engines,seen=seen,rows=rows,current=current,pins=pins,deadline=deadline,kernel=kernel,candidates=candidates,record=record,insert=insert,checks=checks,guard=guard)
+        return
     b.s.common.save(ROOT/"summary.json",result)
     log(result["status"],rows=rows,residuals=len(b.inv.residuals(current,candidates)))
 
