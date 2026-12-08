@@ -12,5 +12,5 @@ class TestShell07(unittest.TestCase):
             self.assertEqual(m.pack(restored),data)
             self.assertEqual(restored.target(k),e.target(k))
             data["terms"]+=1
-            with self.assertRaises(RuntimeError):
+            with self.assertRaisesRegex(ValueError,"Pivot totals"):
                 m.restore(data,c,time.monotonic()+10,1)
