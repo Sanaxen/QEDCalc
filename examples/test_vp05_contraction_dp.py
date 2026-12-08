@@ -12,6 +12,18 @@ class TestContractions(unittest.TestCase):
             self.assertEqual(dp.polynomial(PAIRS,tuple(m)),(((0,n,0,0),expected),))
         m=[0]*15;m[INDEX[0,1]]=2
         self.assertEqual(dp.polynomial(PAIRS,tuple(m)),(((1,0,0,0),1),))
+    def test_loop_pair_adapter(self):
+        from examples.vp05_contraction_dp import LOOP_PAIRS
+        dp=Contractions()
+        self.assertEqual(tuple(s.f.PAIRS),LOOP_PAIRS)
+        self.assertEqual(dp.polynomial(LOOP_PAIRS,(0,)*12),(((0,0,0,0),1),))
+        for k in LOOP_PAIRS:
+            m=tuple(2 if x==k else 0 for x in LOOP_PAIRS)
+            full=tuple(2 if x==k else 0 for x in PAIRS)
+            self.assertEqual(dp.polynomial(LOOP_PAIRS,m),dp.polynomial(PAIRS,full))
+        with self.assertRaises(ValueError):dp.polynomial(LOOP_PAIRS[:-1],(0,)*11)
+        with self.assertRaises(ValueError):dp.polynomial(LOOP_PAIRS,(-1,)+(0,)*11)
+        with self.assertRaises(ValueError):dp.polynomial(LOOP_PAIRS,(0.5,)+(0,)*11)
     def test_original_moment(self):
         f=s.f;props=s.old.build_family_spec("VP05_full").propagators
         deadline=time.monotonic()+120
