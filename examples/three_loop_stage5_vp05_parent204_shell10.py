@@ -89,11 +89,18 @@ def diagnostic(**state):
         return [i+1 for i in range(8) if all(x[i]["candidate_only"] for x in checks)]
     log("VP05_SHELL10_BASELINE_PASS",rows=rows,metrics=[e.metrics() for e in engines])
     # Two waves: direct residual inverse shifts, then inverse shifts of
-    # unresolved nuisance columns actually present in local target remainders.
+    # nuisance columns coupled to residuals in local pivot rows.
     for wave in range(2):
         if wave:
             trial=audit()
             counts=collections.Counter(tuple(k) for point in trial for t in point for k,v in t["remainder"] if tuple(k) not in candidates and tuple(k) not in residual)
+            # Nuisance-first ordering keeps nuisance keys out of residual-only
+            # target remainders. Inspect nuisance pivot rows coupled to residuals
+            # instead, including their other nuisance columns.
+            for q in local:
+                for lead,row in q.piv.items():
+                    if lead not in residual and set(row)&residual:
+                        counts.update(k for k in row if k not in candidates and k not in residual)
             frontier=set(sorted(counts,key=lambda k:(-counts[k],k))[:16])|residual
         pairs=proposals(frontier,seen,kernel,attempted,MAX_PROBES//2)
         log("VP05_SHELL10_PLAN",wave=wave,probes=len(pairs),frontier=len(frontier))
