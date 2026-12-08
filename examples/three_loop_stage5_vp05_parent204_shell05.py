@@ -1,5 +1,6 @@
 """Bounded low-degree complete seed shells; modular diagnostic only."""
 import argparse, collections, functools, json, shutil, time
+import os, sys
 from examples import three_loop_stage5_vp05_parent204_shell03 as m
 from examples import three_loop_vp05_parent_inverse as inv
 s=m.s;f,p,a,old,sp,gap,q=m.f,m.p,m.a,m.old,m.sp,m.gap,m.q
@@ -13,11 +14,45 @@ HARD_MAX_OPS=300000000
 def eligible(ex):
     return gap.sector(ex)==204 and q.scope(ex,8,6,2)
 
+HARD_MAX_TERMS=1000000
+
+def process_memory():
+    """Current and peak resident memory of this Python process, in bytes."""
+    try:
+        if os.name=="nt":
+            import ctypes
+            from ctypes import wintypes
+            class Counters(ctypes.Structure):
+                _fields_=[("cb",wintypes.DWORD),("PageFaultCount",wintypes.DWORD)]+[(name,ctypes.c_size_t) for name in ("PeakWorkingSetSize","WorkingSetSize","QuotaPeakPagedPoolUsage","QuotaPagedPoolUsage","QuotaPeakNonPagedPoolUsage","QuotaNonPagedPoolUsage","PagefileUsage","PeakPagefileUsage")]
+            kernel=ctypes.WinDLL("kernel32",use_last_error=True)
+            kernel.GetCurrentProcess.restype=wintypes.HANDLE
+            fn=ctypes.WinDLL("psapi",use_last_error=True).GetProcessMemoryInfo
+            fn.argtypes=[wintypes.HANDLE,ctypes.POINTER(Counters),wintypes.DWORD]
+            fn.restype=wintypes.BOOL
+            counters=Counters();counters.cb=ctypes.sizeof(counters)
+            if not fn(kernel.GetCurrentProcess(),ctypes.byref(counters),counters.cb):
+                raise OSError(ctypes.get_last_error(),"GetProcessMemoryInfo")
+            return {"rss_bytes":counters.WorkingSetSize,"peak_rss_bytes":counters.PeakWorkingSetSize,
+                    "process_commit_bytes":counters.PagefileUsage,"peak_process_commit_bytes":counters.PeakPagefileUsage,"source":"windows_psapi"}
+        if sys.platform.startswith("linux"):
+            fields={}
+            with open("/proc/self/status",encoding="utf-8") as src:
+                for line in src:
+                    if line.startswith(("VmRSS:","VmHWM:","VmSwap:")):
+                        key,value=line.split(":",1);fields[key]=int(value.split()[0])*1024
+            return {"rss_bytes":fields["VmRSS"],"peak_rss_bytes":fields["VmHWM"],"process_swap_bytes":fields.get("VmSwap"),"source":"proc_status"}
+        return {"source":"unsupported_platform"}
+    except (OSError,KeyError,ValueError,AttributeError) as exc:
+        return {"source":"unavailable","error":str(exc)}
+
 class Measured(s.exact.Trace):
-    def __init__(self,*args,max_ops=DEFAULT_MAX_OPS):
+    def __init__(self,*args,max_ops=DEFAULT_MAX_OPS,max_terms=None,telemetry=False):
         super().__init__(*args)
         if not p.MAX_OPS<=max_ops<=HARD_MAX_OPS:raise ValueError("Operation budget")
         self.max_ops=max_ops
+        self.max_terms=p.MAX_TERMS if max_terms is None else max_terms
+        if not p.MAX_TERMS<=self.max_terms<=HARD_MAX_TERMS:raise ValueError("Pivot term budget")
+        self.telemetry=telemetry
         self.peak_fill=0
         self.phase="insertion"
         self.phase_ops=collections.Counter()
@@ -28,9 +63,9 @@ class Measured(s.exact.Trace):
         reasons=[]
         if self.ops>self.max_ops:reasons.append("operations")
         if len(row)>p.MAX_FILL:reasons.append("row_fill")
-        if self.terms>p.MAX_TERMS:reasons.append("pivot_terms")
+        if self.terms>self.max_terms:reasons.append("pivot_terms")
         if reasons:
-            print("VP05_SHELL05_CAP",json.dumps({"reasons":reasons,**self.metrics()}),flush=True)
+            print("VP05_SHELL05_CAP",json.dumps({"reasons":reasons,**self.metrics(),**({"process_memory":process_memory()} if self.telemetry else {})}),flush=True)
             raise RuntimeError("Parent modular cap")
         if self.ops-self.last_memory_ops>=1024 or self.ops==0:
             f.e.b.a.memory()
@@ -42,7 +77,7 @@ class Measured(s.exact.Trace):
     def metrics(self):
         return {"phase":self.phase,"ops":self.ops,"max_ops":self.max_ops,
                 "phase_ops":dict(self.phase_ops),"peak_fill":self.peak_fill,
-                "pivot_terms":self.terms,"rank":len(self.piv),"candidate_relations":self.candidate_relations}
+                "pivot_terms":self.terms,"max_terms":self.max_terms,"rank":len(self.piv),"candidate_relations":self.candidate_relations}
 
 def low_inventory(lowchecks,candidates):
     ready=[{tuple(t["target"]) for t in point if t["candidate_only"]} for point in lowchecks]
@@ -82,13 +117,15 @@ def main():
 def run(hours,max_ops=DEFAULT_MAX_OPS,*,continuation=None):
     root=ROOT if continuation is None else continuation["root"]
     tag="VP05_SHELL05" if continuation is None else "VP05_SHELL06"
+    telemetry=continuation is not None and continuation.get("telemetry",False)
+    max_terms=p.MAX_TERMS if continuation is None else continuation.get("max_terms",p.MAX_TERMS)
     start=time.monotonic();deadline=start+hours*3600
     def guard():
         if time.monotonic()>=deadline:raise TimeoutError("Shell05 budget")
         if shutil.disk_usage(c.ROOT/"output").free<r.FLOOR:raise RuntimeError("Disk reserve")
         f.e.b.a.memory()
     def log(tag,**kw):
-        print(tag,json.dumps({"elapsed_s":round(time.monotonic()-start,2),"free_bytes":shutil.disk_usage(c.ROOT/"output").free,**kw}),flush=True)
+        print(tag,json.dumps({"elapsed_s":round(time.monotonic()-start,2),"free_bytes":shutil.disk_usage(c.ROOT/"output").free,**({"process_memory":process_memory()} if telemetry else {}),**kw}),flush=True)
     guard();data=v.load(SOURCE);sha=v.digest(SOURCE)
     v.require(data["status"]=="VP05_PARENT204_SHELL03_NOT_CLOSURE" and data["source_sha256"]==m.SHA and data["full_closure_proven"] is False,"Source scope")
     v.require(data["counts"]=={"raw_terms":18241,"baseline_terms":17219,"extended_terms":15479,"blocked_rows":0},"Source counts")
@@ -117,7 +154,7 @@ def run(hours,max_ops=DEFAULT_MAX_OPS,*,continuation=None):
         sub,used,other=s.sub({k:x for k,x in raw.items() if k not in blocked},reducers,reduce,candidates)
         sub.update(blocked)
         return sub,used,sorted(set(other)|set(blocked))
-    engines=[Measured(pt[0],candidates,deadline,max_ops=max_ops) for pt in old.POINTS]
+    engines=[Measured(pt[0],candidates,deadline,max_ops=max_ops,max_terms=max_terms,telemetry=telemetry) for pt in old.POINTS]
     seen=set(seeds);rows=0
     def insert(row):
         nonlocal rows
@@ -229,6 +266,10 @@ def run(hours,max_ops=DEFAULT_MAX_OPS,*,continuation=None):
                 pins[str(dest)]=v.digest(dest)
             else:pins[str(dest)]=s.common.save(dest,payload)
             log(tag+"_BATCH",degree=degree,dots=dots,done=offset+len(batch),total=len(todo),rows=rows,metrics=[e.metrics() for e in engines])
+            if continuation is not None and (degree,dots,offset)==(4,0,144) and continuation.get("checkpoint_sha"):
+                v.require(pins[str(dest)]==continuation["checkpoint_sha"] and rows==11655 and all(len(e.piv)==9105 and e.candidate_relations==0 for e in engines) and len(inv.residuals(current,candidates))==22,"Shell06 saved boundary mismatch")
+                v.require(all(x["targets"][2]["candidate_only"] for x in current),"Target3 saved result")
+                log(tag+"_SAVED_BOUNDARY_PASS",rows=rows,residuals=22,metrics=[e.metrics() for e in engines])
         for e in engines:e.phase="low_target_audit"
         lowchecks=[[e.target(k) for k in low] for e in engines]
         for e in engines:e.phase="insertion"
@@ -251,7 +292,7 @@ def run(hours,max_ops=DEFAULT_MAX_OPS,*,continuation=None):
             log(tag+"_BASELINE_PASS",rows=rows,metrics=[e.metrics() for e in engines])
         if all(t["candidate_only"] for x in current for t in x["targets"]):break
     r.check_pins(pins)
-    payload={"status":"VP05_PARENT204_SHELL05_NOT_CLOSURE" if continuation is None else "VP05_PARENT204_SHELL06_NOT_CLOSURE","source_sha256":sha,"rows":rows,"shells":summaries,"metrics":[e.metrics() for e in engines],"trials":current,"evidence":pins,"full_closure_proven":False}
+    payload={"status":"VP05_PARENT204_SHELL05_NOT_CLOSURE" if continuation is None else "VP05_PARENT204_SHELL06_NOT_CLOSURE","source_sha256":sha,"rows":rows,"shells":summaries,"metrics":[e.metrics() for e in engines],**({"process_memory":process_memory()} if telemetry else {}),"trials":current,"evidence":pins,"full_closure_proven":False}
     dest=root/f"report_{time.time_ns()}.json"
     with dest.open("x",encoding="utf-8") as out:json.dump(payload,out,indent=2)
     log(payload["status"],report=str(dest),rows=rows)
