@@ -17,3 +17,27 @@ class TestShell05(unittest.TestCase):
         self.assertEqual(e.metrics()["rank"],1)
         self.assertEqual(e.metrics()["peak_fill"],2)
         self.assertTrue(e.target(k)["candidate_only"])
+
+    def test_local_operation_cap(self):
+        e=m.Measured(1000003,{m.s.BASE},time.monotonic()+10,max_ops=30000000)
+        e.ops=3000001
+        e.guard({})
+        self.assertEqual(m.p.MAX_OPS,3000000)
+        e.ops=30000001
+        with self.assertRaisesRegex(RuntimeError,"Parent modular cap"):
+            e.guard({})
+        e.ops=0
+        with self.assertRaisesRegex(RuntimeError,"Parent modular cap"):
+            e.guard(dict.fromkeys(range(m.p.MAX_FILL+1),1))
+        e.terms=m.p.MAX_TERMS+1
+        with self.assertRaisesRegex(RuntimeError,"Parent modular cap"):
+            e.guard({})
+    def test_phase_and_inventory(self):
+        k=next(m.shell(1,0))
+        e=m.Measured(1000003,{m.s.BASE},time.monotonic()+10)
+        e.insert_source({k:1,m.s.BASE:2},0)
+        e.phase="target"
+        t=e.target(k)
+        self.assertEqual(e.phase_ops["target"],2)
+        self.assertEqual(m.low_inventory([[t],[t]],{m.s.BASE})["by_degree"]["1"],1)
+        self.assertEqual(m.low_inventory([[t],[{**t,"candidate_only":False}]],{m.s.BASE})["ready_both"],0)
