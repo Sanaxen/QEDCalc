@@ -79,7 +79,9 @@ def main():
         v.require(set(c.execution_families())==set(c._load_deferred()["active"])=={s.stop.F},"Registry scope")
         run(args.hours,args.max_ops)
 
-def run(hours,max_ops=DEFAULT_MAX_OPS):
+def run(hours,max_ops=DEFAULT_MAX_OPS,*,continuation=None):
+    root=ROOT if continuation is None else continuation["root"]
+    tag="VP05_SHELL05" if continuation is None else "VP05_SHELL06"
     start=time.monotonic();deadline=start+hours*3600
     def guard():
         if time.monotonic()>=deadline:raise TimeoutError("Shell05 budget")
@@ -144,7 +146,7 @@ def run(hours,max_ops=DEFAULT_MAX_OPS):
     v.require(len(data["trials"])==2 and all(all(x[k]==y[k] for k in x) for x,y in zip(current,data["trials"])),"Baseline replay")
     count=inv.residuals(current,candidates)
     v.require(all(gap.sector(k)==204 for k in count),"Residual scope")
-    ROOT.mkdir(exist_ok=True)
+    root.mkdir(exist_ok=True)
     log("VP05_SHELL05_BASELINE",rows=rows,residuals=len(count),occurrences=sum(count.values()))
     summaries=[]
     def record(ex):
@@ -184,14 +186,17 @@ def run(hours,max_ops=DEFAULT_MAX_OPS):
     v.require(rows==4095 and len(inv.residuals(current,candidates))==65,"Shell04 final inventory")
     # Complete low-degree shell, in degree order, with bounded one-dot extension.
     # A complete seed shell is not a complete target reduction.
-    schedule=[(d,j) for d in range(5) for j in (0,1)]
+    schedule=[(d,j) for d in range(5) for j in (0,1)] if continuation is None else [(d,j) for d in range(3) for j in (0,1)]+[(3,0),(4,0)]
     summaries=[]
     low=[k for d in range(5) for k in shell(d,0) if k not in candidates]
     v.require(sum(len(list(shell(d,0))) for d in range(5))==495,"Low shell size")
     for degree,dots in schedule:
+        replay_only=continuation is not None and (degree,dots)!=(4,0)
+        stage_root=ROOT if replay_only else root
         todo=[k for k in shell(degree,dots) if k not in seen]
         for offset in range(0,len(todo),16):
-            guard();batch=todo[offset:offset+16];dest=ROOT/f"s{degree}d{dots}_{offset:05d}.json"
+            guard();batch=todo[offset:offset+16];dest=stage_root/f"s{degree}d{dots}_{offset:05d}.json"
+            if replay_only:v.require(dest.is_file(),"Required Shell05 checkpoint missing")
             before=current
             records=[]
             if dest.exists():
@@ -219,24 +224,35 @@ def run(hours,max_ops=DEFAULT_MAX_OPS):
             current=checks()
             for e in engines:e.phase="insertion"
             payload={"source_sha256":sha,"degree":degree,"dots":dots,"offset":offset,"before":before,"seeds":records,"after":current,"full_closure_proven":False}
-            pins[str(dest)]=s.common.save(dest,payload)
-            log("VP05_SHELL05_BATCH",degree=degree,dots=dots,done=offset+len(batch),total=len(todo),rows=rows,metrics=[e.metrics() for e in engines])
+            if replay_only:
+                v.require(v.load(dest)==payload,"Shell05 replay mismatch")
+                pins[str(dest)]=v.digest(dest)
+            else:pins[str(dest)]=s.common.save(dest,payload)
+            log(tag+"_BATCH",degree=degree,dots=dots,done=offset+len(batch),total=len(todo),rows=rows,metrics=[e.metrics() for e in engines])
         for e in engines:e.phase="low_target_audit"
         lowchecks=[[e.target(k) for k in low] for e in engines]
         for e in engines:e.phase="insertion"
         ready=[sum(t["candidate_only"] for t in result) for result in lowchecks]
         stats={"degree":degree,"dots":dots,"rows":rows,"low_ready":ready,"low_total":len(low),"seven_ready":[sum(t["candidate_only"] for i,t in enumerate(x["targets"]) if i!=4) for x in current],"target5_ready":[x["targets"][4]["candidate_only"] for x in current],"residuals":len(inv.residuals(current,candidates))}
         inventory=low_inventory(lowchecks,candidates)
-        audit_path=ROOT/f"audit_s{degree}d{dots}.json"
+        audit_path=stage_root/f"audit_s{degree}d{dots}.json"
         audit={"source_sha256":sha,"degree":degree,"dots":dots,"rows":rows,"points":[list(pt) for pt in old.POINTS],
                "low_checks":lowchecks,"inventory":inventory,"full_closure_proven":False}
-        pins[str(audit_path)]=s.common.save(audit_path,audit)
+        if replay_only:
+            v.require(audit_path.is_file() and v.load(audit_path)==audit,"Shell05 audit replay mismatch")
+            pins[str(audit_path)]=v.digest(audit_path)
+        else:pins[str(audit_path)]=s.common.save(audit_path,audit)
         stats.update({"low_ready_both":inventory["ready_both"],"low_ready_by_degree":inventory["by_degree"],"audit_sha256":pins[str(audit_path)]})
-        summaries.append(stats);log("VP05_SHELL05_SHELL",**stats)
+        summaries.append(stats);log(tag+"_SHELL",**stats)
+        if continuation is not None and (degree,dots)==(3,0):
+            v.require(rows==9255 and inventory["ready_both"]==211 and len(inv.residuals(current,candidates))==29 and all(len(e.piv)==7405 and e.candidate_relations==0 for e in engines),"Shell06 baseline scope")
+            v.require(pins[str(audit_path)]==continuation["audit_sha"],"Uploaded Shell05 audit SHA")
+            r.check_pins(pins)
+            log(tag+"_BASELINE_PASS",rows=rows,metrics=[e.metrics() for e in engines])
         if all(t["candidate_only"] for x in current for t in x["targets"]):break
     r.check_pins(pins)
-    payload={"status":"VP05_PARENT204_SHELL05_NOT_CLOSURE","source_sha256":sha,"rows":rows,"shells":summaries,"metrics":[e.metrics() for e in engines],"trials":current,"evidence":pins,"full_closure_proven":False}
-    dest=ROOT/f"report_{time.time_ns()}.json"
+    payload={"status":"VP05_PARENT204_SHELL05_NOT_CLOSURE" if continuation is None else "VP05_PARENT204_SHELL06_NOT_CLOSURE","source_sha256":sha,"rows":rows,"shells":summaries,"metrics":[e.metrics() for e in engines],"trials":current,"evidence":pins,"full_closure_proven":False}
+    dest=root/f"report_{time.time_ns()}.json"
     with dest.open("x",encoding="utf-8") as out:json.dump(payload,out,indent=2)
     log(payload["status"],report=str(dest),rows=rows)
 if __name__=="__main__":main()
