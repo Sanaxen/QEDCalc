@@ -8,12 +8,13 @@ from examples import three_loop_vp05_parent_exact_audit as audit
 from examples import three_loop_vp05_parent_exact as exact
 from examples import three_loop_vp05_boundary202203 as boundary
 from examples import three_loop_vp05_parent_common as common
+from examples.vp05_contraction_dp import Contractions
 
 f,p,a,old,sp,gap,q=audit.f,audit.p,audit.a,audit.old,audit.sp,audit.gap,audit.q
 c,r,v=stop.c,stop.r,stop.v
 REPORT="three_loop_stage5_vp05_s_stop_inventory_1796680477094799300.json"
 SHA="70033d32eee6d7391a45e76197461c1665dc01036aceb1fcb86db82a6772ce45"
-ROOT=c.ROOT/"output"/"vp05_stage5_parent204_shell01"
+ROOT=c.ROOT/"output"/"vp05_stage5_parent204_shell02"
 SECTOR=204
 BASE=tuple(int(bool(SECTOR&(1<<i))) for i in range(12))
 # Full exact-sector envelope; pilot targets are the pure sixth powers, not representatives.
@@ -35,6 +36,25 @@ def schedule(targets):
 class Extended(f.Reducer):
     # Same polynomial and tensor formula as the existing reducer; extended degree
     # is provisional until independently checked. Never mutate global caps.
+    def __init__(self,*args):
+        super().__init__(*args)
+        self.dp=Contractions(self.guard)
+    def _moment(self,mon,powers):
+        self.guard()
+        ranks=[0,0,0]
+        for (i,j),power in zip(f.PAIRS,mon):
+            if i<3:ranks[i]+=power
+            if j<3:ranks[j]+=power
+        if any(k%2 for k in ranks):return sp.S.Zero
+        ranks=[k//2 for k in ranks]
+        factor=sp.prod(f.radial(p,k)/sp.prod(f.D+2*j for j in range(k)) for p,k in zip(powers,ranks))
+        if not factor:return sp.S.Zero
+        before=self.dp.states
+        terms=self.dp.polynomial(f.PAIRS,mon)
+        self.count+=self.dp.states-before
+        self.guard()
+        pp,pq,qq=(old.dot(3,3),old.dot(3,4),old.dot(4,4))
+        return sp.cancel(factor*sum(coef*f.D**d*pp**i*pq**j*qq**k for (d,i,j,k),coef in terms))
     def reduce(self,ex):
         self.guard()
         s,d=a.degrees(ex)
@@ -62,7 +82,10 @@ def sub(row,reducers,reduce,candidates):
     out={k:sp.cancel(x) for k,x in out.items()}
     return {k:x for k,x in out.items() if x},used,blocked
 def run(hours):
-    deadline=time.monotonic()+hours*3600
+    started=time.monotonic();deadline=started+hours*3600
+    def progress(tag,**data):
+        print(tag,json.dumps({"elapsed_s":round(time.monotonic()-started,2),"free_bytes":shutil.disk_usage(c.ROOT/"output").free,**data}),flush=True)
+    progress("VP05_SHELL_PREFLIGHT_BEGIN")
     def guard():
         if time.monotonic()>=deadline:raise TimeoutError("Pilot budget")
         if shutil.disk_usage(c.ROOT/"output").free<r.FLOOR:raise RuntimeError("Disk reserve")
@@ -96,25 +119,50 @@ def run(hours):
         guard();red=reducers[gap.sector(ex)];a.begin_seed(red);return red.reduce(ex)
     # New degree-seven capability: exact IBP checks at degree-six pure
     # numerator seeds for each lower sector. No extrapolated proof from samples.
+    progress("VP05_SHELL_PREFLIGHT_PASS",pins=len(pins),targets=len(targets),seeds=len(seeds))
+    ROOT.mkdir(exist_ok=True)
     checks=[]
+    check_scope={"version":2,"inventory_sha256":SHA,"kernel":f.e.b.c.PIN,"pilot_sha256":a.SHA,"engine":"multiplicity_dp_v1"}
     for sec,red in reducers.items():
         base=f.scalar(sec)
         for j,x in enumerate(base):
             if x:continue
             ex=tuple(y-6 if i==j else y for i,y in enumerate(base))
             for ij,entries in sorted(kernel.items()):
-                guard();raw=q.exact_row(ex,entries,*ij)
+                guard()
+                dest=ROOT/f"check_{len(checks):04d}.json"
+                raw=q.exact_row(ex,entries,*ij)
+                meta={"scope":check_scope,"sector":sec,"seed":list(ex),"operator":list(ij),"raw":p.encode(raw)}
+                if dest.exists():
+                    saved=v.load(dest);body=saved["body"]
+                    v.require(a.checksum(body)==saved["sha256"] and body["meta"]==meta,"Saved precheck integrity/scope")
+                    values={tuple(k):sp.sympify(x,locals={"z":f.Z,"d":f.D}) for k,x in body["coefficients"]}
+                    expected={k for k in raw if gap.sector(k)==sec}
+                    v.require(set(values)==expected and all(a.degrees(k)[0]<=7 and a.degrees(k)[1]<=4 for k in expected),"Saved coefficient scope")
+                    v.require(all(gap.sector(k)==sec or gap.sector(k)&sec==gap.sector(k) for k in raw),"Saved subset scope")
+                    v.require(sp.cancel(sum(raw[k]*values[k] for k in expected))==0,"Saved precheck replay")
+                    checks.append({"sector":sec,"seed":list(ex),"operator":list(ij),"unknown":[],"residual":"0"})
+                    pins[str(dest)]=v.digest(dest)
+                    progress("VP05_SHELL_ANALYTIC_CHECK",done=len(checks),total=405,sector=sec,reused=True)
+                    continue
+                progress("VP05_SHELL_ANALYTIC_BEGIN",done=len(checks),total=405,sector=sec,seed=list(ex),operator=list(ij))
+                values={}
                 residual=sp.S.Zero;unknown=[]
                 for k,coef in raw.items():
                     sk=gap.sector(k)
-                    if sk==sec and a.degrees(k)[0]<=7 and a.degrees(k)[1]<=4:residual+=coef*reduce(k)
+                    if sk==sec and a.degrees(k)[0]<=7 and a.degrees(k)[1]<=4:
+                        values[k]=reduce(k);residual+=coef*values[k]
                     elif sk!=sec and sk&sec==sk:pass
                     else:unknown.append(list(k))
                 value=sp.cancel(residual)
                 v.require(not unknown and value==0,"Extended analytic IBP failure or unsupported term")
+                body={"meta":meta,"coefficients":p.encode(values)}
+                old.atomic(dest,{"body":body,"sha256":a.checksum(body)})
+                pins[str(dest)]=v.digest(dest)
                 checks.append({"sector":sec,"seed":list(ex),"operator":list(ij),"unknown":unknown,"residual":str(value)})
+                progress("VP05_SHELL_ANALYTIC_CHECK",done=len(checks),total=405,sector=sec,reused=False,dp_states=red.dp.states)
     ROOT.mkdir(exist_ok=True)
-    scope={"parent_sha256":SHA,"kernel":f.e.b.c.PIN,"targets":[list(k) for k in targets],"seeds":[list(k) for k in seeds],"envelope_count":envelope_count}
+    scope={"version":2,"parent_sha256":SHA,"kernel":f.e.b.c.PIN,"targets":[list(k) for k in targets],"seeds":[list(k) for k in seeds],"envelope_count":envelope_count}
     meta=ROOT/"scope.json"
     if meta.exists():v.require(v.load(meta)==scope,"Saved scope mismatch")
     else:
@@ -143,8 +191,10 @@ def run(hours):
     trials=[]
     for pt in old.POINTS:
         guard();eng=exact.Trace(pt[0],candidates,deadline)
+        progress("VP05_SHELL_MODULAR_BEGIN",point=list(pt),rows=len(rows))
         for i,row in enumerate(rows):
             guard();eng.insert_source(p.field_row(row,pt),i)
+            if (i+1)%25==0 or i+1==len(rows):progress("VP05_SHELL_MODULAR",point=list(pt),done=i+1,total=len(rows),rank=len(eng.piv))
         result=[eng.target(k) for k in targets]
         trials.append({"point":list(pt),"rank":len(eng.piv),"candidate_relations":eng.candidate_relations,"targets":result,"operations":eng.ops,"terms":eng.terms})
     r.check_pins(pins)
