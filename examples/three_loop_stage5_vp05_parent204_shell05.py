@@ -7,34 +7,48 @@ c,r,v=m.c,m.r,m.v
 SOURCE=m.ROOT/"report_1796693238917721900.json"
 PREVIOUS=c.ROOT/"output"/"vp05_stage5_parent204_shell04"
 ROOT=c.ROOT/"output"/"vp05_stage5_parent204_shell05"
-MAX_ROUNDS=7
-MAX_PROBES=384
-BATCH=24
+DEFAULT_MAX_OPS=30000000
+HARD_MAX_OPS=300000000
 
 def eligible(ex):
     return gap.sector(ex)==204 and q.scope(ex,8,6,2)
 
-def proposals(count,seen,kernel):
-    hits=collections.defaultdict(set)
-    for k in sorted(count):
-        for ex,ops in inv.inverse_seeds(k,kernel).items():
-            if ex in seen or not eligible(ex):continue
-            for ij in ops:hits[ex,ij].add(k)
-    return sorted(hits,key=lambda t:(-sum(count[k] for k in hits[t]),a.degrees(t[0]),t))[:MAX_PROBES]
-
-
 class Measured(s.exact.Trace):
-    def __init__(self,*args):
+    def __init__(self,*args,max_ops=DEFAULT_MAX_OPS):
         super().__init__(*args)
+        if not p.MAX_OPS<=max_ops<=HARD_MAX_OPS:raise ValueError("Operation budget")
+        self.max_ops=max_ops
         self.peak_fill=0
         self.phase="insertion"
+        self.phase_ops=collections.Counter()
+        self.last_memory_ops=0
     def guard(self,row):
         self.peak_fill=max(self.peak_fill,len(row))
-        if self.ops>p.MAX_OPS or len(row)>p.MAX_FILL or self.terms>p.MAX_TERMS:
-            print("VP05_SHELL05_CAP",json.dumps(self.metrics()),flush=True)
-        super().guard(row)
+        if time.monotonic()>=self.deadline:raise TimeoutError("Parent modular budget")
+        reasons=[]
+        if self.ops>self.max_ops:reasons.append("operations")
+        if len(row)>p.MAX_FILL:reasons.append("row_fill")
+        if self.terms>p.MAX_TERMS:reasons.append("pivot_terms")
+        if reasons:
+            print("VP05_SHELL05_CAP",json.dumps({"reasons":reasons,**self.metrics()}),flush=True)
+            raise RuntimeError("Parent modular cap")
+        if self.ops-self.last_memory_ops>=1024 or self.ops==0:
+            f.e.b.a.memory()
+            self.last_memory_ops=self.ops
+    def subtract(self,row,pivot,coef):
+        before=self.ops
+        try:super().subtract(row,pivot,coef)
+        finally:self.phase_ops[self.phase]+=self.ops-before
     def metrics(self):
-        return {"phase":self.phase,"ops":self.ops,"peak_fill":self.peak_fill,"pivot_terms":self.terms,"rank":len(self.piv),"candidate_relations":self.candidate_relations}
+        return {"phase":self.phase,"ops":self.ops,"max_ops":self.max_ops,
+                "phase_ops":dict(self.phase_ops),"peak_fill":self.peak_fill,
+                "pivot_terms":self.terms,"rank":len(self.piv),"candidate_relations":self.candidate_relations}
+
+def low_inventory(lowchecks,candidates):
+    ready=[{tuple(t["target"]) for t in point if t["candidate_only"]} for point in lowchecks]
+    both=ready[0]&ready[1]
+    return {"ready_both":len(both),"by_degree":{str(d):sum(a.degrees(k)[0]==d for k in both) for d in range(5)},
+            "ready_keys_both":[list(k) for k in sorted(both)]}
 
 def compositions(total,n):
     if n==1:
@@ -56,14 +70,16 @@ def shell(degree,dots):
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--hours",type=float,default=2)
+    ap.add_argument("--max-ops",type=int,default=DEFAULT_MAX_OPS)
     args=ap.parse_args()
+    if not p.MAX_OPS<=args.max_ops<=HARD_MAX_OPS:ap.error("Operation budget outside permitted range")
     if not 0<args.hours<=12:ap.error("Budget <=12 hours")
     with c._controller_lock():
         c._cache_registry_once()
         v.require(set(c.execution_families())==set(c._load_deferred()["active"])=={s.stop.F},"Registry scope")
-        run(args.hours)
+        run(args.hours,args.max_ops)
 
-def run(hours):
+def run(hours,max_ops=DEFAULT_MAX_OPS):
     start=time.monotonic();deadline=start+hours*3600
     def guard():
         if time.monotonic()>=deadline:raise TimeoutError("Shell05 budget")
@@ -99,7 +115,7 @@ def run(hours):
         sub,used,other=s.sub({k:x for k,x in raw.items() if k not in blocked},reducers,reduce,candidates)
         sub.update(blocked)
         return sub,used,sorted(set(other)|set(blocked))
-    engines=[Measured(pt[0],candidates,deadline) for pt in old.POINTS]
+    engines=[Measured(pt[0],candidates,deadline,max_ops=max_ops) for pt in old.POINTS]
     seen=set(seeds);rows=0
     def insert(row):
         nonlocal rows
@@ -122,7 +138,9 @@ def run(hours):
             v.require(not blocked and not rec["blocked"] and p.encode(sub)==rec["substituted"] and p.encode(used)==rec["analytic"],"Extension replay")
             insert(sub);total+=len(sub)
     v.require(rows==1575 and total==15479,"Inventory")
+    for e in engines:e.phase="target"
     current=checks()
+    for e in engines:e.phase="insertion"
     v.require(len(data["trials"])==2 and all(all(x[k]==y[k] for k in x) for x,y in zip(current,data["trials"])),"Baseline replay")
     count=inv.residuals(current,candidates)
     v.require(all(gap.sector(k)==204 for k in count),"Residual scope")
@@ -158,7 +176,9 @@ def run(hours):
                 sub.update(blocked)
                 v.require(p.encode(sub)==rec["substituted"] and p.encode(used)==rec["analytic"] and [list(k) for k in sorted(set(other)|set(blocked))]==rec["blocked"],"Previous substitution replay")
                 insert(sub)
+        for e in engines:e.phase="target"
         current=checks()
+        for e in engines:e.phase="insertion"
         v.require(current==saved["after"],"Previous round result mismatch")
         log("VP05_SHELL05_REPLAY",round=rid,rows=rows,metrics=[e.metrics() for e in engines])
     v.require(rows==4095 and len(inv.residuals(current,candidates))==65,"Shell04 final inventory")
@@ -174,8 +194,24 @@ def run(hours):
             guard();batch=todo[offset:offset+16];dest=ROOT/f"s{degree}d{dots}_{offset:05d}.json"
             before=current
             records=[]
-            for ex in batch:
-                guard();records.append({"seed":list(ex),"rows":record(ex)})
+            if dest.exists():
+                saved=v.load(dest)
+                v.require(saved["source_sha256"]==sha and saved["degree"]==degree and saved["dots"]==dots and saved["offset"]==offset and saved["before"]==before and [x["seed"] for x in saved["seeds"]]==[list(k) for k in batch],"Saved batch scope")
+                # Recreate original IBP and replay saved analytic coefficient algebra.
+                for ex,item in zip(batch,saved["seeds"]):
+                    v.require(len(item["rows"])==15,"Saved batch row count")
+                    for rec,ij in zip(item["rows"],sorted(kernel)):
+                        guard();raw=q.exact_row(ex,kernel[ij],*ij)
+                        v.require(rec["operator"]==list(ij) and p.encode(raw)==rec["raw"],"Saved batch original IBP")
+                        values=m.checked_decode(rec["analytic"],True)
+                        blocked={k:x for k,x in raw.items() if k not in candidates and gap.sector(k) in reducers and a.degrees(k)[0]>6}
+                        sub,used,other=s.sub({k:x for k,x in raw.items() if k not in blocked},reducers,lambda k:values[k],candidates)
+                        sub.update(blocked)
+                        v.require(p.encode(sub)==rec["substituted"] and p.encode(used)==rec["analytic"] and [list(k) for k in sorted(set(other)|set(blocked))]==rec["blocked"],"Saved batch substitution")
+                    records.append(item)
+            else:
+                for ex in batch:
+                    guard();records.append({"seed":list(ex),"rows":record(ex)})
             for ex,item in zip(batch,records):
                 seen.add(ex)
                 for rec in item["rows"]:insert(m.checked_decode(rec["substituted"]))
@@ -190,10 +226,16 @@ def run(hours):
         for e in engines:e.phase="insertion"
         ready=[sum(t["candidate_only"] for t in result) for result in lowchecks]
         stats={"degree":degree,"dots":dots,"rows":rows,"low_ready":ready,"low_total":len(low),"seven_ready":[sum(t["candidate_only"] for i,t in enumerate(x["targets"]) if i!=4) for x in current],"target5_ready":[x["targets"][4]["candidate_only"] for x in current],"residuals":len(inv.residuals(current,candidates))}
+        inventory=low_inventory(lowchecks,candidates)
+        audit_path=ROOT/f"audit_s{degree}d{dots}.json"
+        audit={"source_sha256":sha,"degree":degree,"dots":dots,"rows":rows,"points":[list(pt) for pt in old.POINTS],
+               "low_checks":lowchecks,"inventory":inventory,"full_closure_proven":False}
+        pins[str(audit_path)]=s.common.save(audit_path,audit)
+        stats.update({"low_ready_both":inventory["ready_both"],"low_ready_by_degree":inventory["by_degree"],"audit_sha256":pins[str(audit_path)]})
         summaries.append(stats);log("VP05_SHELL05_SHELL",**stats)
         if all(t["candidate_only"] for x in current for t in x["targets"]):break
     r.check_pins(pins)
-    payload={"status":"VP05_PARENT204_SHELL05_NOT_CLOSURE","source_sha256":sha,"rows":rows,"shells":summaries,"trials":current,"evidence":pins,"full_closure_proven":False}
+    payload={"status":"VP05_PARENT204_SHELL05_NOT_CLOSURE","source_sha256":sha,"rows":rows,"shells":summaries,"metrics":[e.metrics() for e in engines],"trials":current,"evidence":pins,"full_closure_proven":False}
     dest=ROOT/f"report_{time.time_ns()}.json"
     with dest.open("x",encoding="utf-8") as out:json.dump(payload,out,indent=2)
     log(payload["status"],report=str(dest),rows=rows)
