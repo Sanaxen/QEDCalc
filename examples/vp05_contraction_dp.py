@@ -1,8 +1,10 @@
 """Exact Gaussian contraction combinatorics; radial normalization is separate."""
 from functools import lru_cache
+from operator import index
 
 PAIRS=tuple((i,j) for i in range(5) for j in range(i,5))
 INDEX={k:i for i,k in enumerate(PAIRS)}
+LOOP_PAIRS=tuple(k for k in PAIRS if k[0]<3)
 
 class Contractions:
     def __init__(self,guard=lambda:None):
@@ -43,7 +45,14 @@ class Contractions:
         return (((0,mon[INDEX[3,3]],mon[INDEX[3,4]],mon[INDEX[4,4]]),1),)
 
     def polynomial(self,pairs,mon):
-        if len(pairs)!=len(mon) or set(pairs)!=set(PAIRS) or any(type(x)!=int or x<0 for x in mon):
-            raise ValueError("Contraction input scope")
-        m=dict(zip(pairs,mon))
-        return self.solve(tuple(m[k] for k in PAIRS))
+        pairs=tuple(pairs)
+        if len(pairs)!=len(mon) or len(set(pairs))!=len(pairs) or set(pairs) not in (set(PAIRS),set(LOOP_PAIRS)):
+            raise ValueError("Contraction pair scope")
+        try:
+            values=tuple(index(x) for x in mon)
+        except TypeError as exc:
+            raise ValueError("Contraction exponent scope") from exc
+        if any(x<0 for x in values) or any(isinstance(x,bool) for x in mon):
+            raise ValueError("Contraction exponent scope")
+        m=dict(zip(pairs,values))
+        return self.solve(tuple(m.get(k,0) for k in PAIRS))
