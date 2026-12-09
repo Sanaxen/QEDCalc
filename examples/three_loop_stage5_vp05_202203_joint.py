@@ -46,7 +46,7 @@ def run():
         b.v.require(str(report) in pins,"Certificate report pin")
         for job in b.v.load(report)["jobs"]:
             for item in job["results"]:
-                paths=[k for k,h in pins.items() if h==item["certificate_sha256"] and Path(k).parent==root]
+                paths=[Path(k) for k,h in pins.items() if h==item["certificate_sha256"] and Path(k).parent==root]
                 b.v.require(len(paths)==1 and item["exact_identity_verified"],"Proof pin")
                 cert=b.v.load(paths[0]);b.v.require(cert["target"]==item["target"] and cert["remainder"]==item["remainder"],"Proof scope")
                 lower.add(rules,item["target"],lower.decode(item["remainder"]),candidates)
