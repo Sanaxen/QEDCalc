@@ -1,5 +1,6 @@
 """Replay pinned 202/203 rows jointly with analytic lower-sector elimination."""
 import collections,functools,json,time
+from pathlib import Path
 from examples import three_loop_stage5_vp05_202203_frontier as prior
 m=prior.m;b=prior.b;p=prior.p;sp=prior.sp;cov=prior.cov;front=prior.front;pilot=prior.pilot;lower=prior.lower;last=prior.last;inv=prior.inv
 ROOT=prior.ROOT.parent/"vp05_stage5_202203_joint"
@@ -39,12 +40,13 @@ def run():
         lower.add(rules,k,{j:v for j,v in zip((m.BASE,m.MASTER),vals) if v!=0},candidates)
     ip=lower.review.SOURCE;b.v.require(pins.get(str(ip))==lower.review.SHA,"Inverse pin")
     for item in b.v.load(ip)["inverse_rules"]:lower.add(rules,item["integral"],lower.decode(item["remainder"]),candidates)
+    rules={k:{j:sp.cancel(v) for j,v in row.items() if v!=0} for k,row in rules.items()}
     b.v.require(len(rules)==110,"Rule count")
     for report,root in ((prior.res.SOURCE,prior.prev.ROOT),(prior.mass.SOURCE,prior.last.ROOT)):
         b.v.require(str(report) in pins,"Certificate report pin")
         for job in b.v.load(report)["jobs"]:
             for item in job["results"]:
-                paths=[k for k,h in pins.items() if h==item["certificate_sha256"] and __import__("pathlib").Path(k).parent==root]
+                paths=[k for k,h in pins.items() if h==item["certificate_sha256"] and Path(k).parent==root]
                 b.v.require(len(paths)==1 and item["exact_identity_verified"],"Proof pin")
                 cert=b.v.load(paths[0]);b.v.require(cert["target"]==item["target"] and cert["remainder"]==item["remainder"],"Proof scope")
                 lower.add(rules,item["target"],lower.decode(item["remainder"]),candidates)
@@ -78,6 +80,7 @@ def run():
                 active=[i for i in range(12) if sec&(1<<i)]
                 if abs(matrix[active,:].det())!=1:return {k:sp.S.One}
                 reducers[sec]=b.f.Reducer(props,sec,deadline)
+                b.v.require(reducers[sec].reduce(b.f.scalar(sec))==1,"Factorized scalar normalization")
             rd=reducers[sec];b.a.begin_seed(rd);v=sp.cancel(rd.reduce(k));out={m.MASTER:v} if v else {}
         else:return {k:sp.S.One}
         dynamic[k]=out;return out
