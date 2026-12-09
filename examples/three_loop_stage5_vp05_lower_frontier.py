@@ -51,10 +51,10 @@ def run():
         path=root/"summary.json"
         b.v.require(str(path) in pins,"Analytic pin")
         for item in b.v.load(path)["results"]:
-            lower.add(rules,item["integral"],dict(zip((m.BASE,m.MASTER),map(sp.sympify,item["coefficients"]))),candidates)
+            lower.add(rules,item["integral"],{j:v for j,v in zip((m.BASE,m.MASTER),map(sp.sympify,item["coefficients"])) if v!=0},candidates)
     for n,vals in enumerate(dot.scalar.coefficients(6)):
         k=list(m.BASE);k[4]=-n
-        lower.add(rules,k,dict(zip((m.BASE,m.MASTER),vals)),candidates)
+        lower.add(rules,k,{j:v for j,v in zip((m.BASE,m.MASTER),vals) if v!=0},candidates)
     ip=lower.review.SOURCE
     b.v.require(pins.get(str(ip))==lower.review.SHA,"Inverse pin")
     for item in b.v.load(ip)["inverse_rules"]:
