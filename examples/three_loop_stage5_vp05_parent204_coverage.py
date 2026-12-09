@@ -49,7 +49,8 @@ def run():
         path=b.c.ROOT/"output"/("kira_vp05_full_masters_candidate_sector_closure_r8s3d0_"+seed+"_sec204")/path.name
         if not path.is_file():
             lists.append({"seed":seed,"present":False});continue
-        b.v.require(str(path) in pins,"Unpinned mandatory file")
+        b.v.require(b.v.digest(path)=="81a104c9201457328a2912a7f0b12741b63bb7b5511f0ba6b4637f0b314ec64e","Mandatory SHA")
+        pins[str(path)]="81a104c9201457328a2912a7f0b12741b63bb7b5511f0ba6b4637f0b314ec64e"
         keys={b.gap.indices(x) for x in shell.stop.cc._read_integrals(path,"VP05_full")}
         b.v.require(keys=={k for k in mandatory if sector(k)==204},"Actual mandatory mismatch")
         lists.append({"seed":seed,"present":True,"targets":[list(k) for k in sorted(keys)]})
