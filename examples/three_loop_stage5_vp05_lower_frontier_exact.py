@@ -134,7 +134,9 @@ def run():
         jobs.append({"sector":sec,"results":sorted(results,key=lambda x:x["target"]),"deferred":[list(k) for k in sorted(pending)],"failures":failures,"unresolved":unresolved})
     b.r.check_pins(pins)
     payload={"status":"VP05_STAGE5_LOWER_FRONTIER_EXACT_NOT_RETENTION","jobs":jobs,"full_closure_proven":False,"promotion_ready":False,"evidence":pins}
-    cov.save_report(ROOT/f"report_{time.time_ns()}.json",payload)
+    report_path=ROOT/f"report_{time.time_ns()}.json"
+    cov.save_report(report_path,payload)
+    print("VP05_FRONTIER_EXACT_REPORT",str(report_path),flush=True)
     print(payload["status"],json.dumps({"verified":sum(len(j["results"]) for j in jobs),"deferred":sum(len(j["deferred"]) for j in jobs),"unresolved":sum(len(j["unresolved"]) for j in jobs),"elapsed_s":round(time.monotonic()-start,2)}),flush=True)
 def main():
     with b.c._controller_lock():
