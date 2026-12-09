@@ -18,6 +18,11 @@ def choose(checks,seen,sec,candidates,rules):
                 if c and k not in seen and k not in candidates and k not in rules and mask and mask&sec==mask and p.q.scope(k,8,6,2):
                     counts[k]+=1
     return sorted(counts,key=lambda k:(-counts[k],sum(abs(x) for x in k),k))[:BATCH]
+def align_targets(items,targets):
+    by_key={tuple(x["target"]):x for x in items}
+    if len(by_key)!=len(items) or len(set(targets))!=len(targets) or set(by_key)!=set(targets):
+        raise ValueError("Target membership or duplicate")
+    return [by_key[k] for k in targets]
 def evaluate(engine,targets,rules,point):
     out=[]
     for key in targets:
@@ -84,8 +89,8 @@ def run():
         baseline=[]
         for check,point in zip(saved["checks"],p.old.POINTS):
             b.v.require(check["point"]==list(point),"Point scope")
-            a=check["augmented"]["targets"];s=check["substituted"]["targets"]
-            b.v.require([x["target"] for x in a]==[x["target"] for x in s]==[list(k) for k in targets],"Target order")
+            a=align_targets(check["augmented"]["targets"],targets)
+            s=align_targets(check["substituted"]["targets"],targets)
             matches=sum(x["remainder"]==y["remainder"] for x,y in zip(a,s))
             baseline.append({"point":list(point),"remainder_matches":matches,"candidate_only_matches":sum(x["candidate_only"]==y["candidate_only"] for x,y in zip(a,s))})
         engines=[p.Echelon(pt[0],candidates,deadline) for pt in p.old.POINTS]
