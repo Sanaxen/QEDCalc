@@ -76,8 +76,11 @@ def run():
         for i in (2,3,6,7):
             k=list(BASE);k[i]=2;k[4]=-n
             cov.add_rule(rules,tuple(k),radial(tuple(k)))
-    results=[]
-    for key in sorted(missing):
+    # Coverage's missing set excludes previously known keys; replay needs the
+    # union of all raw-row keys, not just the missing subset.
+    required={tuple(k) for item in saved for k,v in item['raw']}
+    results=[];reused=[]
+    for key in sorted(required-set(rules)):
         sec=cov.sector(key);projected=None;terms=None
         if sec!=204:vals=radial(key)
         else:
@@ -90,7 +93,23 @@ def run():
                 for mk,v in radial(k).items():vals[mk]=vals.get(mk,0)+c*v
         cov.add_rule(rules,key,vals)
         item={"integral":list(key),"projected":None if projected is None else str(projected),"projected_terms":None if terms is None else shell.p.encode(terms),"remainder":shell.p.encode(rules[key])}
-        results.append(item);print("VP05_MANDATORY_RULE",json.dumps(item),flush=True)
+        (results if key in missing else reused).append(item)
+        print("VP05_MANDATORY_RULE" if key in missing else "VP05_MANDATORY_REBUILT_RULE",json.dumps(item),flush=True)
+    b.v.require(len(results)==20 and required<=set(rules),"Full raw-row coverage")
+    # Cross-check all relevant previously audited exact rules, rather than
+    # assuming the newly recomputed coefficients are consistent.
+    ap=cov.audit.ROOT/"audit.json"
+    b.v.require(pins.get(str(ap))==cov.AUDIT_SHA,"Prior audit pin")
+    ad=b.v.load(ap);overlap=0
+    for i,item in enumerate(ad["results"]):
+        key=tuple(item["target"])
+        if key not in required:continue
+        path=cov.audit.PROOFS/f"target{i:02d}.json"
+        b.v.require(pins.get(str(path))==item["certificate_sha256"],"Certificate pin")
+        cert=b.v.load(path)
+        b.v.require(tuple(cert["target"])==key and item["exact_identity_verified"] is True,"Certificate scope")
+        cov.add_rule(rules,key,{tuple(k):sp.sympify(v) for k,v in cert["remainder"]})
+        overlap+=1
     checks=[]
     for item in saved:
         ij=tuple(item["operator"]);raw=shell.q.exact_row(BASE,kernel[ij],*ij)
@@ -99,9 +118,9 @@ def run():
         b.v.require(not unknown and not rem,"Mandatory exact IBP mismatch "+str((ij,unknown,rem)))
         checks.append({"operator":list(ij),"raw":item["raw"],"exact_pass":True})
     b.r.check_pins(pins);ROOT.mkdir(exist_ok=True)
-    payload={"status":"VP05_SECTOR204_MANDATORY_IBP_NOT_CLOSURE","results":results,"checks":checks,"full_closure_proven":False,"evidence":pins}
+    payload={"status":"VP05_SECTOR204_MANDATORY_IBP_NOT_CLOSURE","results":results,"rebuilt_known_rules":reused,"required_keys":len(required),"prior_exact_overlap":overlap,"checks":checks,"full_closure_proven":False,"evidence":pins}
     cov.save_report(ROOT/"summary.json",payload)
-    print(payload["status"],json.dumps({"resolved":len(results),"exact_pass":len(checks),"elapsed_s":round(time.monotonic()-start,2)}),flush=True)
+    print(payload["status"],json.dumps({"resolved":len(results),"rebuilt_known":len(reused),"required_keys":len(required),"prior_exact_overlap":overlap,"exact_pass":len(checks),"elapsed_s":round(time.monotonic()-start,2)}),flush=True)
 def main():
     with b.c._controller_lock():
         b.c._cache_registry_once()
