@@ -10,6 +10,17 @@ class MandatoryTest(unittest.TestCase):
         key=list(m.BASE);key[2]=2;key[5]=-1
         k=list(m.BASE);k[2]=2;k[3]=0
         self.assertEqual(m.projected_terms(m.B,key),{tuple(k):1})
+    def test_undotted_reflection(self):
+        uv=m.old.dot(1,2);uw=m.old.dot(0,1);vw=m.old.dot(0,2)
+        for slot in (2,3,6,7):
+            key=list(m.BASE);key[slot]=2;key[9]=-1
+            expected=-uw/2 if slot in (2,3) else -vw/2
+            self.assertEqual(m.reflect_linear(uv,tuple(key)),expected)
+            projected=m.r.internal_average(m.reflect_linear(uv,tuple(key)))
+            self.assertEqual(m.sp.cancel(projected-( -(m.r.m.uw if slot in (2,3) else m.r.m.vw)/2)),0)
+            m.projected_terms(projected,tuple(key))
+            with self.assertRaises(ValueError):
+                m.reflect_linear(uv**2,tuple(key))
     def test_unsupported(self):
         with self.assertRaises((ValueError,m.sp.PolynomialError)):
             m.projected_terms(1/m.t,m.BASE)
