@@ -90,7 +90,7 @@ def run():
         b.v.require(proof is not None and proof in record["matches"],"Affine rule replay")
         lower.add(rules,key,rr,candidates)
     b.v.require(len(rules)==136,"Integrated rules")
-    b.v.require({tuple(k) for k,n in report["remaining"] if cov.sector(k) not in (202,203)}==set(TARGETS.values()),"Target scope")
+    b.v.require({tuple(k) for k,n in report["remaining"] if cov.sector(k) not in (202,203)}==set(local.TARGETS.values()),"Target scope")
 
     job=next(x for x in local_report["jobs"] if x["sector"]==201)
     item=job["result"];path=local.ROOT/"sec201_target.json"
