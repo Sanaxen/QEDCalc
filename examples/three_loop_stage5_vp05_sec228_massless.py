@@ -119,6 +119,7 @@ def run():
         seen.add((k,ij));row=substituted(p.q.exact_row(k,kernel[ij],*ij))
         i=len(rows);rows.append(row);sources.append({"index":i,"seed":list(k),"operator":list(ij)})
         for e,pt in zip(engines,p.old.POINTS):e.insert_source(p.field_row(row,pt),i)
+        if len(rows)%300==0:print("VP05_MASSLESS_PROGRESS",json.dumps({"rows":len(rows),"pivot_rank":[len(e.piv) for e in engines]}),flush=True)
     def source(ref):
         i=ref["index"];b.v.require(type(i)==int and 0<=i<len(sources) and ref==sources[i],"Source reference")
         k=tuple(ref["seed"]);ij=tuple(ref["operator"])
@@ -162,7 +163,8 @@ def run():
         stats={"stage":rid,"s":smax,"dots":dmax,"rows":len(rows),"candidate_only":[x["candidate_only"] for x in checks],"candidate_relations":[e.candidate_relations for e in engines],"dynamic_rules":len(dynamic)}
         path=ROOT/f"stage{rid:02d}.json"
         cov.save_report(path,{"source_sha256":SHA,"stats":stats,"sources":sources,"checks":checks,"geometry":geometry,"dynamic_rules":[[list(k),p.encode(v)] for k,v in sorted(dynamic.items())]})
-        rounds.append({**stats,"sha256":b.v.digest(path)})
+        pins[str(path)]=b.v.digest(path)
+        rounds.append({**stats,"sha256":pins[str(path)]})
         print("VP05_MASSLESS_STAGE",json.dumps(stats),flush=True)
         if any(e.candidate_relations for e in engines):break
         if all(x["candidate_only"] for x in checks):
