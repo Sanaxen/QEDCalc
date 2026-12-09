@@ -28,7 +28,7 @@ def verify_geometry(props):
             raise ValueError("Vacuum permutation")
     slots=(0,1,4,5,8,9,10,11)
     internal=(w,u+w,w,u,w-u,-w,v,v)
-    external=(-p-q,-q,0,p,-p,p,p,q)
+    external=(-p-q,-q,sp.S.Zero,p,-p,p,p,q)
     for n,i in enumerate(slots):
         actual=moms[i].subs(sub,simultaneous=True) if i==9 else moms[i]
         if sp.expand(actual**2-(internal[n]+external[n])**2)!=0:raise ValueError("Numerator mapping")
@@ -39,7 +39,7 @@ def verify_geometry(props):
         radial={old.dot(0,0):t,old.dot(1,1):B+1,old.dot(2,2):C+1,
                 old.dot(0,1):(A-B-t)/2,old.dot(0,2):(E-C-t)/2}
         if sp.expand(pol(internal[n],"0").subs(radial,simultaneous=True)-expected[0])!=0:raise ValueError("Internal norm")
-        if sp.expand(pol(external[n],"0")-expected[1])!=0:raise ValueError("External norm")
+        if sp.expand(pol(sp.sympify(external[n]),"0")-expected[1])!=0:raise ValueError("External norm")
     return list(map(str,mapping))
 
 def run():
