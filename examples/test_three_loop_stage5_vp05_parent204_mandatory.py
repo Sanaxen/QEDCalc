@@ -21,6 +21,15 @@ class MandatoryTest(unittest.TestCase):
             m.projected_terms(projected,tuple(key))
             with self.assertRaises(ValueError):
                 m.reflect_linear(uv**2,tuple(key))
+    def test_replay_requires_known_and_new_keys(self):
+        base=m.BASE;master=m.MASTER
+        k=list(base);k[7]=2;k[5]=-1;k=tuple(k)
+        row={base:m.sp.Integer(-1),k:m.sp.S.One}
+        rules={base:{base:m.sp.S.One}}
+        _,unknown=m.cov.replay(row,rules)
+        self.assertEqual(unknown,[k])
+        m.cov.add_rule(rules,k,{base:m.sp.S.One})
+        self.assertEqual(m.cov.replay(row,rules),({},[]))
     def test_unsupported(self):
         with self.assertRaises((ValueError,m.sp.PolynomialError)):
             m.projected_terms(1/m.t,m.BASE)
