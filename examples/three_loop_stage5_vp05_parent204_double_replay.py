@@ -37,7 +37,7 @@ def run():
     b.v.require(prior["status"]=="VP05_SECTOR204_DOUBLE_DOT_PARAMETRIC_NOT_CLOSURE" and len(prior["results"])==40,"Double-dot scope")
     U=tuple(prior["unresolved_initial_integral"]);basis=(BASE,MASTER,U)
     b.v.require(prior["basis"]==[list(k) for k in basis],"Basis")
-    cp=cov.ROOT/"summary.json";b.v.require(pins.get(str(cp))==cov.SHA if hasattr(cov,"SHA") else pins.get(str(cp))==m.SHA,"Coverage pin")
+    cp=cov.ROOT/"summary.json";b.v.require(pins.get(str(cp))==m.SHA,"Coverage pin")
     data=b.v.load(cp)
     saved=[x for x in data["checks"] if cov.degree(x["seed"])[1]==1]
     b.v.require(len(saved)==180,"Dotted source rows")
@@ -49,6 +49,7 @@ def run():
     avgs=[r.global_average(p) for p in polys]
     common=m.shell.common
     reducers={sec:b.f.Reducer(props,sec,start+540) for sec in common.SECTORS}
+    b.v.require(str(b.a.PILOT) in pins and str(common.ROOT/"extension.json") in pins,"Affine evidence pins")
     pilot=b.v.load(b.a.PILOT);ext=b.v.load(common.ROOT/"extension.json")
     maps={x["sector"]:x["map"] for x in ext["results"]}
     for sec,red in reducers.items():
