@@ -8,6 +8,20 @@ SOURCE=cov.ROOT/"summary.json"
 SHA="21fd40eb97cc6fb1fc7337cee61a73620598dbc0b068752c7c46cbdea0867e12"
 BASE=shell.BASE;MASTER=b.f.a.CAND
 SLOTS=(4,2,3,6,7)
+def reflect_linear(poly,key):
+    """Use the undotted bubble's verified reflection before radial projection."""
+    if cov.sector(key)!=204 or cov.degree(key)!=(1,1):
+        raise ValueError("Linear single-dot scope")
+    uv=old.dot(1,2);uw=old.dot(0,1);vw=old.dot(0,2)
+    variables=[old.dot(i,j) for i in range(3) for j in range(i,3)]
+    p=sp.Poly(poly,*variables)
+    if p.total_degree()>1:
+        raise ValueError("Nonlinear internal numerator")
+    # For a dot in A/B, reflect v -> -v-w. Otherwise reflect u.
+    # dot.verify_geometry checks these unit-Jacobian denominator permutations.
+    cross=-uw/2 if key[2]==2 or key[3]==2 else -vw/2
+    return sp.expand(poly.subs(uv,cross))
+
 def projected_terms(poly,key):
     # Linear numerator after global rotation, then conditional bubble average.
     # For the present scope only a polynomial in the five radial/line variables
@@ -69,7 +83,7 @@ def run():
         else:
             b.v.require(cov.degree(key)==(1,1),"Linear single-dot scope")
             numerator=sp.expand(sp.prod(p**(-x) for p,x in zip(polys,key) if x<0))
-            projected=r.internal_average(r.global_average(numerator))
+            projected=r.internal_average(reflect_linear(r.global_average(numerator),key))
             terms=projected_terms(projected,key)
             vals={}
             for k,c in terms.items():
