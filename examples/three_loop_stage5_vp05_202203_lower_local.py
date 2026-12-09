@@ -89,6 +89,7 @@ def run():
     masses=[x.mass for x in props]
     ROOT.mkdir(exist_ok=True);results=[];new={}
     for sec,target in TARGETS.items():
+        if time.monotonic()>=deadline:break
         geometry={s:joint.classify(matrix,masses,s) for s in range(sec+1) if s&sec==s}
         reducers={};dynamic={}
         # Keep substitution inventory fixed during a job, including later replay.
@@ -143,7 +144,8 @@ def run():
                 if any(e.candidate_relations for e in engines):stop="candidate_relation";break
                 if not all(x["candidate_only"] for x in checks):continue
                 dest=ROOT/f"sec{sec}_target.json"
-                if dest.exists():cert=b.v.load(dest);verify(cert);break
+                if dest.exists():
+                    saved_cert=b.v.load(dest);verify(saved_cert);cert=saved_cert;break
                 for pt in (*p.old.POINTS,*retry.POINTS):
                     try:
                         eng=engines[p.old.POINTS.index(pt)] if pt in p.old.POINTS else retry.make_trace(rows,candidates,pt,deadline)
@@ -156,10 +158,12 @@ def run():
                     except (ValueError,ZeroDivisionError) as exc:
                         print("VP05_LOWER_LOCAL_PATH",str(exc),flush=True);continue
                     except RuntimeError as exc:
+                        if str(exc) in ("Parent modular cap","Exact size cap","Exact operation/fill cap","Exact coefficient size cap"):
+                            print("VP05_LOWER_LOCAL_PATH_CAP",json.dumps({"point":list(pt),"reason":str(exc)}),flush=True);continue
                         if str(exc) not in retry.PATH_ERRORS:raise
                         print("VP05_LOWER_LOCAL_PATH",str(exc),flush=True);continue
                     obj["source_sha256"]=SHA;obj["sector"]=sec;obj.pop("retry_source_sha256")
-                    verify(obj);cov.save_report(dest,obj);cert=b.v.load(dest);verify(cert);break
+                    verify(obj);cov.save_report(dest,obj);saved_cert=b.v.load(dest);verify(saved_cert);cert=saved_cert;break
                 if cert is not None:break
         except LocalCap as exc:stop="modular_cap:"+str(exc)
         except TimeoutError:stop="time_budget"
