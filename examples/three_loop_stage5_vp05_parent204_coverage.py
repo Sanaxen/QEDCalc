@@ -24,6 +24,11 @@ def replay(row,rules):
         for k,v in rules[key].items():out[k]=out.get(k,0)+c*v
     out={k:sp.cancel(v) for k,v in out.items()}
     return {k:v for k,v in out.items() if v!=0},sorted(missing)
+def save_report(path,payload):
+    # Keep the shared immutable-output check strict; normalize only this report.
+    canonical=json.loads(json.dumps(payload,allow_nan=False))
+    return b.s.common.save(path,canonical)
+
 def run():
     start=time.monotonic()
     src=dot.ROOT/"summary.json";pins={str(src):DOT_SHA};b.r.check_pins(pins)
@@ -106,8 +111,8 @@ def run():
         envelopes.append({"seed":seed,"total":sum(counts.values()),"known":sum(known.values()),"groups":[{"s":s,"dots":d,"total":n,"known":known[s,d]} for (s,d),n in sorted(counts.items())]})
     b.r.check_pins(pins)
     ROOT.mkdir(exist_ok=True)
-    result={"status":"VP05_SECTOR204_COVERAGE_NOT_CLOSURE","mandatory_lists":lists,"envelopes":envelopes,"prior_exact_targets":len(exact_targets),"overlap_exact_matches":overlap,"checks":checks,"missing_keys":[{"integral":list(k),"occurrences":v,"sector":sector(k),"degree":degree(k)} for k,v in missing_counts.most_common()],"evidence":pins,"full_closure_proven":False}
-    dest=ROOT/"summary.json";b.s.common.save(dest,result)
+    result={"status":"VP05_SECTOR204_COVERAGE_NOT_CLOSURE","mandatory_lists":lists,"envelopes":envelopes,"prior_exact_targets":len(exact_targets),"overlap_exact_matches":overlap,"checks":checks,"missing_keys":[{"integral":list(k),"occurrences":v,"sector":sector(k),"degree":list(degree(k))} for k,v in missing_counts.most_common()],"evidence":pins,"full_closure_proven":False}
+    dest=ROOT/"summary.json";save_report(dest,result)
     print(result["status"],json.dumps({"mandatory":lists,"envelopes":[{k:v for k,v in x.items() if k!="groups"} for x in envelopes],"rows":len(checks),"exact_pass":sum(x["exact_pass"] for x in checks),"missing_keys":len(missing_counts),"overlap":overlap,"elapsed_s":round(time.monotonic()-start,2)}),flush=True)
 def main():
     with b.c._controller_lock():
