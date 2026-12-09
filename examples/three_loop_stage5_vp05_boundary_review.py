@@ -24,7 +24,7 @@ def run():
     prepath=b.c.AUDIT_DIR/l.REPORT
     legacy_path=b.c.AUDIT_DIR/s.REPORT
     for path,sha in ((prepath,l.SHA),(legacy_path,s.SHA),(p.SOURCE,p.SHA)):
-        b.v.require(b.v.digest(path)==sha,"Historical SHA "+str(path));pins[str(path)]=sha
+        b.v.require(pins.get(str(path),sha)==sha and b.v.digest(path)==sha,"Historical SHA "+str(path));pins[str(path)]=sha
     pre=b.v.load(prepath);legacy=b.v.load(legacy_path);history=b.v.load(p.SOURCE)
     counts=p.summarize(history["boundaries"])
     b.v.require(history["local_evidence_total"]==57 and b.v.digest(b.c.DEFERRED_PATH)==pre["ledger_sha256"],"History/ledger")
@@ -35,6 +35,19 @@ def run():
     rows={x["seed"]:x for x in legacy["rows"]}
     b.v.require(set(rows)==set(p.EXPECTED),"Boundary seed scope")
     output=b.c.ROOT/"output"
+    # Recheck the actual standard mandatory target files and the stopped
+    # trial receipt; never interpret partial masters as final evidence.
+    for seed,row in rows.items():
+        project=b.r.plain(Path(row["project"]),output)
+        mandatory=project/l.cc.MANDATORY_NAME
+        b.v.require(set(l.cc._read_integrals(mandatory,l.F))==set(candidates),"Standard mandatory scope "+seed)
+        sha=b.v.digest(mandatory)
+        b.v.require(pins.get(str(mandatory))==sha,"Mandatory pin "+seed)
+    stopped=b.r.plain(output/"kira_vp05_full_stage5_s_trial_r8s6d2",output)
+    receipt=stopped/"standard_guard_exit.json"
+    b.v.require(b.v.digest(receipt)==stop.STOP_SHA and not (stopped/"standard_guard_running.lock").exists(),"S stop scope")
+    stop.verify_stop(b.v.load(receipt))
+    b.v.require(pins.get(str(receipt))==stop.STOP_SHA,"S receipt pin")
     dp=s.audit_d(output,pre,rows)
     for path,sha in dp.items():
         b.v.require(path not in pins or pins[path]==sha,"D pin conflict")
