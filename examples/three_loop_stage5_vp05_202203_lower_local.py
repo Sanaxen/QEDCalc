@@ -51,9 +51,9 @@ def run():
     for item in b.v.load(ip)["inverse_rules"]:lower.add(rules,item["integral"],lower.decode(item["remainder"]),candidates)
     rules={k:{j:sp.cancel(v) for j,v in row.items() if v!=0} for k,row in rules.items()}
     b.v.require(len(rules)==110,"Rule count")
-    for report,root in ((prior.res.SOURCE,prior.prev.ROOT),(prior.mass.SOURCE,prior.last.ROOT)):
-        b.v.require(str(report) in pins,"Certificate report pin")
-        for job in b.v.load(report)["jobs"]:
+    for report_path,root in ((prior.res.SOURCE,prior.prev.ROOT),(prior.mass.SOURCE,prior.last.ROOT)):
+        b.v.require(str(report_path) in pins,"Certificate report pin")
+        for job in b.v.load(report_path)["jobs"]:
             for item in job["results"]:
                 paths=[Path(k) for k,h in pins.items() if h==item["certificate_sha256"] and Path(k).parent==root]
                 b.v.require(len(paths)==1 and item["exact_identity_verified"],"Proof pin")
