@@ -84,9 +84,13 @@ def run():
     b.v.require(cert["target"]==item["target"]==list(mass.TARGET) and cert["remainder"]==item["remainder"],"Massless certificate scope")
     lower.add(rules,cert["target"],lower.decode(cert["remainder"]),candidates)
     b.v.require(len(rules)==135,"Consolidated rules")
+    pilot_report=pilot.ROOT/"summary.json"
+    b.v.require(pins.get(str(pilot_report))==front.SHA,"Pilot summary pin")
+    b.r.check_pins({str(pilot_report):front.SHA})
+    prior=b.v.load(pilot_report)
+    b.v.require(prior["status"]=="VP05_STAGE5_LOWER_BOUNDARY_PILOT_NOT_RETENTION" and sorted(j["sector"] for j in prior["jobs"])==[202,203,204,228],"Pilot summary scope")
     def original_pilot(sec):
         path=pilot.ROOT/f"sec{sec}.json";saved=b.v.load(path)
-        prior=b.v.load(prev.SOURCE)
         b.v.require(saved["summary"]==next(j for j in prior["jobs"] if j["sector"]==sec) and saved["source_sha256"]==pilot.SHA,"Pilot scope")
         oldrules={tuple(x["target"]):lower.decode(x["remainder"]) for x in data["records"]}
         keys=set();raws=[]
