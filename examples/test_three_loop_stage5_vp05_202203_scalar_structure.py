@@ -1,6 +1,17 @@
 import unittest
+import symtable
+import inspect
 from examples import three_loop_stage5_vp05_202203_scalar_structure as m
 class ScalarStructureTest(unittest.TestCase):
+    def test_run_global_references(self):
+        table=symtable.symtable(inspect.getsource(m.run),m.__file__,"exec")
+        import builtins
+        def check(scope):
+            for symbol in scope.get_symbols():
+                if symbol.is_global() and symbol.is_referenced():
+                    self.assertTrue(symbol.get_name() in vars(m) or hasattr(builtins,symbol.get_name()),symbol.get_name())
+            for child in scope.get_children():check(child)
+        check(table.get_children()[0])
     def test_actual_geometry(self):
         props=m.m.old.build_family_spec("VP05_full").propagators
         for sec in (75,139):
