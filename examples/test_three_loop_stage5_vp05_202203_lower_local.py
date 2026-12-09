@@ -1,8 +1,14 @@
 import unittest
+import ast
+import inspect
 from unittest.mock import patch
 import time
 from examples import three_loop_stage5_vp05_202203_lower_local as m
 class LowerLocalTest(unittest.TestCase):
+    def test_report_not_shadowed(self):
+        tree=ast.parse(inspect.getsource(m.run))
+        stores=[node for node in ast.walk(tree) if isinstance(node,ast.Name) and node.id=="report" and isinstance(node.ctx,ast.Store)]
+        self.assertEqual(len(stores),1,"Loaded identity report must not be overwritten")
     def test_targets(self):
         for sec,k in m.TARGETS.items():
             self.assertEqual(m.cov.sector(k),sec)
