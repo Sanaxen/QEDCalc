@@ -1,4 +1,4 @@
-"""Sparse exact replay of the 13 pure-stage target relations."""
+"""Independent pure certificate audit and full-stage sparse exact replay."""
 import json,time
 from examples import three_loop_stage5_vp05_202203_lower_local_rank as l
 j=l.j;f=l.f;sp=j.sp
@@ -6,31 +6,7 @@ ROOT=l.ROOT.parent/"vp05_stage5_202203_lower_exact_all"
 PURE=ROOT.parent/"vp05_stage5_202203_lower_exact"/"report_1796938501314208200.json"
 PURE_SHA="26ba3c05000c5826e7791b53729b20c3d9890666bc3da84ae0220caa2f5aeeba"
 REPORTS=[(l.ROOT/"report_1796937925788482700.json","743cde4ae9c0cb0ab60eac04698ea513edd3be93167ccfb11064eebc95582e26"),(l.ROOT.parent/"vp05_stage5_202203_lower_local_rank_195201"/"report_1796938163929190700.json","26c47fa038c6a34b480cf66b143dd37d8fdc94d7e8cb6718b5566e93c5a5802b")]
-def add(row,other,c,clean):
-    for k,v in other.items():
-        x=clean(row.get(k,0)+c*v)
-        if x:row[k]=x
-        else:row.pop(k,None)
-def reduce_trace(row,piv,key,clean,guard):
-    row=dict(row);weights={};free={}
-    while row:
-        guard()
-        if len(row)+len(free)>4096:raise j.Cap("exact fill")
-        k=max(row,key=key)
-        if k not in piv:free[k]=row.pop(k);continue
-        pr,w=piv[k];c=row[k]
-        add(row,pr,-c,clean);add(weights,w,-c,clean)
-    return free,weights
-def build(rows,key,clean,inv,guard):
-    piv={}
-    for i,row in enumerate(rows):
-        n,w=reduce_trace(row,piv,key,clean,guard)
-        if not n:continue
-        w[i]=clean(w.get(i,0)+1)
-        k=max(n,key=key);s=inv(n[k])
-        piv[k]=({h:clean(v*s) for h,v in n.items()},{h:clean(v*s) for h,v in w.items() if v})
-    return piv
-def enc(row):return [[list(k),v] for k,v in sorted(row.items())]
+from examples.three_loop_stage5_vp05_202203_lower_exact import add, reduce_trace, build, enc
 def run():
     start=time.monotonic()
     def guard():
@@ -123,7 +99,6 @@ def run():
             print("VP05_LOWER_EXACT_ALL_INVENTORY",json.dumps(inventory[-1]),flush=True)
             for k,x,indices in sorted(selected,key=lambda t:(len(t[2]),t[0])):
                 guard()
-                # Reuse independently audited pure proof only when both sampled normals agree.
                 # For all-stage certificates independently replay even overlapping keys.
                 # Replay only rows participating in either modular certificate.
                 ids=sorted(indices)
