@@ -1,0 +1,318 @@
+"""Triangular residual elimination with shared provenance DAG."""
+import argparse,collections,functools,json,time
+from examples import three_loop_stage5_vp05_202203_joint_replay as replay
+from examples import three_loop_vp05_parent_inverse as inverse
+from examples import three_loop_stage5_vp05_202203_parent_affine as prior
+s=prior.s;b=s.b;m=s.m;p=s.p;sp=s.sp;cov=s.cov;joint=s.joint
+ROOT=prior.ROOT.parent/"vp05_stage5_202203_triangular"
+PREVIOUS=prior.ROOT.parent/"vp05_stage5_202203_sector203"
+PREVIOUS_REPORT=PREVIOUS/"report_1796864229937955200.json"
+PREVIOUS_SHA="d08f956a4b08c9de0031ba34a9972ef54a990c473cba78616ff1db7167ca74f3"
+INITIAL_CHECKPOINT=PREVIOUS/"checkpoint_1796863182210583200.json"
+INITIAL_SHA="809090fe57da51e5293ad7849c037db9720f48c9b3ead627e20c1bb308652c8d"
+ELIM_CAP=6000000
+PROBE_CAP=60000000
+BASELINE=replay.ROOT/"report_1796818803634608500.json"
+BASELINE_SHA="132d545113286c1c286439acb98c80ce3ed47f9a2c45ccd94608b26a565e5e7e"
+SOURCE=prior.ROOT/"report_1796816194363796400.json"
+SHA="75ca481ec795362dfaa36de71e962c7f04fd0b3e4e7c3f369824ee78c15dca7f"
+class Cap(RuntimeError):pass
+class Engine(p.Echelon):
+    def __init__(self,*args):
+        super().__init__(*args);self.max_fill=0;self.probe_ops=0;self.probing=False;self.memory_at=0
+    def telemetry(self):
+        return {"ops":self.ops,"probe_ops":self.probe_ops,"terms":self.terms,"rank":len(self.piv),"max_fill":self.max_fill,"candidate_relations":self.candidate_relations}
+    def guard(self,row):
+        self.max_fill=max(self.max_fill,len(row))
+        exceeded=[k for k,v,limit in (("probe_ops",self.probe_ops,PROBE_CAP),("ops",self.ops,ELIM_CAP),("terms",self.terms,p.MAX_TERMS),("fill",len(row),p.MAX_FILL)) if v>limit]
+        if exceeded:raise Cap(",".join(exceeded))
+        if time.monotonic()>=self.deadline:raise TimeoutError("Parent modular budget")
+        counter=self.probe_ops+self.ops
+        if counter>=self.memory_at:
+            b.f.e.b.a.memory()
+            self.memory_at=counter+1024
+    def subtract(self,row,pivot,c):
+        for k,v in pivot.items():
+            val=(row.get(k,0)-c*v)%self.p
+            if val:row[k]=val
+            else:row.pop(k,None)
+        if self.probing:self.probe_ops+=len(pivot)
+        else:self.ops+=len(pivot)
+        self.guard(row)
+    def probe(self,row):
+        self.probing=True
+        try:return inverse.normal(row,self)
+        finally:self.probing=False
+class Auxiliary:
+    """One DAG node per retained row: source, scale, earlier pivot edges."""
+    def __init__(self,engine,residuals,candidates,upper):
+        self.e=engine;self.residuals=set(residuals);self.candidates=set(candidates);self.upper=set(upper)
+        self.piv={};self.nodes=[];self.terms=0;self.row_terms=0;self.dag_terms=0;self.relations=[]
+    def insert(self,normal,index):
+        row=dict(normal);edges=[];e=self.e;prime=e.p
+        while row:
+            e.guard(row)
+            nuisance=set(row)-self.residuals-self.candidates
+            residual=set(row)&self.residuals
+            upper=residual&self.upper
+            lead=max(nuisance or upper or residual) if nuisance or residual else None
+            if lead in self.piv:
+                pr,node=self.piv[lead];c=row[lead]
+                for k,v in pr.items():
+                    val=(row.get(k,0)-c*v)%prime
+                    if val:row[k]=val
+                    else:row.pop(k,None)
+                edges.append((node,-c%prime));e.probe_ops+=len(pr)+1
+                if self.terms+len(row)+2*len(edges)+2+e.terms>p.MAX_TERMS:raise Cap("dag_working_terms")
+                e.guard(row);continue
+            scale=pow(row[lead],-1,prime) if lead is not None else 1
+            row={k:v*scale%prime for k,v in row.items()}
+            # Count source and scale plus two entries per edge; relation
+            # rows share the pivot dictionary, not a second copy.
+            cost=2+2*len(edges)
+            added=len(row)+cost
+            if self.terms+added+e.terms>p.MAX_TERMS:raise Cap("auxiliary_terms")
+            node=len(self.nodes)
+            self.nodes.append((index,scale,tuple(edges)))
+            self.terms+=added;self.row_terms+=len(row);self.dag_terms+=cost
+            if lead is not None:self.piv[lead]=(row,node)
+            if not nuisance:
+                kind="upper_relation" if upper else "lower_relation" if residual else "candidate_relation"
+                self.relations.append({"kind":kind,"row":row,"node":node})
+            return
+    def expand(self,node):
+        # Reverse topological accumulation: each node processed at most once.
+        weights={node:1};out={};prime=self.e.p
+        for i in range(node,-1,-1):
+            c=weights.pop(i,0)
+            if not c:continue
+            index,scale,edges=self.nodes[i];c=c*scale%prime
+            v=(out.get(index,0)+c)%prime
+            if v:out[index]=v
+            else:out.pop(index,None)
+            for child,factor in edges:
+                v=(weights.get(child,0)+c*factor)%prime
+                if v:weights[child]=v
+                else:weights.pop(child,None)
+            self.e.probe_ops+=len(edges)+1
+            self.e.guard(out)
+            if self.terms+self.e.terms+len(weights)+len(out)>p.MAX_TERMS:raise Cap("witness_expansion_terms")
+        return out
+    def stats(self):
+        return {"rank":len(self.piv),"terms":self.terms,"row_terms":self.row_terms,"dag_terms":self.dag_terms,"nodes":len(self.nodes),
+                "upper_rank":sum(r["kind"]=="upper_relation" for r in self.relations),
+                "lower_rank":sum(r["kind"]=="lower_relation" for r in self.relations),
+                "candidate_relations":sum(r["kind"]=="candidate_relation" for r in self.relations)}
+def dag_certificate(a,rel,pool,point):
+    # Keep DAG itself in report even if expansion hits a guard.
+    return {"kind":rel["kind"],"point":list(point),"node":rel["node"],
+            "row":[[list(k),v] for k,v in sorted(rel["row"].items())]}
+
+def frontier_weights(normals,residuals,candidates):
+    # Nuisance columns linked to residuals at both sample points.
+    hits=[set(r)&set(residuals) for r in normals]
+    if not all(hits):return {}
+    common=set(normals[0])&set(normals[1])-set(residuals)-set(candidates)
+    return {k:sum(residuals[j] for j in hits[0])+sum(residuals[j] for j in hits[1]) for k in common}
+
+def inverse_proposals(frontier,kernel,seen,sector,scope):
+    proposals=collections.defaultdict(int)
+    for target,weight in sorted(frontier.items()):
+        if cov.sector(target)!=sector:continue
+        for k,ijs in inverse.inverse_seeds(target,kernel).items():
+            if cov.sector(k)!=sector or not scope(k,8,6,2):continue
+            for ij in ijs:
+                if (k,ij) not in seen:proposals[k,ij]+=weight
+    return sorted(proposals,key=lambda x:(-proposals[x],sum(abs(v) for v in x[0]),x))
+
+def dependency_inventory(checks,candidates):
+    out=[]
+    for point_checks in checks:
+        by_target=[]
+        for item in point_checks:
+            if cov.sector(tuple(item["target"]))!=203:continue
+            deps=collections.Counter(cov.sector(tuple(k)) for k,v in item["remainder"] if v and tuple(k) not in candidates)
+            by_target.append({"target":item["target"],"residual_sectors":dict(sorted((str(k),v) for k,v in deps.items()))})
+        out.append(by_target)
+    return out
+
+def validate_sources(saved,kernel):
+    b.v.require(len(saved)==5460,"Source count")
+    seen=set();out=[]
+    for i,ref in enumerate(saved):
+        k=tuple(ref["seed"]);ij=tuple(ref["operator"])
+        b.v.require(ref["index"]==i and ij in kernel and cov.sector(k)&203==cov.sector(k) and p.q.scope(k,8,6,2) and (k,ij) not in seen,"Source scope")
+        seen.add((k,ij));out.append((k,ij))
+    return out
+def evaluate(engine,targets,reduce,point,candidates):
+    result=[]
+    for k in targets:
+        row={}
+        for j,c in p.field_row(reduce(k),point).items():
+            for h,v in engine.target(j)["remainder"]:
+                h=tuple(h);row[h]=(row.get(h,0)+c*v)%point[0]
+        row={h:v for h,v in row.items() if v}
+        result.append({"target":list(k),"candidate_only":set(row)<=candidates,"remainder":[[list(h),v] for h,v in sorted(row.items())]})
+    return result
+def run(args):
+    start=time.monotonic();deadline=start+args.seconds-60
+    pins={str(SOURCE):SHA,str(BASELINE):BASELINE_SHA,str(PREVIOUS_REPORT):PREVIOUS_SHA,str(INITIAL_CHECKPOINT):INITIAL_SHA};b.r.check_pins(pins)
+    previous=b.v.load(PREVIOUS_REPORT);initial_checkpoint=b.v.load(INITIAL_CHECKPOINT)
+    b.v.require(previous["stop"]=="modular_cap:auxiliary_terms" and previous["direct_complete"] and len(previous["extra_sources"])==461 and initial_checkpoint["extra_sources"]==previous["extra_sources"] and initial_checkpoint["checks"]==previous["final_checks"] and previous["rounds"][-1]["sha256"]==INITIAL_SHA,"Prior sector203 scope")
+    pins.update(previous["evidence"]);pins[str(PREVIOUS_REPORT)]=PREVIOUS_SHA;pins[str(INITIAL_CHECKPOINT)]=INITIAL_SHA
+    baseline=b.v.load(BASELINE)
+    b.v.require(baseline["completed_rows"]==5460 and baseline["stop"] is None,"Baseline scope")
+    pins.update(baseline["evidence"]);pins[str(BASELINE)]=BASELINE_SHA
+    report=b.v.load(SOURCE);pins.update(report["evidence"]);pins[str(SOURCE)]=SHA;b.r.check_pins(pins)
+    b.v.require(report["status"]=="VP05_STAGE5_PARENT_AFFINE_NOT_RETENTION" and report["integrated_rule_count"]==139 and not report["new_rules"] and not report["budget_stop"],"Source scope")
+    boundary=b.v.load(s.lower.SOURCE)
+    b.v.require(pins.get(str(s.lower.SOURCE))==s.lower.SHA,"Boundary pin")
+    candidates={tuple(k) for x in boundary["obligations"] if x["seed"]=="r8s6d2" for k in x["candidate_targets"]}
+    b.v.require(len(candidates)==63,"Candidate scope")
+    rules={tuple(k):s.lower.decode(v) for k,v in report["integrated_rules"]}
+    b.v.require(len(rules)==139 and all(set(v)<=candidates for v in rules.values()),"Rule scope")
+    props=m.old.build_family_spec("VP05_full").propagators;kernel=m.old.build_kernel(props)
+    b.v.require(m.old.digest(kernel)==b.f.e.b.c.PIN,"Kernel")
+    checkpoint=joint.ROOT/"round03.json"
+    b.v.require(str(checkpoint) in pins,"Round03 pin")
+    saved=b.v.load(checkpoint)
+    b.v.require(saved["source_sha256"]==joint.SHA and saved["stats"]["round"]==3 and saved["stats"]["rows"]==5460 and saved["stats"]["dynamic_rules"]==1796,"Round03 scope")
+    sources=validate_sources(saved["sources"],kernel)
+    targets=[tuple(x["target"]) for x in report["final_checks"][0]]
+    b.v.require(len(set(targets))==64 and targets==[tuple(x["target"]) for x in report["final_checks"][1]] and targets==[tuple(x["target"]) for x in saved["checks"][0]],"Target scope")
+    b.v.require([cov.sector(k) for k in targets]==[202]*32+[203]*32,"Target sectors")
+    before=joint.count_residuals(report["final_checks"],candidates)
+    b.v.require(collections.Counter(cov.sector(k) for k in before)=={202:16,203:15},"Residual scope")
+    momenta=[b.f.a.momentum(x) for x in props]
+    matrix=sp.Matrix([[v.coeff(x) for x in m.old.MOM[:3]] for v in momenta])
+    masses=[x.mass for x in props]
+    geometry={sec:joint.classify(matrix,masses,sec) for sec in range(204) if sec&203==sec}
+    reducers={};dynamic={}
+    @functools.lru_cache(maxsize=8192)
+    def reduce(k):
+        if k in rules:return rules[k]
+        if k in candidates:return {k:sp.S.One}
+        sec=cov.sector(k);tag=geometry.get(sec,"other")
+        if tag=="zero":out={}
+        elif tag=="factorized" and sum(-x for x in k if x<0)<=b.f.MAX_DEGREE and sum(max(x-1,0) for x in k)<=b.f.MAX_DOTS:
+            if sec not in reducers:
+                active=[i for i in range(12) if sec&(1<<i)]
+                if abs(matrix[active,:].det())!=1:return {k:sp.S.One}
+                rd=b.f.Reducer(props,sec,deadline);b.a.begin_seed(rd)
+                b.v.require(rd.reduce(b.f.scalar(sec))==1,"Factorized scalar normalization")
+                reducers[sec]=rd
+            rd=reducers[sec];b.a.begin_seed(rd);v=sp.cancel(rd.reduce(k));out={m.MASTER:v} if v else {}
+        else:return {k:sp.S.One}
+        dynamic[k]=out;return out
+    def substitute(raw):
+        out={}
+        for k,c in raw.items():
+            for j,v in reduce(k).items():out[j]=out.get(j,0)+c*v
+        return {k:sp.cancel(v) for k,v in out.items() if sp.cancel(v)!=0}
+    engines=[Engine(pt[0],candidates,deadline) for pt in p.old.POINTS]
+    completed=0;stop=None;checks=None;rounds=[];extra=[];seen=set(sources);probed=set();resume_checks=None;sweeps=[];pool=[];aux=[];frontier=collections.Counter();dependency=[];direct_complete=False;direct_stats={};focus={}
+    ROOT.mkdir(exist_ok=True)
+    path=INITIAL_CHECKPOINT
+    expected=INITIAL_SHA
+    b.v.require(b.v.digest(path)==expected,"Resume pin")
+    saved_resume=b.v.load(path)
+    b.v.require(saved_resume["baseline_sha256"]==BASELINE_SHA,"Resume baseline")
+    pins[str(path)]=expected
+    extra=[(tuple(k),tuple(ij)) for k,ij in saved_resume["extra_sources"]]
+    resume_checks=saved_resume["checks"]
+    b.v.require(extra[:461]==[(tuple(k),tuple(ij)) for k,ij in previous["extra_sources"]] and len(set(extra))==len(extra) and not set(extra)&seen and all(ij in kernel and cov.sector(k) in (202,203) and p.q.scope(k,8,6,2) for k,ij in extra),"Resume scope")
+    def add(k,ij):
+        row=substitute(p.q.exact_row(k,kernel[ij],*ij))
+        for e,pt in zip(engines,p.old.POINTS):e.insert(p.field_row(row,pt))
+    def evaluate_all():
+        return [evaluate(e,targets,reduce,pt,candidates) for e,pt in zip(engines,p.old.POINTS)]
+    def record(rid,stats):
+        ch=evaluate_all();cnt=joint.count_residuals(ch,candidates)
+        item={"round":rid,"extra_rows":len(extra),"residuals":len(cnt),"residual_occurrences":sum(cnt.values()),"residual_sectors":dict(collections.Counter(str(cov.sector(k)) for k in cnt)),"ready":[sum(x["candidate_only"] and y["candidate_only"] for x,y in zip(ch[0][i:i+32],ch[1][i:i+32])) for i in (0,32)],"telemetry":[e.telemetry() for e in engines],**stats}
+        path=ROOT/f"checkpoint_{time.time_ns()}.json"
+        cov.save_report(path,{"baseline_sha256":BASELINE_SHA,"extra_sources":[[list(k),list(ij)] for k,ij in extra],"stats":item,"checks":ch})
+        item["checkpoint"]=str(path);item["sha256"]=b.v.digest(path)
+        rounds.append(item);print("VP05_TRIANGULAR_ROUND",json.dumps(item),flush=True)
+        return ch,cnt
+    try:
+        for k,ij in sources:
+            if time.monotonic()>=deadline:raise TimeoutError("Replay budget")
+            row=substitute(p.q.exact_row(k,kernel[ij],*ij))
+            for e,pt in zip(engines,p.old.POINTS):e.insert(p.field_row(row,pt))
+            completed+=1
+            if completed%500==0:print("VP05_JOINT_REPLAY_PROGRESS",json.dumps({"rows":completed,"telemetry":[e.telemetry() for e in engines]}),flush=True)
+        initial=evaluate_all()
+        b.v.require(initial==baseline["final_checks"],"Baseline replay mismatch")
+        for k,ij in extra:add(k,ij);seen.add((k,ij))
+        b.v.require(evaluate_all()==resume_checks,"Resume diagnostic replay mismatch")
+        checks,count=record(0,{"replayed":True})
+        b.v.require(len(count)==22 and sum(count.values())==636 and len(extra)==461 and all(len(e.piv)==4766 and not e.candidate_relations for e in engines),"Initial diagnostic scope")
+        dependency=dependency_inventory(checks,candidates)
+        print("VP05_TRIANGULAR_DEPENDENCY",json.dumps(dependency),flush=True)
+        focus={k:v for k,v in count.items() if cov.sector(k)==203}
+        b.v.require(len(focus)==15,"Sector203 residual scope")
+        pool=[];aux=[Auxiliary(e,count,candidates,focus) for e in engines]
+        pinned=[(tuple(k),tuple(ij)) for k,ij in previous["unfinished_pool"]]
+        b.v.require(len(pinned)==len(set(pinned))==5046 and not set(pinned)&seen and all(ij in kernel and cov.sector(k) in (202,203) and p.q.scope(k,8,6,2) for k,ij in pinned),"Pinned pool scope")
+        frontier.update({tuple(k):v for k,v in previous["frontier"]})
+        b.v.require(len(frontier)==4411,"Frontier scope")
+        def probe_one(k,ij):
+            if time.monotonic()>=deadline:raise TimeoutError("Triangular probe budget")
+            raw=p.q.exact_row(k,kernel[ij],*ij)
+            normals=[e.probe(p.field_row(substitute(raw),pt)) for pt,e in zip(p.old.POINTS,engines)]
+            probed.add((k,ij))
+            if not any(normals):return
+            i=len(pool);pool.append((k,ij))
+            for a,normal in zip(aux,normals):a.insert(normal,i)
+        def found():
+            if any(a.stats()["candidate_relations"] for a in aux):return "candidate_relation_review"
+            if all(a.stats()["upper_rank"] for a in aux):return "upper_witness_found"
+            return None
+        for k,ij in pinned:
+            probe_one(k,ij)
+            if len(probed)%256==0:
+                print("VP05_TRIANGULAR_REPLAY",json.dumps({"visited":len(probed),"pool":len(pool),"auxiliary":[a.stats() for a in aux]}),flush=True)
+            stop=found()
+            if stop:break
+        direct_complete=len(probed)==len(pinned)
+        direct_stats={"visited":len(probed),"expected":len(pinned),"pool":len(pool),"auxiliary":[a.stats() for a in aux]}
+        print("VP05_TRIANGULAR_REPLAY_SUMMARY",json.dumps(direct_stats),flush=True)
+        if not stop:
+            for rid in range(1,args.rounds+1):
+                total=0;previous_pool=len(pool)
+                for sec,quota in ((203,args.probes),(202,max(1,args.probes//4))):
+                    keys=sorted((k for k in frontier if cov.sector(k)==sec),key=lambda k:(-frontier[k],sum(abs(v) for v in k),k))[:args.frontier]
+                    linked={k:frontier[k] for k in keys}
+                    order=inverse_proposals(linked,kernel,seen|probed,sec,p.q.scope)
+                    total+=len(order)
+                    for k,ij in order[:quota]:
+                        probe_one(k,ij)
+                        stop=found()
+                        if stop:break
+                    if stop:break
+                stats={"batch":rid,"proposals":total,"pool":len(pool),"pool_added":len(pool)-previous_pool,"auxiliary":[a.stats() for a in aux],"probed_total":len(probed)}
+                sweeps.append(stats);print("VP05_TRIANGULAR_PROBE",json.dumps(stats),flush=True)
+                if stop:break
+                if not total:stop="bounded_frontier_exhaustion";break
+
+    except Cap as exc:stop="modular_cap:"+str(exc)
+    except TimeoutError:stop="time_budget"
+    remaining=joint.count_residuals(checks,candidates) if checks is not None else None
+    ready=[sum(x["candidate_only"] and y["candidate_only"] for x,y in zip(checks[0][i:i+32],checks[1][i:i+32])) for i in (0,32)] if checks is not None else None
+    if stop is None and checks is not None and count and not any(e.candidate_relations for e in engines):stop="round_limit"
+    # Persist every retained node and relation before optional expansion.
+    dag=[[ [idx,scale,[list(edge) for edge in edges]] for idx,scale,edges in a.nodes] for a in aux]
+    witnesses=[[dag_certificate(a,r,pool,pt) for r in a.relations] for a,pt in zip(aux,p.old.POINTS)]
+    b.r.check_pins(pins);ROOT.mkdir(exist_ok=True)
+    payload={"status":"VP05_STAGE5_TRIANGULAR_NOT_RETENTION","baseline_sha256":BASELINE_SHA,"rounds":rounds,"sweeps":sweeps,"dependency_inventory":dependency,"direct_complete":direct_complete,"direct_stats":direct_stats,"frontier":[[list(k),v] for k,v in sorted(frontier.items())],"unfinished_pool":[[list(k),list(ij)] for k,ij in pool],"unfinished_auxiliary":[a.stats() for a in aux],"unfinished_witnesses":witnesses,"provenance_dag":dag,"witness_encoding":"source_scale_prior_node_edges_v1","extra_sources":[[list(k),list(ij)] for k,ij in extra],"checks_from_last_completed_round":True,"completed_rows":completed,"expected_rows":5460,"stop":stop,"telemetry":[e.telemetry() for e in engines],"ready":ready,"remaining":[[list(k),v] for k,v in sorted(remaining.items())] if remaining is not None else None,"final_checks":checks,"sources":saved["sources"],"dynamic_rules":[[list(k),p.encode(v)] for k,v in sorted(dynamic.items())],"integrated_rule_count":139,"full_closure_proven":False,"promotion_ready":False,"evidence":pins}
+    path=ROOT/f"report_{time.time_ns()}.json";cov.save_report(path,payload)
+    print("VP05_TRIANGULAR_REPORT",str(path),flush=True)
+    print(payload["status"],json.dumps({"rows":completed,"stop":stop,"ready":ready,"residuals":len(remaining) if remaining is not None else None,"telemetry":payload["telemetry"],"elapsed_s":round(time.monotonic()-start,2)}),flush=True)
+def main():
+    with b.c._controller_lock():
+        b.c._cache_registry_once()
+        b.v.require(set(b.c.execution_families())==set(b.c._load_deferred()["active"])=={"VP05_full"},"Registry scope")
+        ap=argparse.ArgumentParser();ap.add_argument("--seconds",type=int,default=3600);ap.add_argument("--rounds",type=int,default=20);ap.add_argument("--probes",type=int,default=256);ap.add_argument("--frontier",type=int,default=64);args=ap.parse_args()
+        b.v.require(300<=args.seconds<=3600 and 1<=args.rounds<=20 and 1<=args.probes<=256 and 1<=args.frontier<=128,"Arguments")
+        run(args)
+if __name__=="__main__":main()
