@@ -274,17 +274,23 @@ def run(args):
             if any(a.stats()["candidate_relations"] for a in aux):return "candidate_relation_review"
             if all(a.stats()["upper_rank"] for a in aux):return "upper_witness_found"
             return None
-        for k,ij in pinned:
+        # The previous DAG guard stopped during the last attempted row.
+        # Compare the committed prefix, then retry the uncommitted row.
+        for k,ij in pinned[:-1]:
             probe_one(k,ij)
             if len(probed)%256==0:
                 sample("pinned_replay")
                 print("VP05_RANK_ONLY_REPLAY",json.dumps({"visited":len(probed),"pool":len(pool),"auxiliary":[a.stats() for a in aux]}),flush=True)
             stop=found()
             if stop:break
-        direct_complete=len(probed)==len(pinned) and paired_prefix==len(pool)
-        if direct_complete:
+        if not stop:
+            b.v.require(len(probed)==5120 and paired_prefix==len(pool)==5120,"Committed prefix scope")
             expected_aux=previous["unfinished_auxiliary"]
-            b.v.require(all(a.stats()["rank"]==v["rank"] and a.stats()["row_terms"]==v["row_terms"] for a,v in zip(aux,expected_aux)),"Pinned rank-only replay mismatch")
+            b.v.require(all(a.stats()["rank"]==v["rank"] and a.stats()["row_terms"]==v["row_terms"] for a,v in zip(aux,expected_aux)),"Committed prefix replay mismatch")
+            print("VP05_RANK_ONLY_PREFIX_VERIFIED",json.dumps({"rows":5120,"auxiliary":[a.stats() for a in aux]}),flush=True)
+            probe_one(*pinned[-1]);stop=found()
+            print("VP05_RANK_ONLY_PENDING_RETRIED",json.dumps({"pool":len(pool),"auxiliary":[a.stats() for a in aux]}),flush=True)
+        direct_complete=len(probed)==len(pinned) and paired_prefix==len(pool)
         sample("pinned_end")
         direct_stats={"visited":len(probed),"expected":len(pinned),"pool":len(pool),"auxiliary":[a.stats() for a in aux]}
         print("VP05_RANK_ONLY_REPLAY_SUMMARY",json.dumps(direct_stats),flush=True)
