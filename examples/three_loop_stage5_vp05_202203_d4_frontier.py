@@ -389,6 +389,7 @@ def run(args):
             b.v.require(p.encode(raw)==item["raw"],"Joint exact row")
             refs.add(ref)
         b.v.require(len(refs)==204,"Joint unique inventory")
+        base_pivot_keys=[set(a.piv) for a in aux]
         # All rows may participate, including rows with no direct residual link.
         for item in entries:
             guard();k=tuple(item["seed"]);ij=tuple(item["operator"])
@@ -433,14 +434,32 @@ def run(args):
                 common=free[0]&free[1]
                 for j in common:incidence[j]+=1
                 rows.append({"target":list(k),"normal":[encoded(n) for n in pair],"free":[[list(j) for j in sorted(x)] for x in free],"common_free":[list(j) for j in sorted(common)],"same_support":set(pair[0])==set(pair[1])})
-            # Also inspect all new pivot rows in the final auxiliary basis.
-            new_pivots=[]
-            for a in aux:
-                guard()
-                # Identify the new pivots via the original cache's ordered insertion
-                # schedule: rank increment was exactly one for each source.
-                new_pivots.append(len(a.piv))
-            ranked=sorted(incidence,key=lambda k:(-incidence[k],degree(k),k))
+            # Inspect the actual free columns of the 204 newly inserted rows.
+            # Record the difference in pivot keys before/after replay, not dict order.
+            delta=[set(a.piv)-oldkeys for a,oldkeys in zip(aux,base_pivot_keys)]
+            b.v.require([len(x) for x in delta]==[204,204],"New pivot count")
+            new_pivot_rows=[]
+            for lane,(e,a,keys) in enumerate(zip(engines,aux,delta)):
+                records=[]
+                for k in sorted(keys):
+                    guard()
+                    n=auxiliary_normal({k:1},a)
+                    free=set(n)-set(count)-candidates
+                    records.append({"pivot":list(k),"normal":encoded(n),"free":[list(j) for j in sorted(free)],"residual_hits":[list(j) for j in sorted(set(n)&set(count))]})
+                new_pivot_rows.append(records)
+            # Cross-point support is matched by pivot key, not merely row number.
+            indexed=[{tuple(x["pivot"]):x for x in lane} for lane in new_pivot_rows]
+            common_pivots=set(indexed[0])&set(indexed[1])
+            pivot_incidence=collections.Counter()
+            for k in common_pivots:
+                x,y=(lane[k] for lane in indexed)
+                if x["residual_hits"] and y["residual_hits"]:
+                    for j in {tuple(v) for v in x["free"]}&{tuple(v) for v in y["free"]}:
+                        pivot_incidence[j]+=1
+            # Prioritize direct U/residual dependencies, then shared new-pivot dependencies.
+            direct_incidence=dict(incidence)
+            incidence.update(pivot_incidence)
+            ranked=sorted(incidence,key=lambda k:(-direct_incidence.get(k,0),-incidence[k],degree(k),k))
             committed=set(sources)|set(extra)|set(pool)
             # Bounded inverse inventory for actual common free columns. No insertion.
             proposed=collections.defaultdict(set)
@@ -459,7 +478,7 @@ def run(args):
                 common=set(raw)&proposed[k,ij]&set.intersection(*(set(p.field_row(raw,pt)) for pt in p.old.POINTS))
                 if common:
                     verified.append({"seed":list(k),"operator":list(ij),"degrees":list(degree(k)),"raw":p.encode(raw),"common_hits":[list(j) for j in sorted(common)]})
-            frontier_result={"targets":rows,"common_free_inventory":[{"key":list(k),"degree":list(degree(k)),"sector":cov.sector(k),"incidence":incidence[k]} for k in ranked],"selected":[list(k) for k in selected],"inverse_refs":len(ordered),"exact_checked":min(512,len(ordered)),"verified":verified,"search_envelope":[10,7,5]}
+            frontier_result={"targets":rows,"new_pivot_rows":new_pivot_rows,"common_new_pivots":len(common_pivots),"common_free_inventory":[{"key":list(k),"degree":list(degree(k)),"sector":cov.sector(k),"incidence":incidence[k],"direct_incidence":direct_incidence.get(k,0),"pivot_incidence":pivot_incidence[k]} for k in ranked],"selected":[list(k) for k in selected],"inverse_refs":len(ordered),"exact_checked":min(512,len(ordered)),"verified":verified,"search_envelope":[10,7,5]}
             print("VP05_D4_FRONTIER_SUMMARY",json.dumps({"targets":len(rows),"common_free":len(ranked),"selected":len(selected),"inverse_refs":len(ordered),"verified":len(verified)}),flush=True)
             guard()
             # Save the updated paired basis, with the complete source receipt pinned.
