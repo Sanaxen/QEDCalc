@@ -62,37 +62,13 @@ class Engine(p.Echelon):
         self.probing=True
         try:return inverse.normal(row,self)
         finally:self.probing=False
-@functools.lru_cache(maxsize=1)
-def windows_counters():
-    if os.name!="nt":raise Cap("windows_host_required")
-    import ctypes
-    from ctypes import wintypes
-    class Counters(ctypes.Structure):
-        _fields_=[("cb",wintypes.DWORD),("PageFaultCount",wintypes.DWORD)]+[(k,ctypes.c_size_t) for k in ("PeakWorkingSetSize","WorkingSetSize","QuotaPeakPagedPoolUsage","QuotaPagedPoolUsage","QuotaPeakNonPagedPoolUsage","QuotaNonPagedPoolUsage","PagefileUsage","PeakPagefileUsage")]
-    class Perf(ctypes.Structure):
-        _fields_=[("cb",wintypes.DWORD)]+[(k,ctypes.c_size_t) for k in ("CommitTotal","CommitLimit","CommitPeak","PhysicalTotal","PhysicalAvailable","SystemCache","KernelTotal","KernelPaged","KernelNonpaged","PageSize")]+[(k,wintypes.DWORD) for k in ("HandleCount","ProcessCount","ThreadCount")]
-    proc=ctypes.windll.kernel32.GetCurrentProcess;proc.restype=wintypes.HANDLE
-    get=ctypes.windll.psapi.GetProcessMemoryInfo
-    get.argtypes=[wintypes.HANDLE,ctypes.POINTER(Counters),wintypes.DWORD];get.restype=wintypes.BOOL
-    perf=ctypes.windll.psapi.GetPerformanceInfo
-    perf.argtypes=[ctypes.POINTER(Perf),wintypes.DWORD];perf.restype=wintypes.BOOL
-    c=Counters();c.cb=ctypes.sizeof(c);q=Perf();q.cb=ctypes.sizeof(q)
-    handle=proc()
-    def sample():
-        if not get(handle,ctypes.byref(c),c.cb) or not perf(ctypes.byref(q),q.cb):raise Cap("host_memory_unavailable")
-        return {"working_set_bytes":c.WorkingSetSize,"peak_working_set_bytes":c.PeakWorkingSetSize,"private_commit_bytes":c.PagefileUsage,"peak_private_commit_bytes":c.PeakPagefileUsage,"system_commit_bytes":q.CommitTotal*q.PageSize,"system_commit_limit_bytes":q.CommitLimit*q.PageSize,"system_commit_available_bytes":(q.CommitLimit-q.CommitTotal)*q.PageSize,"physical_available_bytes":q.PhysicalAvailable*q.PageSize}
-    return sample
-def host_sample():
-    return windows_counters()()
-def memory_sample():
-    try:return host_sample()
-    except Cap as exc:return {"unavailable":str(exc)}
-def enforce_host(v):
-    if "private_commit_bytes" not in v or "working_set_bytes" not in v or "system_commit_available_bytes" not in v:raise Cap("host_memory_unavailable")
-    if max(v["private_commit_bytes"],v["working_set_bytes"])>=PROCESS_CAP:raise Cap("process_memory")
-    if v["system_commit_available_bytes"]<COMMIT_RESERVE:raise Cap("host_commit_reserve")
-def check_host():
-    v=host_sample();enforce_host(v);return v
+# Use exactly the same ctypes sampler and Structure classes as the codec.
+# Loading a second copy of the Windows API signatures on windll is unsafe.
+windows_counters=snap.f.windows_counters
+host_sample=snap.f.host_sample
+memory_sample=snap.f.memory_sample
+enforce_host=snap.f.enforce_host
+check_host=snap.f.check_host
 
 def mandatory_inventory(boundary,candidates,rules,checks):
     gaps=boundary["s_remaining"]
@@ -240,6 +216,10 @@ def screen_score(rows,count,candidates):
 
 def run(args):
     start=time.monotonic();deadline=start+args.seconds-60
+    check_host()
+    snap.f.check_host()
+    check_host()
+    print("VP05_SNAPSHOT_SHARED_HOST_GUARD_PASS",flush=True)
     pins={str(SOURCE):SHA,str(BASELINE):BASELINE_SHA,str(PREVIOUS_REPORT):PREVIOUS_SHA,str(INITIAL_CHECKPOINT):INITIAL_SHA};b.r.check_pins(pins)
     previous=b.v.load(PREVIOUS_REPORT);initial_checkpoint=b.v.load(INITIAL_CHECKPOINT)
     pins.update({str(FOCUS):FOCUS_SHA,str(D4):D4_SHA});b.r.check_pins(pins)
