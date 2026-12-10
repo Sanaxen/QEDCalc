@@ -1,8 +1,19 @@
-import tempfile,unittest
+import tempfile,unittest,os
 from pathlib import Path
 from examples import three_loop_vp05_modular_snapshot as s
 
 class SnapshotTests(unittest.TestCase):
+    def test_shared_host_guard(self):
+        from examples import three_loop_stage5_vp05_202203_snapshot as runner
+        self.assertIs(runner.windows_counters,s.f.windows_counters)
+        self.assertIs(runner.check_host,s.f.check_host)
+        self.assertIs(runner.Cap,s.f.Cap)
+        if os.name=="nt":
+            for sample in (runner.host_sample,s.f.host_sample,runner.host_sample):
+                result=sample()
+                self.assertGreater(result["working_set_bytes"],0)
+                self.assertGreater(result["system_commit_limit_bytes"],0)
+
     def test_codec(self):
         a=(1,)*12;b=(0,)*12
         piv={a:{a:1,b:7}}
