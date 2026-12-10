@@ -36,11 +36,15 @@ def polynomials(sec):
 
 def compute(sec,zz):
     x,z,U,F=polynomials(sec)
-    G=(U+F).subs(z,zz)
+    generic=zz is None
+    G=U+F if generic else (U+F).subs(z,zz)
+    domain=s.QQ.frac_field(z) if generic else s.QQ
     t=s.Symbol("t")
     v=[t]+x
     st=time.monotonic()
-    gb=s.groebner([s.diff(G,y) for y in x]+[t*G-1],*v,order="grevlex",domain=s.QQ)
+    print("VP05_LP_GROEBNER_START",sec,str(zz),flush=True)
+    gb=s.groebner([s.diff(G,y) for y in x]+[t*G-1],*v,order="grevlex",domain=domain)
+    print("VP05_LP_GROEBNER_DONE",sec,len(gb.polys),round(time.monotonic()-st,3),flush=True)
     if not gb.is_zero_dimensional:
         raise RuntimeError("Nonzero-dimensional ideal (or unit ideal); review separately")
     lm=[p.LM(order=gb.order).exponents for p in gb.polys]
@@ -59,10 +63,11 @@ def compute(sec,zz):
                 seen.add(h)
                 queue.append(h)
     basis.sort()
+    if len(basis)>10000:raise RuntimeError("Unexpected quotient size")
     # Enumerate all parameter permutations preserving the unspecialized G.
-    generic=U+F
+    generic_poly=U+F
     perms=[p for p in itertools.permutations(x)
-           if s.expand(generic.xreplace(dict(zip(x,p)))-generic)==0]
+           if s.expand(generic_poly.xreplace(dict(zip(x,p)))-generic_poly)==0]
     polys=[s.prod(w**i for w,i in zip(v,m)) for m in basis]
     traces=[]
     differences=[]
@@ -70,18 +75,19 @@ def compute(sec,zz):
         trace=0
         for m,pol in zip(basis,polys):
             rem=gb.reduce(pol.xreplace(dict(zip(x,perm))))[1]
-            rp=s.Poly(rem,*v)
+            rp=s.Poly(rem,*v,domain=domain)
             trace+=rp.coeff_monomial(m)
-            diff=s.Poly(pol-rem,*v)
+            diff=s.Poly(pol-rem,*v,domain=domain)
             differences.append([diff.coeff_monomial(k) for k in basis])
         traces.append(trace)
     # Reynolds projector trace equals dimension of the invariant subspace.
     # Independently check the equivalent difference-rank formula in LP sec.4.
-    invariant=sum(traces)/len(perms)
-    difference_rank=s.Matrix(differences).rank()
+    invariant=s.cancel(sum(traces)/len(perms))
+    from sympy.polys.matrices import DomainMatrix
+    difference_rank=DomainMatrix.from_Matrix(s.Matrix(differences)).convert_to(domain).rank()
     if invariant!=len(basis)-difference_rank:
         raise RuntimeError("Symmetry count disagreement")
-    return {"sector":sec,"z":str(zz),"zero_dimensional":True,
+    return {"sector":sec,"z":"generic" if generic is True else str(zz),"zero_dimensional":True,
             "groebner_basis_size":len(gb.polys),"quotient_dimension":len(basis),
             "symmetry_order":len(perms),"invariant_dimension":int(invariant),
             "difference_rank":difference_rank,"traces":[int(t) for t in traces],
@@ -89,9 +95,9 @@ def compute(sec,zz):
 
 def main():
     if len(sys.argv)!=3:
-        raise SystemExit("usage: module SECTOR Z (rational)")
+        raise SystemExit("usage: module SECTOR Z (rational or generic)")
     import json
-    print("VP05_LP_CRITICAL_PILOT",json.dumps(compute(int(sys.argv[1]),s.Rational(sys.argv[2]))),flush=True)
+    print("VP05_LP_CRITICAL_PILOT",json.dumps(compute(int(sys.argv[1]),None if sys.argv[2]=="generic" else s.Rational(sys.argv[2]))),flush=True)
 
 if __name__=="__main__":
     main()
