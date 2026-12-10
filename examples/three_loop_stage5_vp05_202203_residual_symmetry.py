@@ -9,6 +9,34 @@ SOURCE=j.ROOT/"report_1796941277528388600.json"
 SHA="f21b0b288729439289e8a6ba3b131a6ef5bdb595e792917b5041ab6d1da03874"
 PROJECTION=proj.ROOT/"report_1796940892683519400.json"
 PROJECTION_SHA="714029a928972f2fa38aaabb41b1d7f45cb63319507946276ae9d77f65fe4db9"
+def expand_rules(rules,masters,guard=lambda:None):
+    # Protected masters are terminal even if a historical inventory has
+    # an identity M -> M. Cyclic nonmaster components remain unknowns.
+    rules={k:{h:sp.cancel(c) for h,c in row.items() if sp.cancel(c)!=0}
+           for k,row in rules.items() if k not in masters}
+    cycles=set()
+    def detect(k,stack):
+        guard()
+        if k not in rules:return
+        if k in stack:
+            cycles.update(stack[stack.index(k):]);return
+        if k in visited:return
+        for h in rules[k]:detect(h,stack+(k,))
+        visited.add(k)
+    visited=set()
+    for k in rules:detect(k,())
+    memo={}
+    def expand(k):
+        guard()
+        if k not in rules or k in cycles:return {k:sp.S.One}
+        if k not in memo:
+            out={}
+            for h,c in rules[k].items():
+                for z,v in expand(h).items():out[z]=out.get(z,0)+c*v
+            memo[k]={z:sp.cancel(v) for z,v in out.items() if sp.cancel(v)!=0}
+        return memo[k]
+    return {k:expand(k) for k in rules},sorted(cycles)
+
 def run():
     start=time.monotonic();deadline=start+540
     def guard():
@@ -32,15 +60,9 @@ def run():
     for x in src["rule_records"]:
         k=tuple(x["target"]);b.v.require(k not in rules and k not in masters,"Rule overlap")
         rules[k]=j.s.lower.decode(x["rule"])
-    # Expand only acyclic exact rules, leaving unsupported keys intact.
-    def expand(k,stack=()):
-        if k not in rules:return {k:sp.S.One}
-        if k in stack:raise RuntimeError("Rule cycle")
-        out={}
-        for h,c in rules[k].items():
-            for z,v in expand(h,stack+(k,)).items():out[z]=out.get(z,0)+c*v
-        return {z:sp.cancel(v) for z,v in out.items() if sp.cancel(v)!=0}
-    expanded={k:expand(k) for k in rules}
+    protected_lhs=sorted(set(rules)&masters)
+    expanded,cycles=expand_rules(rules,masters,guard)
+    print("VP05_RESIDUAL_RULE_GRAPH",json.dumps({"protected_lhs":[list(k) for k in protected_lhs],"cycle_keys":[list(k) for k in cycles],"expanded":len(expanded),"candidate_only":sum(set(v)<=masters for v in expanded.values())}),flush=True)
     destinations=masters|set(expanded)|residual
     props=j.m.old.build_family_spec("VP05_full").propagators
     b.v.require(j.m.old.digest(j.m.old.build_kernel(props))==b.f.e.b.c.PIN,"Kernel")
@@ -85,7 +107,7 @@ def run():
     # Only report identities, no mutation or promotion.
     b.r.check_pins(pins);ROOT.mkdir(exist_ok=True)
     path=ROOT/f"report_{time.time_ns()}.json"
-    j.cov.save_report(path,{"status":"VP05_STAGE5_RESIDUAL_SYMMETRY_NOT_RETENTION","records":records,"relations":relations,"budget_stop":budget,"matrix_mutated":False,"promotion_ready":False,"full_closure_proven":False,"evidence":pins})
+    j.cov.save_report(path,{"status":"VP05_STAGE5_RESIDUAL_SYMMETRY_NOT_RETENTION","records":records,"relations":relations,"protected_lhs":[list(k) for k in protected_lhs],"cycle_keys":[list(k) for k in cycles],"budget_stop":budget,"matrix_mutated":False,"promotion_ready":False,"full_closure_proven":False,"evidence":pins})
     print("VP05_RESIDUAL_SYMMETRY_REPORT",str(path),flush=True)
     print("VP05_STAGE5_RESIDUAL_SYMMETRY_NOT_RETENTION",json.dumps({"screened":sum(x["complete"] for x in records),"relations":len(relations),"candidate_only_targets":len({tuple(x["target"]) for x in relations if x["candidate_only"]}),"budget_stop":budget,"elapsed_s":round(time.monotonic()-start,2)}),flush=True)
 def main():
