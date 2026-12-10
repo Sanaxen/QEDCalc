@@ -34,7 +34,7 @@ BASELINE=replay.ROOT/"report_1796818803634608500.json"
 BASELINE_SHA="132d545113286c1c286439acb98c80ce3ed47f9a2c45ccd94608b26a565e5e7e"
 SOURCE=prior.ROOT/"report_1796816194363796400.json"
 SHA="75ca481ec795362dfaa36de71e962c7f04fd0b3e4e7c3f369824ee78c15dca7f"
-class Cap(RuntimeError):pass
+Cap=snap.f.Cap
 class Engine(p.Echelon):
     def __init__(self,*args):
         super().__init__(*args);self.max_fill=0;self.probe_ops=0;self.probing=False;self.memory_at=0
