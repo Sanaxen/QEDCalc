@@ -37,7 +37,10 @@ def script(value=None):
                   "}",
                   'print("VP05_LP_TRACE");',"print(tr);","total=total+tr;","kill phi;"]
     lines += ['print("VP05_LP_INVARIANT_DIM");',"print(total/8);",
-              'print("VP05_LP_PROJECTOR_CHECK");',"print(A*A-8*A);",
+              "matrix C=A*A-8*A;","int bad=0;",
+              "for (i=1;i<=n;i++) { for (j=1;j<=n;j++) { if (C[i,j]!=0) { bad=bad+1; } } }",
+              'print("VP05_LP_PROJECTOR_NONZERO");',"print(bad);",
+              'if (bad!=0) { print("VP05_LP_INVALID_PROJECTOR"); quit; }',
               'print("VP05_LP_SINGULAR_COMPLETE");',"quit;"]
     return "\n".join(lines)+"\n"
 
