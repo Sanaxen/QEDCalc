@@ -2,7 +2,7 @@
 set -uo pipefail
 label="${1:-}"
 case "$label" in 7|generic) ;; *) exit 2;; esac
-root=output/vp05_stage5_203_lp_singular
+root=output/vp05_stage5_203_lp_singular_retry2
 log="$root/singular_${label}_$(date +%s%N).log"
 floor=50000000000
 disk_ok() {
