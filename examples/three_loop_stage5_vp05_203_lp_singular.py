@@ -18,13 +18,14 @@ def script(value=None):
            'print("VP05_LP_SINGULAR_DIM");',"print(dim(B));",
            'if (dim(B)!=0) { print("VP05_LP_INVALID_DIM"); quit; }',
            'print("VP05_LP_SINGULAR_VDIM");',"print(vdim(B));",
-           "ideal K=kbase(B);","int n=size(K);","matrix A[n][n];","int i,j,h;","poly remp,tmp;",
+           "ideal K=kbase(B);","int n=size(K);","matrix A[n][n];","int i,j,h;","poly remp,tmp,mon;",
            "number total=0;","number tr;"]
-    for perm in perms:
+    for index,perm in enumerate(perms):
         lines += ["map phi=R,t,"+",".join(map(str,perm))+";",
                   "tr=0;",
                   "for (i=1;i<=n;i++) {",
-                  " remp=reduce(phi(K[i]),B);",
+                  " mon=K[i];",
+                  " remp=reduce(phi(mon),B);",
                   " for (j=1;j<=n;j++) {",
                   "  if (remp!=0) {",
                   "   tmp=remp;",
@@ -36,7 +37,9 @@ def script(value=None):
                   " }",
                   "}",
                   'print("VP05_LP_TRACE");',"print(tr);","total=total+tr;","kill phi;"]
-    lines += ['print("VP05_LP_INVARIANT_DIM");',"print(total/8);",
+        if index==0:
+            lines += ['if (tr!=n) { print("VP05_LP_INVALID_IDENTITY_TRACE"); quit; }']
+    lines += ['if (total/8<=0) { print("VP05_LP_INVALID_INVARIANT"); quit; }','print("VP05_LP_INVARIANT_DIM");',"print(total/8);",
               "matrix C=A*A-8*A;","int bad=0;",
               "for (i=1;i<=n;i++) { for (j=1;j<=n;j++) { if (C[i,j]!=0) { bad=bad+1; } } }",
               'print("VP05_LP_PROJECTOR_NONZERO");',"print(bad);",
@@ -45,7 +48,7 @@ def script(value=None):
     return "\n".join(lines)+"\n"
 
 def main():
-    root=Path("output/vp05_stage5_203_lp_singular")
+    root=Path("output/vp05_stage5_203_lp_singular_retry2")
     root.mkdir(parents=True,exist_ok=True)
     for label,value in (("7",7),("generic",None)):
         path=root/f"critical_{label}.sing"
