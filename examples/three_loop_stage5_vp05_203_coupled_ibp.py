@@ -16,6 +16,7 @@ def run():
     residuals=[{tuple(k) for k in x["symmetry_residuals"]["remaining_coordinates"]} for x in src["lanes"]]
     b.v.require(len(masters)==63 and len(residuals)==2 and residuals[0]==residuals[1] and len(residuals[0])==10 and not masters&residuals[0],"Scope")
     targets=residuals[0]
+    b.v.require(pins.get(str(g.RECEIPT))==g.RECEIPT_SHA and pins.get(str(j.s.lower.SOURCE))==j.s.lower.SHA,"Required pins")
     lower={}
     def add(k,r):
         b.v.require(set(r)<=masters,"Support")
@@ -69,20 +70,35 @@ def run():
     fingerprint=hashlib.sha256(json.dumps({"pins":pins,"code":hashlib.sha256(open(__file__,"rb").read()).hexdigest(),"targets":sorted(targets),"points":points},sort_keys=True).encode()).hexdigest()
     path=ROOT/("checkpoint_"+fingerprint+".json")
     done=0;round_no=0
+    initial_refs=refs.copy()
+    def digest(payload):
+        return hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(",",":")).encode()).hexdigest()
     if path.exists():
-        saved=b.v.load(path);b.v.require(saved["fingerprint"]==fingerprint,"Checkpoint scope")
+        envelope=b.v.load(path);saved=envelope["payload"]
+        b.v.require(envelope["sha256"]==digest(saved) and saved["fingerprint"]==fingerprint,"Checkpoint integrity")
         refs=[(tuple(k),tuple(ij)) for k,ij in saved["refs"]]
         done=saved["done"];round_no=saved["round"]
-        b.v.require(0<=done<=len(refs) and len(set(refs))==len(refs),"Checkpoint prefix")
+        b.v.require(0<=done<=len(refs) and len(set(refs))==len(refs) and refs[:len(initial_refs)]==initial_refs and all(ij in kernel and f.cov.sector(k)&203==f.cov.sector(k) for k,ij in refs),"Checkpoint prefix")
         piv=[{tuple(k):{tuple(h):v for h,v in r} for k,r in lane} for lane in saved["pivots"]]
         relations=saved["relations"]
     seen=set(refs)
+    def unresolved(lane,target):
+        pending=[target];visited=set();free=set()
+        while pending:
+            k=pending.pop()
+            if k in visited or k in masters:continue
+            visited.add(k)
+            if k in lane:pending.extend(set(lane[k])-{k})
+            else:free.add(k)
+        return free
+    def resolved():
+        return [{k for k in targets if not unresolved(lane,k)} for lane in piv]
     def save():
         payload={"fingerprint":fingerprint,"refs":[[list(k),list(ij)] for k,ij in refs],"done":done,"round":round_no,"pivots":[[[list(k),[[list(h),v] for h,v in sorted(r.items())]] for k,r in sorted(lane.items())] for lane in piv],"relations":relations}
         tmp=path.with_suffix(".tmp")
-        with tmp.open("w",encoding="utf-8") as out:json.dump(payload,out,separators=(",",":"));out.flush();os.fsync(out.fileno())
+        with tmp.open("w",encoding="utf-8") as out:json.dump({"payload":payload,"sha256":digest(payload)},out,separators=(",",":"));out.flush();os.fsync(out.fileno())
         os.replace(tmp,path)
-        print("VP05_COUPLED_IBP_CHECKPOINT",json.dumps({"done":done,"queued":len(refs),"round":round_no,"ranks":[len(x) for x in piv],"target_pivots":[len(set(x)&targets) for x in piv],"candidate_relations":[sum(x["candidate_only"] for x in lane) for lane in relations],"elapsed_s":time.monotonic()-st}),flush=True)
+        print("VP05_COUPLED_IBP_CHECKPOINT",json.dumps({"done":done,"queued":len(refs),"round":round_no,"ranks":[len(x) for x in piv],"target_pivots":[len(set(x)&targets) for x in piv],"resolved_support":[len(x) for x in resolved()],"candidate_relations":[sum(x["candidate_only"] for x in lane) for lane in relations],"elapsed_s":time.monotonic()-st}),flush=True)
     # Include exact symmetry equations in both lanes once.
     if done==0 and not any(piv):
         rec=b.v.load(g.RECEIPT)
@@ -97,7 +113,7 @@ def run():
         save()
         if done<len(refs):break
         if any(any(x["candidate_only"] for x in lane) for lane in relations):break
-        if all(targets<=set(x) for x in piv):break
+        if all(x==targets for x in resolved()):break
         # Expand from unresolved coordinates in their triangular normal forms.
         frontier=set()
         for lane in piv:
@@ -107,13 +123,13 @@ def run():
                 if k in visited or k in masters:continue
                 visited.add(k)
                 if k in lane:pending.extend(set(lane[k])-{k})
-                elif f.cov.sector(k)==203:frontier.add(k)
+                elif f.cov.sector(k)&203==f.cov.sector(k):frontier.add(k)
         round_no+=1
         bounds=(8+round_no//3,6+round_no//3,2+round_no)
         new=set()
         for k in sorted(frontier):
             for seed,ijs in f.inverse.inverse_seeds(k,kernel).items():
-                if f.cov.sector(seed)!=203 or not f.p.q.scope(seed,*bounds):continue
+                if f.cov.sector(seed)&203!=f.cov.sector(seed) or not f.p.q.scope(seed,*bounds):continue
                 new.update((seed,ij) for ij in ijs if (seed,ij) not in seen)
         if not new:
             # No accessible source at this shell. Record rather than spin.
@@ -121,6 +137,6 @@ def run():
         refs.extend(sorted(new,key=lambda x:(sum(abs(v) for v in x[0]),x)));seen.update(new);save()
     b.r.check_pins(pins)
     result=ROOT/f"report_{time.time_ns()}.json"
-    j.cov.save_report(result,{"status":"VP05_STAGE5_203_COUPLED_IBP_MODULAR_NOT_PROOF","checkpoint":str(path),"completed":done,"queued":len(refs),"round":round_no,"target_pivots":[[list(k) for k in sorted(set(x)&targets)] for x in piv],"relations":relations,"points":points,"production_inserted":False,"full_closure_proven":False,"promotion_ready":False,"evidence":pins})
+    j.cov.save_report(result,{"status":"VP05_STAGE5_203_COUPLED_IBP_MODULAR_NOT_PROOF","checkpoint":str(path),"completed":done,"queued":len(refs),"round":round_no,"target_pivots":[[list(k) for k in sorted(set(x)&targets)] for x in piv],"resolved_support":[[list(k) for k in sorted(x)] for x in resolved()],"relations":relations,"points":points,"production_inserted":False,"full_closure_proven":False,"promotion_ready":False,"evidence":pins})
     print("VP05_COUPLED_IBP_REPORT",result,flush=True)
 if __name__=="__main__":run()
