@@ -2373,3 +2373,8 @@ Read log_three_loop_stage5_vp05_202203_lp_critical_audit.txt, 7130 bytes SHA256 
 ### Stage5 Singular guard CRLF correction
 
 Host log log_three_loop_stage5_vp05_203_lp_singular.txt shows both script generation markers, then Bash pipefail invalid option and case syntax error with trailing CR before Singular starts. Consistent with Windows checkout CRLF. No new mathematical result. Commit b21d3b59 normalizes CR at execution via tr pipeline with pipefail, leaving checkout untouched; .gitattributes enforces LF for future shell checkouts. Same isolated sector203 z=7 then generic, same limits. Host retry pending; no registry/candidate/closure changes. Run same BAT after git pull. Overall step4 S retention0/14 unchanged.
+
+
+### Stage5 Singular retry1 — map syntax correction
+
+Mounted log 3616 bytes SHA256 8a4377ea27d7436624377d1bd779a0c9c1626f1fc6418a1442ba517882f37f38. CRLF correction succeeded, z=7 GB dim0 vdim10, all eight map calls phi(K[i]) rejected by Singular (expects identifier); invalid zero traces/invariant rejected by shell guard despite Singular exit0. Generic not started. bd981d5e uses named polynomial mon=K[i]; phi(mon), checks identity trace=n and positive invariant dimension, separate retry2 generated scripts and 3895ea90 matching guard output path preserve prior files. No actual Singular runtime test here; retry required. Same BAT and safety limits. Overall step4 retention0/14 unchanged; no generic count or basis independence claim.
