@@ -18,7 +18,7 @@ def script(value=None):
            'print("VP05_LP_SINGULAR_DIM");',"print(dim(B));",
            'if (dim(B)!=0) { print("VP05_LP_INVALID_DIM"); quit; }',
            'print("VP05_LP_SINGULAR_VDIM");',"print(vdim(B));",
-           "ideal K=kbase(B);","int n=size(K);","matrix A[n][n];","int i,j,h;","poly remp;",
+           "ideal K=kbase(B);","int n=size(K);","matrix A[n][n];","int i,j,h;","poly remp,tmp;",
            "number total=0;","number tr;"]
     for perm in perms:
         lines += ["map phi=R,t,"+",".join(map(str,perm))+";",
@@ -27,7 +27,7 @@ def script(value=None):
                   " remp=reduce(phi(K[i]),B);",
                   " for (j=1;j<=n;j++) {",
                   "  if (remp!=0) {",
-                  "   poly tmp=remp;",
+                  "   tmp=remp;",
                   "   while (tmp!=0) {",
                   "    if (leadmonom(tmp)==K[j]) { A[j,i]=A[j,i]+leadcoef(tmp); if (i==j) { tr=tr+leadcoef(tmp); } }",
                   "    tmp=tmp-lead(tmp);",
