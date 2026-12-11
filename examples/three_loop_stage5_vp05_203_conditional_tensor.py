@@ -1,11 +1,6 @@
 """Conditional rank-two pair moments, with invariant polynomial weights.
 
-For equal-mass pair B,K-B, L=B-K/2. Odd L averages vanish;
-K^2 (d-1) <(L.X)(L.Y)> =
-< (K^2 L^2-(L.K)^2) (X.Y-X.K Y.K/K^2)
- + (d-1)(L.K)^2 X.K Y.K/K^2 >.
-Rather than divide by K^2, use the transverse tensor directly and
-clear K^2 twice under the integral, as an invariant weight.
+For equal-mass pair B,K-B, L=B-K/2. At fixed K and L.K, the transverse second moment is isotropic in d-1 dimensions. The polynomial identity uses T=K^2 L-(L.K)K and its contractions. Any division by K^2 is represented by an actual propagator exponent shift, not a scalar coefficient.
 """
 import itertools,json,time
 from examples import three_loop_stage5_vp05_203_conditional_angular as g
@@ -46,7 +41,7 @@ def generate(props,lower,deadline):
             # Only a monomial proportional to one propagator is accepted.
             if len(kp.terms())==1:
                 mon,c=kp.terms()[0]
-                if sum(mon)==1 and c!=0 and not c.free_symbols:
+                if sum(mon)==1 and c!=0 and not c.free_symbols and o.s.BASE[mon.index(1)]>0:
                     i=mon.index(1)
                     # Divide by K^2 using a genuine extra/dotted denominator.
                     shift[i]=1
