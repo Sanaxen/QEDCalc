@@ -1,5 +1,6 @@
 """Exact external symmetry screen of the six undotted quadratic residuals."""
-import json,time
+import json,time,hashlib,os,sys
+from pathlib import Path
 from examples import three_loop_stage5_vp05_203_linear_integration as integ
 e=integ.e;s=e.s;a=e.a;b=e.b;j=e.j;p=e.p;sp=e.sp
 ROOT=integ.ROOT.parent/"vp05_stage5_203_quadratic_external"
@@ -15,7 +16,7 @@ def reduce_row(row,lower):
     return out
 
 def run():
-    st=time.monotonic();deadline=st+540
+    st=time.monotonic();deadline=st+7140
     j.check_host();b.r.check_pins({str(SOURCE):SHA})
     src=b.v.load(SOURCE);pins=dict(src["evidence"]);pins[str(SOURCE)]=SHA;b.r.check_pins(pins)
     b.v.require(src["status"]=="VP05_STAGE5_203_LINEAR_INTEGRATION_NOT_RETENTION" and src["analytic_replay_verified"] and not src["production_inserted"] and len(src["exact_rules"])==9,"Source scope")
@@ -58,24 +59,54 @@ def run():
     # Include protected quadratic candidates in the orbit equations, not
     # as unknowns. This avoids discarding equations starting at a master.
     keys=sorted(targets|{k for k in masters if undotted(k) and degree(k)==2})
-    mm,rows,certs=e.calculate(props,keys,lower,deadline)
+    # Separate per-key generation and replay checkpoints. Bind them to
+    # all pinned inputs, exact lower rules, master basis and implementation.
+    ROOT.mkdir(exist_ok=True)
+    modules=[sys.modules[__name__],e,e.joint,s,a,b,j,p,integ]
+    fingerprint=hashlib.sha256(json.dumps({
+        "pins":pins,"masters":sorted(masters),"targets":sorted(targets),
+        "lower":[[list(k),p.encode(r)] for k,r in sorted(lower.items())],
+        "code":{m.__name__:hashlib.sha256(Path(m.__file__).read_bytes()).hexdigest() for m in modules},
+        "sympy":sp.__version__
+    },sort_keys=True).encode()).hexdigest()
+    checkpoint=ROOT/("checkpoint_"+fingerprint)
+    checkpoint.mkdir(exist_ok=True)
+    def digest(obj):
+        return hashlib.sha256(json.dumps(obj,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    def per_key(key,phase):
+        j.check_host()
+        if time.monotonic()>deadline:raise TimeoutError("Quadratic checkpoint budget")
+        path=checkpoint/(phase+"_"+"_".join(map(str,key))+".json")
+        if path.exists():
+            saved=b.v.load(path);payload=saved["payload"]
+            b.v.require(saved["sha256"]==digest(payload) and payload["fingerprint"]==fingerprint and payload["key"]==list(key) and payload["phase"]==phase,"Checkpoint integrity")
+        else:
+            maps,rr,cc=e.calculate(props,[key],lower,deadline)
+            b.v.require(len(maps)==16,"Map scope")
+            payload={"fingerprint":fingerprint,"key":list(key),"phase":phase,
+                     "maps":[[str(x) for x in mp] for mp in maps],
+                     "rows":[p.encode(r) for r in rr],"certificates":cc}
+            temp=path.with_suffix(".tmp")
+            with temp.open("w",encoding="utf-8") as stream:
+                json.dump({"payload":payload,"sha256":digest(payload)},stream,sort_keys=True)
+                stream.flush();os.fsync(stream.fileno())
+            os.replace(temp,path)
+        b.v.require(len(payload["maps"])==16 and len(payload["rows"])==len(payload["certificates"]),"Checkpoint scope")
+        return payload
+    seen=set();pending=set(keys);rows=[];certs=[]
+    while pending:
+        key=min(pending);pending.remove(key)
+        payload=per_key(key,"generate")
+        rr=[p.decode(r) for r in payload["rows"]]
+        rows.extend(rr);certs.extend(payload["certificates"]);seen.add(key)
+        pending.update(k for r in rr for k in r if undotted(k) and degree(k)<=2 and k not in seen and k not in lower)
+        print("VP05_203_QUADRATIC_CHECKPOINT",json.dumps({"phase":"generate","keys":len(seen),"pending":len(pending),"equations":len(rows)}),flush=True)
+    for i,key in enumerate(sorted(seen),1):
+        first=per_key(key,"generate");second=per_key(key,"replay")
+        b.v.require(all(first[k]==second[k] for k in ("maps","rows","certificates")),"Independent orbit replay")
+        print("VP05_203_QUADRATIC_CHECKPOINT",json.dumps({"phase":"replay","done":i,"total":len(seen)}),flush=True)
+    _,_,mm=e.maps(props)
     b.v.require(len(mm)==16,"Map scope")
-    print("VP05_203_QUADRATIC_ORBIT",json.dumps({"keys":len(keys),"equations":len(rows)}),flush=True)
-    # Add orbit identities for auxiliary undotted numerator keys generated
-    # by the first batch. The full degree<=2 universe is finite (36 keys).
-    seen=set(keys)
-    while True:
-        new=sorted({k for r in rows for k in r if undotted(k) and degree(k)<=2 and k not in seen and k not in lower})
-        if not new:break
-        seen.update(new)
-        _,extra,proof=e.calculate(props,new,lower,deadline)
-        rows.extend(extra);certs.extend(proof)
-        print("VP05_203_QUADRATIC_EXPAND",json.dumps({"keys":len(seen),"equations":len(rows)}),flush=True)
-    # Independently regenerate every certificate in the same batch order.
-    replay_rows=[];replay_certs=[]
-    # calculate is deterministic per key; sorting results avoids dependence on batch boundaries.
-    _,replay_rows,replay_certs=e.calculate(props,sorted(seen),lower,deadline)
-    b.v.require(sorted(map(lambda x:json.dumps(x,sort_keys=True),certs))==sorted(map(lambda x:json.dumps(x,sort_keys=True),replay_certs)),"Orbit replay")
     # Duplicate rows add no information. Reduce lower pinches only by
     # verified pinned rules; all other terms stay explicit unknowns.
     unique={}
@@ -85,6 +116,7 @@ def run():
     eqs=list(unique.values())
     j.check_host()
     if time.monotonic()>deadline:raise TimeoutError("Quadratic budget")
+    print("VP05_203_QUADRATIC_SOLVE",json.dumps({"equations":len(eqs),"columns":len(set().union(*(set(r) for r in eqs)))}),flush=True)
     rules,unknown,known,rank,nrank=e.joint.solve(eqs,masters)
     b.v.require(rank==nrank,"Candidate-only relation requires review")
     accepted={k:r for k,r in rules.items() if k in targets}
