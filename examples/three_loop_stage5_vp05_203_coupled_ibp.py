@@ -2,7 +2,7 @@
 Checkpoint after each batch; no fixed matrix/operation cap. Sampled results
 are diagnostics only. Exact proof is a separate downstream operation.
 """
-import json,time,hashlib,os
+import json,time,hashlib,os,collections
 from examples import three_loop_stage5_vp05_203_conditional_angular as g
 from examples import three_loop_stage5_vp05_202203_dot_focus as f
 o=g.o;a=g.a;b=g.b;j=g.j;p=g.p;sp=g.sp
@@ -73,15 +73,25 @@ def run():
     initial_refs=refs.copy()
     def digest(payload):
         return hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-    if path.exists():
-        envelope=b.v.load(path);saved=envelope["payload"]
-        b.v.require(envelope["sha256"]==digest(saved) and saved["fingerprint"]==fingerprint,"Checkpoint integrity")
+    legacy=ROOT/"checkpoint_e59d4d0ef258a3177ecd33400bc08c779962eb8a03802cfb32b7a7dab91820b8.json"
+    if path.exists() or legacy.exists():
+        migrating=not path.exists()
+        envelope=b.v.load(legacy if migrating else path);saved=envelope["payload"]
+        expected=legacy.stem.removeprefix("checkpoint_") if migrating else fingerprint
+        b.v.require(envelope["sha256"]==digest(saved) and saved["fingerprint"]==expected,"Checkpoint integrity")
+        if migrating:
+            b.v.require(saved["done"]==len(saved["refs"])==6912 and saved["round"]==2 and [len(x) for x in saved["pivots"]]==[6614,6614] and saved["relations"]==[[],[]],"Legacy checkpoint scope")
+            print("VP05_COUPLED_IBP_MIGRATION",json.dumps({"done":6912,"round":2}),flush=True)
         refs=[(tuple(k),tuple(ij)) for k,ij in saved["refs"]]
         done=saved["done"];round_no=saved["round"]
         b.v.require(0<=done<=len(refs) and len(set(refs))==len(refs) and refs[:len(initial_refs)]==initial_refs and all(ij in kernel and f.cov.sector(k)&203==f.cov.sector(k) for k,ij in refs),"Checkpoint prefix")
         piv=[{tuple(k):{tuple(h):v for h,v in r} for k,r in lane} for lane in saved["pivots"]]
         relations=saved["relations"]
     seen=set(refs)
+    # Verify normalized triangular pivots before reuse (including migration).
+    def order(k):return (2 if k not in targets and k not in masters else 1 if k in targets else 0,k)
+    for lane,pt in zip(piv,points):
+        b.v.require(all(k not in masters and r.get(k)==1 and all(0<v<pt[0] and (h==k or order(h)<order(k)) for h,v in r.items()) for k,r in lane.items()),"Checkpoint triangular invariant")
     def unresolved(lane,target):
         pending=[target];visited=set();free=set()
         while pending:
@@ -114,27 +124,40 @@ def run():
         if done<len(refs):break
         if any(any(x["candidate_only"] for x in lane) for lane in relations):break
         if all(x==targets for x in resolved()):break
-        # Expand from unresolved coordinates in their triangular normal forms.
-        frontier=set()
+        # Include reverse dependencies: a target can be free while already
+        # occurring in hundreds of nuisance pivot equations.
+        frontier=set().union(*(unresolved(lane,k) for lane in piv for k in targets))
+        linked=collections.Counter()
         for lane in piv:
-            pending=list(targets);visited=set()
-            while pending:
-                k=pending.pop()
-                if k in visited or k in masters:continue
-                visited.add(k)
-                if k in lane:pending.extend(set(lane[k])-{k})
-                elif f.cov.sector(k)&203==f.cov.sector(k):frontier.add(k)
+            for lead,row in lane.items():
+                if set(row)&frontier:
+                    linked.update(set(row)-masters)
+        frontier.update(linked)
+        frontier={k for k in frontier if f.cov.sector(k)&203==f.cov.sector(k)}
+        if not frontier:break
         round_no+=1
+        # Fair shell growth in every direction, including empty shells.
         bounds=(8+round_no//3,6+round_no//3,2+round_no)
-        new=set()
+        proposals=collections.Counter()
+        outside=0
         for k in sorted(frontier):
+            if time.monotonic()>=deadline:break
             for seed,ijs in f.inverse.inverse_seeds(k,kernel).items():
-                if f.cov.sector(seed)&203!=f.cov.sector(seed) or not f.p.q.scope(seed,*bounds):continue
-                new.update((seed,ij) for ij in ijs if (seed,ij) not in seen)
-        if not new:
-            # No accessible source at this shell. Record rather than spin.
-            save();break
-        refs.extend(sorted(new,key=lambda x:(sum(abs(v) for v in x[0]),x)));seen.update(new);save()
+                if f.cov.sector(seed)&203!=f.cov.sector(seed):continue
+                for ij in ijs:
+                    ref=(seed,ij)
+                    if ref in seen:continue
+                    if f.p.q.scope(seed,*bounds):
+                        proposals[ref]+=1+linked[k]+(10 if k in targets else 0)
+                    else:outside+=1
+        if time.monotonic()>=deadline:
+            round_no-=1;save();break
+        print("VP05_COUPLED_IBP_FRONTIER",json.dumps({"round":round_no,"bounds":bounds,"frontier":len(frontier),"linked":len(linked),"new":len(proposals),"outside_occurrences":outside}),flush=True)
+        if not proposals:
+            save()
+            if outside:continue
+            break
+        refs.extend(sorted(proposals,key=lambda x:(-proposals[x],sum(abs(v) for v in x[0]),x)));seen.update(proposals);save()
     b.r.check_pins(pins)
     result=ROOT/f"report_{time.time_ns()}.json"
     j.cov.save_report(result,{"status":"VP05_STAGE5_203_COUPLED_IBP_MODULAR_NOT_PROOF","checkpoint":str(path),"completed":done,"queued":len(refs),"round":round_no,"target_pivots":[[list(k) for k in sorted(set(x)&targets)] for x in piv],"resolved_support":[[list(k) for k in sorted(x)] for x in resolved()],"relations":relations,"points":points,"production_inserted":False,"full_closure_proven":False,"promotion_ready":False,"evidence":pins})
