@@ -26,21 +26,32 @@ def run():
     b.v.require(len(masters)==63 and len(residuals)==2 and residuals[0]==residuals[1] and len(residuals[0])==11,"Residual scope")
     residual=residuals[0];targets={k for k in residual if undotted(k) and degree(k)==2}
     b.v.require(len(targets)==6,"Quadratic scope")
-    lower={tuple(x["target"]):p.decode(x["row"]) for x in src["exact_rules"]}
+    lower={}
+    def add_rule(k,r,origin):
+        b.v.require(set(r)<=masters,"Rule RHS support: "+origin+" "+str(k))
+        if k in masters:
+            # Only a literal identity can safely be discarded. A nontrivial
+            # relation among protected candidates needs independent review.
+            delta={k:sp.S.One}
+            a.add(delta,r,-1)
+            print("VP05_203_PROTECTED_RULE",json.dumps({"origin":origin,"target":list(k),"row":p.encode(r),"identity":not delta}),flush=True)
+            b.v.require(not delta,"Nontrivial protected rule: "+origin+" "+str(k))
+            return
+        if k in lower:s.l.moments.require_equal(lower[k],r,"Overlap "+origin)
+        else:lower[k]=r
+    for x in src["exact_rules"]:
+        add_rule(tuple(x["target"]),p.decode(x["row"]),"cumulative")
     oldpath=e.joint.pa.ROOT/"report_1796816194363796400.json"
     b.v.require(str(oldpath) in pins,"Prior rule pin")
     for k,v in b.v.load(oldpath)["integrated_rules"]:
         k=tuple(k);r=e.joint.pa.s.lower.decode(v)
-        b.v.require(set(r)<=masters,"Prior support")
-        if k in lower:s.l.moments.require_equal(lower[k],r,"Overlap")
-        else:lower[k]=r
+        add_rule(k,r,"parent_affine")
     # Recover all five exact linear solutions, including two auxiliary keys.
     ext=b.v.load(integ.SOURCE)
     linear,unknown,_,rank,nrank=e.joint.solve([p.decode(r) for r in ext["equations"]],masters)
     b.v.require(rank==nrank==5 and len(linear)==5,"Linear replay")
     for k,r in linear.items():
-        if k in lower:s.l.moments.require_equal(lower[k],r,"Linear overlap")
-        else:lower[k]=r
+        add_rule(k,r,"linear_replay")
     b.v.require(not set(lower)&masters and all(set(r)<=masters for r in lower.values()),"Rule support")
     props=a.old.build_family_spec("VP05_full").propagators
     b.v.require(a.old.digest(a.old.build_kernel(props))==a.f.e.b.c.PIN,"Kernel")
