@@ -72,16 +72,12 @@ def run():
     def encode(row):return [[list(k),str(F.to_sympy(v))] for k,v in sorted(row.items())]
     def decode(row):return {tuple(k):F.from_sympy(sp.sympify(v,locals={str(s):s for s in symbols})) for k,v in row}
     def order(k):return (2 if k not in targets and k not in masters else 1 if k in targets else 0,k)
-    # Save only live pivots plus wanted roots; all earlier steps are reproducible
-    # from pinned source identities and exact triangular elimination.
     keys=[tuple(n["key"]) for n in nodes]
-    last={k:i for i,k in enumerate(keys)}
     seen=set()
     for i,n in enumerate(nodes):
         for h,c in n["deps"]:
-            h=tuple(h);b.v.require(h in seen,"Nonchronological dependency");last[h]=i
+            b.v.require(tuple(h) in seen,"Nonchronological dependency")
         seen.add(keys[i])
-    for k in wanted:last[k]=len(nodes)
     # Keep every pivot until final proof; no sampled dependency is assumed exhaustive.
     piv={};done=0
     if ck.exists():
@@ -102,7 +98,11 @@ def run():
         tmp=export.with_suffix(".tmp")
         with tmp.open("w",encoding="utf-8") as out:json.dump({"fingerprint":fingerprint,"symbols":list(map(str,symbols)),"nodes":nodes,"rows":[[[list(k),str(v)] for k,v in sorted(r.items())] for r in raw]},out,separators=(",",":"))
         os.replace(tmp,export)
+    # Track algebraic complexity independently of wall time.
     last_save=time.monotonic();batch_start=last_save;batch_done=done
+    def complexity(row):
+        if not symbols:return {"max_numerator_degree":0,"max_denominator_degree":0,"max_coefficient_terms":2}
+        return {"max_numerator_degree":max((max(map(sum,v.numer),default=0) for v in row.values()),default=0),"max_denominator_degree":max((max(map(sum,v.denom),default=0) for v in row.values()),default=0),"max_coefficient_terms":max((len(v.numer)+len(v.denom) for v in row.values()),default=0)}
     for i in range(done,len(nodes)):
         if time.monotonic()>=deadline:break
         k=keys[i];row={h:F.from_sympy(v) for h,v in raw[i].items() if v!=0}
@@ -111,18 +111,21 @@ def run():
         while row:
             h=max(row,key=order)
             if h==k:break
-            if h not in piv:raise RuntimeError("Exact schedule divergence at node %d: %s vs %s"%(i,h,k))
+            if h not in piv:
+                save()
+                raise RuntimeError("Exact schedule divergence at node %d: %s vs %s"%(i,h,k))
             c=row[h]
             for q,v in piv[h].items():
                 z=row.get(q,F.zero)-c*v
                 if z:row[q]=z
                 else:row.pop(q,None)
-        b.v.require(k not in masters and bool(row.get(k)),"Exact pivot missing")
+        if k in masters or not row.get(k):
+            save();raise RuntimeError("Exact pivot missing at node %d"%i)
         scale=row[k];row={h:v/scale for h,v in row.items()}
         b.v.require(all(h==k or order(h)<order(k) for h in row),"Exact pivot order")
         piv[k]=row;done=i+1
         if done%25==0:
-            print("VP05_EXACT_PROGRESS",json.dumps({"done":done,"batch_s":time.monotonic()-batch_start,"batch_rows":done-batch_done,"row_terms":len(row),"elapsed_s":time.monotonic()-st}),flush=True)
+            print("VP05_EXACT_PROGRESS",json.dumps({"done":done,"batch_s":time.monotonic()-batch_start,"batch_rows":done-batch_done,"row_terms":len(row),**complexity(row),"elapsed_s":time.monotonic()-st}),flush=True)
             batch_start=time.monotonic();batch_done=done
         if time.monotonic()-last_save>=120 or done==len(nodes):
             save();last_save=time.monotonic()
