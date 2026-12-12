@@ -105,7 +105,8 @@ def run():
         return {"max_numerator_degree":max((max(map(sum,v.numer),default=0) for v in row.values()),default=0),"max_denominator_degree":max((max(map(sum,v.denom),default=0) for v in row.values()),default=0),"max_coefficient_terms":max((len(v.numer)+len(v.denom) for v in row.values()),default=0)}
     for i in range(done,len(nodes)):
         if time.monotonic()>=deadline:break
-        k=keys[i];row={h:F.from_sympy(v) for h,v in raw[i].items() if v!=0}
+        k=keys[i];row={h:F.from_sympy(v) for h,v in raw[i].items()}
+        row={h:v for h,v in row.items() if v}
         # Recompute ALL exact eliminations; never drop coefficients that vanish
         # only at the sampled point. Stop on generic schedule divergence.
         while row:
