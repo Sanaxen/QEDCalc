@@ -12,6 +12,21 @@ o=g.o;a=g.a;b=g.b;j=g.j;p=g.p;sp=g.sp
 ROOT=g.ROOT.parent/"vp05_stage5_203_coupled_ibp"
 AUDIT=ROOT.parent/"vp05_stage5_203_coupled_audit"/"report_1797117962969959100.json"
 AUDIT_SHA="dc64ebe70b96a9a27d0fd120f846d83f73a18acb05a4dcc5dbeeb258a917e9e2"
+def dynamic_insert(row,piv,masters,order,F):
+    row=dict(row)
+    while row:
+        k=max(row,key=order)
+        if k in masters:return row,k
+        if k not in piv:
+            scale=row[k]
+            return {h:v/scale for h,v in row.items()},k
+        c=row[k]
+        for h,v in piv[k].items():
+            q=row.get(h,F.zero)-c*v
+            if q:row[h]=q
+            else:row.pop(h,None)
+    return {},None
+
 def run():
     st=time.monotonic();deadline=st+43000
     b.r.check_pins({str(g.SOURCE):g.SHA,str(g.RECEIPT):g.RECEIPT_SHA})
@@ -80,14 +95,21 @@ def run():
         seen.add(keys[i])
     # Keep every pivot until final proof; no sampled dependency is assumed exhaustive.
     piv={};done=0
-    if ck.exists():
-        env=b.v.load(ck);s=env["payload"]
-        b.v.require(env["sha256"]==digest(s) and s["fingerprint"]==fingerprint,"Exact checkpoint digest")
+    legacy=dest/"checkpoint_a23d7893fc346b5a58da40e91fe5b3218b5e4614fc2153db3914e2f08f0f8d68.json"
+    if ck.exists() or legacy.exists():
+        migrating=not ck.exists()
+        env=b.v.load(legacy if migrating else ck);s=env["payload"]
+        b.v.require(env["sha256"]==digest(s) and s["fingerprint"]==(legacy.stem.removeprefix("checkpoint_") if migrating else fingerprint),"Exact checkpoint digest")
         done=s["done"];piv={tuple(k):decode(r) for k,r in s["pivots"]}
-        b.v.require(0<=done<=len(nodes) and set(piv)==set(keys[:done]),"Exact checkpoint prefix")
+        b.v.require(0<=done<=len(nodes) and len(piv)==done and not set(piv)&masters,"Exact checkpoint scope")
+        if migrating:
+            b.v.require(done==1013 and set(piv)==set(keys[:done]),"Legacy prefix")
+            print("VP05_EXACT_MIGRATION",json.dumps({"done":done}),flush=True)
+        else:
+            b.v.require(s.get("dynamic_order")==True,"Dynamic checkpoint schema")
         b.v.require(all(r.get(k)==F.one and all(v and (h==k or order(h)<order(k)) for h,v in r.items()) for k,r in piv.items()),"Exact checkpoint triangular")
     def save():
-        payload={"fingerprint":fingerprint,"done":done,"pivots":[[list(k),encode(r)] for k,r in piv.items()]}
+        payload={"fingerprint":fingerprint,"dynamic_order":True,"done":done,"pivots":[[list(k),encode(r)] for k,r in piv.items()]}
         tmp=ck.with_suffix(".tmp")
         with tmp.open("w",encoding="utf-8") as out:json.dump({"payload":payload,"sha256":digest(payload)},out,separators=(",",":"));out.flush();os.fsync(out.fileno())
         os.replace(tmp,ck)
@@ -98,6 +120,7 @@ def run():
         tmp=export.with_suffix(".tmp")
         with tmp.open("w",encoding="utf-8") as out:json.dump({"fingerprint":fingerprint,"symbols":list(map(str,symbols)),"nodes":nodes,"rows":[[[list(k),str(v)] for k,v in sorted(r.items())] for r in raw]},out,separators=(",",":"))
         os.replace(tmp,export)
+    if done:save()
     # Track algebraic complexity independently of wall time.
     last_save=time.monotonic();batch_start=last_save;batch_done=done
     def complexity(row):
@@ -107,23 +130,18 @@ def run():
         if time.monotonic()>=deadline:break
         k=keys[i];row={h:F.from_sympy(v) for h,v in raw[i].items()}
         row={h:v for h,v in row.items() if v}
-        # Recompute ALL exact eliminations; never drop coefficients that vanish
-        # only at the sampled point. Stop on generic schedule divergence.
-        while row:
-            h=max(row,key=order)
-            if h==k:break
-            if h not in piv:
-                save()
-                raise RuntimeError("Exact schedule divergence at node %d: %s vs %s"%(i,h,k))
-            c=row[h]
-            for q,v in piv[h].items():
-                z=row.get(q,F.zero)-c*v
-                if z:row[q]=z
-                else:row.pop(q,None)
-        if k in masters or not row.get(k):
-            save();raise RuntimeError("Exact pivot missing at node %d"%i)
-        scale=row[k];row={h:v/scale for h,v in row.items()}
-        b.v.require(all(h==k or order(h)<order(k) for h in row),"Exact pivot order")
+        # Generic pivot order: retain every exact nonzero coefficient.
+        # A new leading column is a valid pivot even if absent in the sampled DAG.
+        expected=k
+        row,k=dynamic_insert(row,piv,masters,order,F)
+        if k is None:
+            save()
+            raise RuntimeError("Unexpected dependent source at node %d"%i)
+        if k in masters:
+            save()
+            raise RuntimeError("Protected-only exact relation at node %d"%i)
+        if k!=expected:
+            print("VP05_EXACT_DYNAMIC_PIVOT",json.dumps({"node":i,"expected":expected,"actual":k,"terms":len(row)}),flush=True)
         piv[k]=row;done=i+1
         if done%25==0:
             print("VP05_EXACT_PROGRESS",json.dumps({"done":done,"batch_s":time.monotonic()-batch_start,"batch_rows":done-batch_done,"row_terms":len(row),**complexity(row),"elapsed_s":time.monotonic()-st}),flush=True)
@@ -131,7 +149,7 @@ def run():
         if time.monotonic()-last_save>=120 or done==len(nodes):
             save();last_save=time.monotonic()
     save()
-    rules=[]
+    rules=[];unresolved=[]
     if done==len(nodes):
         for k in sorted(wanted):
             row={k:F.one};out={}
@@ -143,14 +161,21 @@ def run():
                     z=row.get(q,F.zero)-c*v
                     if z:row[q]=z
                     else:row.pop(q,None)
-            b.v.require(set(out)<=masters|free,"Generic residual support divergence")
+            if not set(out)<=masters|free:
+                unresolved.append({"target":list(k),"normal":encode(out),"extra":[list(h) for h in sorted(set(out)-masters-free)]})
+                continue
             expr={h:F.to_sympy(v) for h,v in out.items()}
+            checks=[]
             for lane in audit["lanes"]:
                 rec=next(x for x in lane["records"] if tuple(x["target"])==k)
-                b.v.require(f.p.field_row(expr,tuple(lane["point"]))=={tuple(h):v for h,v in rec["normal"]},"Independent field cross-check")
+                try:checks.append(f.p.field_row(expr,tuple(lane["point"]))=={tuple(h):v for h,v in rec["normal"]})
+                except (ZeroDivisionError,ValueError):checks.append(False)
+            if not all(checks):
+                unresolved.append({"target":list(k),"normal":encode(out),"field_checks":checks})
+                continue
             rules.append({"target":list(k),"row":encode(out)})
     b.r.check_pins(pins)
     result=dest/f"report_{time.time_ns()}.json"
-    j.cov.save_report(result,{"status":"VP05_STAGE5_COUPLED_EXACT_REPLAY_COMPLETE_PENDING_INDEPENDENT_AUDIT" if len(rules)==8 else "VP05_STAGE5_COUPLED_EXACT_CHECKPOINT","done":done,"total":len(nodes),"rules":rules,"checkpoint":str(ck),"source_export":str(export),"free_targets":w["free_targets"],"production_inserted":False,"full_closure_proven":False,"promotion_ready":False,"evidence":pins})
+    j.cov.save_report(result,{"status":"VP05_STAGE5_COUPLED_EXACT_REPLAY_COMPLETE_PENDING_INDEPENDENT_AUDIT" if len(rules)==8 else "VP05_STAGE5_COUPLED_EXACT_CHECKPOINT","done":done,"total":len(nodes),"rules":rules,"unresolved":unresolved,"checkpoint":str(ck),"source_export":str(export),"free_targets":w["free_targets"],"production_inserted":False,"full_closure_proven":False,"promotion_ready":False,"evidence":pins})
     print("VP05_EXACT_REPORT",str(result),flush=True)
 if __name__=="__main__":run()
