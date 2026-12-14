@@ -11,11 +11,11 @@ FP=prior.FP
 PIN="9c2de79bcc6e40c2d93e5b0c487096ba401492916c405385fecd223d6b5d7c8c"
 EXE="/home/yamatoyamato/fermat/Ferl7/fer64"
 F=QQ.frac_field("d","z")
-# Use the fraction-field parser directly, avoiding SymPy expression trees.
+# Parse exact rational coefficients; no floating-point evaluation.
 def parse(text):
     text=re.sub(r"\s+","",text)
     if not re.fullmatch(r"[0-9dz+*/^().-]+",text):raise ValueError("Unexpected coefficient syntax")
-    return F.field.from_expr(e.sp.sympify(text.replace("^","**"),locals={s:e.sp.Symbol(s) for s in ("d","z")}))
+    return F.from_sympy(e.sp.sympify(text.replace("^","**"),locals={s:e.sp.Symbol(s) for s in ("d","z")}))
 
 def normalize(text):
     text="".join(line for line in text.splitlines() if line.strip()!=">")
