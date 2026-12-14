@@ -13,4 +13,15 @@ class FermatRowTests(unittest.TestCase):
     def test_invalid_output(self):
         with self.assertRaises(ValueError):extract("987654321000\nerror\n987654321001",1)
 
+    def test_fraction_decimal_display(self):
+        for raw,expected in (("-1 / 2;  or  -0.5000000000000000",F(-1)/2),("1 / 2; or 0.5000000000000000",F(1)/2),("-3 / 2; or -1.5000000000000000",F(-3)/2)):
+            with self.subTest(raw=raw):
+                s="987654321000\n"+raw+"\n987654321001\n"
+                self.assertEqual(parse(extract(s,1)[0]),expected)
+    def test_reject_decimal_and_invalid_suffix(self):
+        for raw in ("0.5","1/2;or error","1/2;or0.5;other","1/0;or0.0"):
+            with self.subTest(raw=raw):
+                with self.assertRaises(ValueError):
+                    extract("987654321000\n"+raw+"\n987654321001\n",1)
+
 if __name__=="__main__":unittest.main()
