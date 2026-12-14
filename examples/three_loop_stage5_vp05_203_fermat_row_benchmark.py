@@ -20,7 +20,11 @@ def parse(text):
 def normalize(text):
     text="".join(line for line in text.splitlines() if line.strip()!=">")
     text=re.sub(r"\s+","",text.replace("\x60",""))
-    if not re.fullmatch(r"[0-9dz+*/^().-]+",text):raise ValueError("Unexpected Fermat output")
+    # Fermat prints an optional decimal approximation after an exact rational.
+    # Accept only the known complete format, never parse its decimal portion.
+    m=re.fullmatch(r"([+-]?\d+/[1-9]\d*);or[+-]?\d+\.\d+",text)
+    if m:text=m.group(1)
+    if not re.fullmatch(r"[0-9dz+*/^()-]+",text):raise ValueError("Unexpected Fermat output: "+repr(text[:160]))
     return re.sub(r"(?<=[0-9dz)])(?=[dz(])","*",text).replace("^","**")
 
 def extract(stdout,count):
