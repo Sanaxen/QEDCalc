@@ -28,6 +28,9 @@ def dynamic_insert(row,piv,masters,order,F):
             else:row.pop(h,None)
     return {},None
 
+def verify_update(q,x,c,y):
+    return q.numer*x.denom*c.denom*y.denom == (x.numer*c.denom*y.denom-c.numer*y.numer*x.denom)*q.denom
+
 def run():
     sys.setrecursionlimit(20000)
     st=time.monotonic();deadline=st+43000
@@ -114,9 +117,6 @@ def run():
     # Provisional threshold based on actual coefficient term counts, not matrix size.
     def size(v):return len(v.numer)+len(v.denom)
     def text(v):return str(v)
-    def verify(q,x,c,y):
-        # q = x-c*y, checked by exact polynomial products without fraction GCD.
-        return q.numer*x.denom*c.denom*y.denom == (x.numer*c.denom*y.denom-c.numer*y.numer*x.denom)*q.denom
     def eliminate(row,k,pivot):
         nonlocal serial
         c=row[k];heavy=[];light=[]
@@ -134,11 +134,12 @@ def run():
             serial+=1
             t=time.monotonic()
             ans,wall,fmt=fb.fermat_batch(expressions,dest,time.time_ns())
+            b.v.require(len(ans)==len(heavy),"Fermat output count")
             vals=[fb.parse(x) for x in ans]
             stats["fermat_s"]+=time.monotonic()-t
             t=time.monotonic()
             for h,q in zip(heavy,vals):
-                b.v.require(verify(q,row.get(h,F.zero),c,pivot[h]),"Fermat polynomial identity mismatch")
+                b.v.require(verify_update(q,row.get(h,F.zero),c,pivot[h]),"Fermat polynomial identity mismatch")
                 updates[h]=q
             stats["verify_s"]+=time.monotonic()-t;stats["fermat_coefficients"]+=len(heavy)
             print("VP05_HYBRID_FERMAT",json.dumps({"done":done,"batch":serial,"coefficients":len(heavy),"wall_s":wall,"format_s":fmt,"totals":stats}),flush=True)
@@ -171,7 +172,11 @@ def run():
                 active={"index":i,"row":encode(row),"steps":steps};save();last_save=time.monotonic()
             if time.monotonic()>=deadline:
                 active={"index":i,"row":encode(row),"steps":steps};save();return
-            eliminate(row,k,get(k));steps+=1
+            try:
+                eliminate(row,k,get(k))
+            except Exception:
+                active={"index":i,"row":encode(row),"steps":steps};save();raise
+            steps+=1
         if not row:raise RuntimeError("Unexpected dependent source")
         scale=row[k];row={h:v/scale for h,v in row.items()}
         r=encode(row);b.v.require(structural(k,r),"New pivot structure")
