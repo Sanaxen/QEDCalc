@@ -126,15 +126,21 @@ def structural(piv, order, masters):
 class Ledger:
     def __init__(self,path,fp):
         self.db=sqlite3.connect(path)
-        self.db.execute("PRAGMA synchronous=FULL")
-        self.db.execute("CREATE TABLE IF NOT EXISTS meta (fp TEXT NOT NULL)")
-        self.db.execute("CREATE TABLE IF NOT EXISTS rows (phase TEXT, idx INTEGER, key TEXT, payload TEXT, sha TEXT, PRIMARY KEY(phase,idx), UNIQUE(phase,key))")
-        old=self.db.execute("SELECT fp FROM meta").fetchall()
-        if not old:
-            require(not self.db.execute("SELECT 1 FROM rows LIMIT 1").fetchone(),"Orphan checkpoint")
-            self.db.execute("INSERT INTO meta VALUES (?)",(fp,));self.db.commit()
-        else:
-            require(old==[(fp,)],"Audit checkpoint fingerprint")
+        try:
+            self.db.execute("PRAGMA synchronous=FULL")
+            self.db.execute("CREATE TABLE IF NOT EXISTS meta (fp TEXT NOT NULL)")
+            self.db.execute("CREATE TABLE IF NOT EXISTS rows (phase TEXT, idx INTEGER, key TEXT, payload TEXT, sha TEXT, PRIMARY KEY(phase,idx), UNIQUE(phase,key))")
+            old=self.db.execute("SELECT fp FROM meta").fetchall()
+            if not old:
+                require(not self.db.execute("SELECT 1 FROM rows LIMIT 1").fetchone(),"Orphan checkpoint")
+                self.db.execute("INSERT INTO meta VALUES (?)",(fp,));self.db.commit()
+            else:
+                require(old==[(fp,)],"Audit checkpoint fingerprint")
+        except BaseException:
+            self.db.close()
+            raise
+    def close(self):
+        self.db.close()
     def count(self,phase,keys):
         rows=self.db.execute("SELECT idx,key,payload,sha FROM rows WHERE phase=? ORDER BY idx",(phase,))
         n=0
@@ -230,63 +236,66 @@ def run():
     dest=root/"vp05_stage5_203_independent_audit";dest.mkdir(exist_ok=True)
     ck=dest/("checkpoint_"+fingerprint+".sqlite3")
     ledger=Ledger(ck,fingerprint)
-    keys=sorted(piv,key=order)
-    ndone=ledger.count("normal",keys);sdone=ledger.count("source",mkeys)
-    require(not sdone or ndone==N,"Source phase without quotient")
-    emit("VP05_INDEPENDENT_AUDIT_START",normal_done=ndone,source_done=sdone,total=N,checkpoint=str(ck),elapsed_s=time.monotonic()-st)
-    @lru_cache(maxsize=64)
-    def normal(k):
-        if k not in piv:return {k:F.one}
-        return decode(ledger.get("normal",k))
-    def finish(status):
-        e.b.r.check_pins(pins)
-        require(file_hash(receipt)==REPORT_SHA and file_hash(witness)==WITNESS_SHA,"Report/witness changed")
-        # Re-read input checkpoint digests, one at a time (original files never written).
-        for path,expected in ((base,BASE_SHA),(delta,delta_sha)):
-            envelope=load(path)
-            require(digest(envelope["payload"])==envelope["sha256"]==expected,"Input checkpoint changed")
-        out=dest/f"report_{time.time_ns()}.json"
-        data={"status":status,"normal_done":ndone,"source_done":sdone,"total":N,"rules_checked":8 if ndone==N else 0,"rank_lower_bound":sdone,"exact_quotient_source_membership":sdone==N,"conditional_on_pinned_lower_and_symmetry":True,"structure":shape,"checkpoint":str(ck),"delta_payload_sha256":delta_sha,"input_report_sha256":REPORT_SHA,"witness_sha256":WITNESS_SHA,"production_inserted":False,"full_closure_proven":False,"promotion_ready":False,"elapsed_s":time.monotonic()-st}
-        tmp=out.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data,indent=2),encoding="utf-8");os.replace(tmp,out)
-        emit("VP05_INDEPENDENT_AUDIT_REPORT",path=str(out),**data)
-    for i in range(ndone,N):
-        if time.monotonic()>=deadline:
-            finish("VP05_INDEPENDENT_AUDIT_CHECKPOINT_NOT_PROOF");return
-        k=keys[i]
-        started=time.monotonic()
-        r=pivot_normal(k,decode(list(piv[k].items())),normal)
-        require(not set(r)&piv.keys(),"Nonfree quotient coordinate")
-        ledger.put("normal",i,k,encode(r));ndone=i+1
-        if ndone%25==0 or ndone in (1,N) or time.monotonic()-started>60:
-            emit("VP05_INDEPENDENT_AUDIT_NORMAL",done=ndone,total=N,terms=len(r),row_s=time.monotonic()-started,elapsed_s=time.monotonic()-st)
-    for k,row in rules.items():require(normal(k)==row,"Exact report normal mismatch")
-    emit("VP05_INDEPENDENT_AUDIT_RULES",matched=8)
-    @lru_cache(maxsize=128)
-    def modular(k):
-        return {tuple(h):v for h,v in ledger.get("source",k)}
-    for i in range(sdone,N):
-        if time.monotonic()>=deadline:
-            finish("VP05_INDEPENDENT_AUDIT_CHECKPOINT_NOT_PROOF");return
-        started=time.monotonic()
-        node=nodes[i];s=sources[node["source"]]
-        if s["id"]<0:
-            require(s["symmetry_index"]==-s["id"]-1 and 0<=s["symmetry_index"]<len(sym),"Symmetry reference")
-            raw=e.p.decode(sym[s["symmetry_index"]])
-        else:
-            k=tuple(s["seed"]);ij=tuple(s["derivative"])
-            require(ij in kernel and e.f.cov.sector(k)&203==e.f.cov.sector(k),"IBP reference")
-            raw=e.f.p.q.exact_row(k,kernel[ij],*ij)
-        raw={k:sympy.sympify(v) for k,v in e.o.reduce_row(raw,lower).items()}
-        exact={k:F.from_sympy(v) for k,v in raw.items()};exact={k:v for k,v in exact.items() if v}
-        require(not project(exact,normal),"Original source quotient nonzero at index "+str(i))
-        field={k:mod_value(v,point) for k,v in exact.items()}
-        field={k:v for k,v in field.items() if v}
-        mod=modular_rank_step(field,node,modular,order,prime)
-        ledger.put("source",i,mkeys[i],[[list(k),v] for k,v in sorted(mod.items())]);sdone=i+1
-        if sdone%25==0 or sdone in (1,N) or time.monotonic()-started>60:
-            emit("VP05_INDEPENDENT_AUDIT_SOURCE",done=sdone,total=N,rank_lower_bound=sdone,row_s=time.monotonic()-started,elapsed_s=time.monotonic()-st)
-    finish("VP05_INDEPENDENT_EIGHT_RULES_CONDITIONAL_EXACT_AUDIT_PASS")
+    try:
+        keys=sorted(piv,key=order)
+        ndone=ledger.count("normal",keys);sdone=ledger.count("source",mkeys)
+        require(not sdone or ndone==N,"Source phase without quotient")
+        emit("VP05_INDEPENDENT_AUDIT_START",normal_done=ndone,source_done=sdone,total=N,checkpoint=str(ck),elapsed_s=time.monotonic()-st)
+        @lru_cache(maxsize=64)
+        def normal(k):
+            if k not in piv:return {k:F.one}
+            return decode(ledger.get("normal",k))
+        def finish(status):
+            e.b.r.check_pins(pins)
+            require(file_hash(receipt)==REPORT_SHA and file_hash(witness)==WITNESS_SHA,"Report/witness changed")
+            # Re-read input checkpoint digests, one at a time (original files never written).
+            for path,expected in ((base,BASE_SHA),(delta,delta_sha)):
+                envelope=load(path)
+                require(digest(envelope["payload"])==envelope["sha256"]==expected,"Input checkpoint changed")
+            out=dest/f"report_{time.time_ns()}.json"
+            data={"status":status,"normal_done":ndone,"source_done":sdone,"total":N,"rules_checked":8 if ndone==N else 0,"rank_lower_bound":sdone,"exact_quotient_source_membership":sdone==N,"conditional_on_pinned_lower_and_symmetry":True,"structure":shape,"checkpoint":str(ck),"delta_payload_sha256":delta_sha,"input_report_sha256":REPORT_SHA,"witness_sha256":WITNESS_SHA,"production_inserted":False,"full_closure_proven":False,"promotion_ready":False,"elapsed_s":time.monotonic()-st}
+            tmp=out.with_suffix(".tmp")
+            tmp.write_text(json.dumps(data,indent=2),encoding="utf-8");os.replace(tmp,out)
+            emit("VP05_INDEPENDENT_AUDIT_REPORT",path=str(out),**data)
+        for i in range(ndone,N):
+            if time.monotonic()>=deadline:
+                finish("VP05_INDEPENDENT_AUDIT_CHECKPOINT_NOT_PROOF");return
+            k=keys[i]
+            started=time.monotonic()
+            r=pivot_normal(k,decode(list(piv[k].items())),normal)
+            require(not set(r)&piv.keys(),"Nonfree quotient coordinate")
+            ledger.put("normal",i,k,encode(r));ndone=i+1
+            if ndone%25==0 or ndone in (1,N) or time.monotonic()-started>60:
+                emit("VP05_INDEPENDENT_AUDIT_NORMAL",done=ndone,total=N,terms=len(r),row_s=time.monotonic()-started,elapsed_s=time.monotonic()-st)
+        for k,row in rules.items():require(normal(k)==row,"Exact report normal mismatch")
+        emit("VP05_INDEPENDENT_AUDIT_RULES",matched=8)
+        @lru_cache(maxsize=128)
+        def modular(k):
+            return {tuple(h):v for h,v in ledger.get("source",k)}
+        for i in range(sdone,N):
+            if time.monotonic()>=deadline:
+                finish("VP05_INDEPENDENT_AUDIT_CHECKPOINT_NOT_PROOF");return
+            started=time.monotonic()
+            node=nodes[i];s=sources[node["source"]]
+            if s["id"]<0:
+                require(s["symmetry_index"]==-s["id"]-1 and 0<=s["symmetry_index"]<len(sym),"Symmetry reference")
+                raw=e.p.decode(sym[s["symmetry_index"]])
+            else:
+                k=tuple(s["seed"]);ij=tuple(s["derivative"])
+                require(ij in kernel and e.f.cov.sector(k)&203==e.f.cov.sector(k),"IBP reference")
+                raw=e.f.p.q.exact_row(k,kernel[ij],*ij)
+            raw={k:sympy.sympify(v) for k,v in e.o.reduce_row(raw,lower).items()}
+            exact={k:F.from_sympy(v) for k,v in raw.items()};exact={k:v for k,v in exact.items() if v}
+            require(not project(exact,normal),"Original source quotient nonzero at index "+str(i))
+            field={k:mod_value(v,point) for k,v in exact.items()}
+            field={k:v for k,v in field.items() if v}
+            mod=modular_rank_step(field,node,modular,order,prime)
+            ledger.put("source",i,mkeys[i],[[list(k),v] for k,v in sorted(mod.items())]);sdone=i+1
+            if sdone%25==0 or sdone in (1,N) or time.monotonic()-started>60:
+                emit("VP05_INDEPENDENT_AUDIT_SOURCE",done=sdone,total=N,rank_lower_bound=sdone,row_s=time.monotonic()-started,elapsed_s=time.monotonic()-st)
+        finish("VP05_INDEPENDENT_EIGHT_RULES_CONDITIONAL_EXACT_AUDIT_PASS")
+    finally:
+        ledger.close()
 
 if __name__=="__main__":
     run()
