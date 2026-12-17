@@ -1,5 +1,7 @@
 import tempfile
 import unittest
+from unittest.mock import patch
+import sqlite3
 from pathlib import Path
 from examples import three_loop_stage5_vp05_203_independent_audit as m
 
@@ -55,6 +57,18 @@ class AuditTests(unittest.TestCase):
             with a.db:a.db.execute("UPDATE rows SET payload='[]'")
             with self.assertRaises(RuntimeError):a.count("normal",[k(2)])
             a.db.close()
+    def test_failed_constructor_closes_connection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)/"a.sqlite3"
+            init=m.Ledger(path,"fp")
+            init.close()
+            conn=sqlite3.connect(path)
+            with patch.object(m.sqlite3,"connect",return_value=conn):
+                with self.assertRaisesRegex(RuntimeError,"fingerprint"):
+                    m.Ledger(path,"wrong")
+            with self.assertRaises(sqlite3.ProgrammingError):
+                conn.execute("SELECT 1")
+            path.unlink()
     def test_duplicate_and_zero_rejected(self):
         with self.assertRaises(RuntimeError):m.decode([[k(1),"1"],[k(1),"2"]])
         with self.assertRaises(RuntimeError):m.decode([[k(1),"0"]])
