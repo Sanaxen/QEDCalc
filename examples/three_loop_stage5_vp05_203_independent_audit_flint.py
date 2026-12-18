@@ -14,7 +14,9 @@ from pathlib import Path
 import sympy
 
 FAST_FP=pilot.FP
-MIN_FAST_COUNT=3325
+MIN_FAST_COUNT=3340
+FAILED_FP="231c19715b2e13a8dbb96df2f36762ab1fd0b8345be8e377ea6b736cafbbb883"
+FAILED_PREFIX="c7c5608246da121e0a139f6377142ce5c7281570442c76c3c7efbfff883d4a7e"
 ORIGINAL_PREFIX="14a8aee6bbece3626721cd8a1315e5854370c66b68d24fa7b8dc696ca621deff"
 EXPECTED_DELTA=pilot.DELTA_SHA
 NEW_HELPERS={fast_engine.__name__,pilot.__name__}
@@ -66,6 +68,34 @@ def canonical_row(a,row):
     # Preserve the existing, independently decodable QQ(d,z) checkpoint format.
     return encode({k:a.sympy(v) for k,v in row.items()})
 
+def exact_exponents(k):
+    # Some python-flint exponent objects compare equal to int but SymPy
+    # sympify converts them to Float. Explicitly construct builtin integers.
+    ans=tuple(int(e) for e in k)
+    require(len(ans)==2 and all(i>=0 and i==e for i,e in zip(ans,k)),"Nonintegral native exponent")
+    return ans
+
+class CanonicalNative(pilot.Native):
+    def sympy(self,x):
+        def conv(p):
+            return pilot.fast.R.from_dict({exact_exponents(k):old_engine.QQ(int(v.numerator),int(v.denominator)) for k,v in p.to_dict().items()})
+        return F.field.new(conv(x[0]),conv(x[1]))
+
+def check_failed_snapshot(path,keys,expected_count=MIN_FAST_COUNT,
+                          expected_fp=FAILED_FP,expected_prefix=FAILED_PREFIX,
+                          fastfp=FAST_FP):
+    # The first FLINT instance stopped before appending any new rows.
+    # Refuse recovery if that premise is no longer true.
+    with closing(fast_engine.readonly(path)) as db:
+        db.execute("BEGIN")
+        require(db.execute("SELECT fp FROM meta").fetchall()==[(expected_fp,)],"Failed instance fingerprint")
+        require(db.execute("SELECT phase,count(*) FROM rows GROUP BY phase").fetchall()==[("normal",expected_count)],"Failed instance has new progress; stop")
+        record=(fastfp,expected_fp,expected_count,expected_prefix)
+        require(db.execute("SELECT old_fp,new_fp,count,prefix_sha FROM flint_migration").fetchall()==[record],"Failed instance migration receipt")
+        require(fast_engine.prefix_digest(db,keys,expected_count)==expected_prefix,"Failed instance prefix changed")
+        db.rollback()
+    return expected_prefix
+
 def native_preflight():
     # Use the original environment for project imports, adding only the isolated
     # wheel directory at the end of sys.path; never install into .venv.
@@ -73,11 +103,16 @@ def native_preflight():
     require(site.is_dir(),"Missing isolated FLINT site-packages")
     require(os.environ.get("SYMPY_GROUND_TYPES")=="python","Require Python SymPy ground types")
     sys.path.append(str(site))
-    a=pilot.Native()
+    a=CanonicalNative()
     import flint
     require(Path(flint.__file__).resolve().is_relative_to(site),"Unexpected FLINT installation")
     require(a.version=="0.8.0" and sympy.__version__=="1.14.0","Unexpected engine versions")
     pilot.test_arithmetic(a,a.native,a.sympy)
+    # Exact coefficient roundtrip through the actual persisted text schema,
+    # not only fraction-object equality. Noninteger exponents must fail here.
+    want={(1,):old_engine.parse("(2*d**8*z**3-d**3*z+1)/(3*d**4*z+d**2+1)")}
+    row={k:a.native(v) for k,v in want.items()}
+    require(decode(canonical_row(a,row))==want,"FLINT canonical text roundtrip")
     emit("VP05_FLINT_SMOKE",status="PASS",flint=a.version,sympy=sympy.__version__)
     return a
 
@@ -156,11 +191,15 @@ def run():
     require(legacy_fp==fast_engine.OLD_FP,"Original input/code/environment fingerprint mismatch")
     fingerprint=digest({"base":BASE_SHA,"delta":delta_sha,"report":REPORT_SHA,"witness":WITNESS_SHA,"code":file_hash(__file__),"modules":module_hashes,"sympy":sympy.__version__,"flint":a.version,"ground":"python","fast_fp":FAST_FP})
     legacy=root/"vp05_stage5_203_independent_audit_fast"/("checkpoint_"+FAST_FP+".sqlite3")
-    dest=root/"vp05_stage5_203_independent_audit_flint";dest.mkdir(exist_ok=True)
+    dest=root/"vp05_stage5_203_independent_audit_flint_retry1";dest.mkdir(exist_ok=True)
     ck=dest/("checkpoint_"+fingerprint+".sqlite3")
     require(not any(x!=ck for x in dest.glob("checkpoint_*.sqlite3")),"Existing FLINT checkpoint has another fingerprint; explicit migration required")
     keys=sorted(piv,key=order)
+    failed=root/"vp05_stage5_203_independent_audit_flint"/("checkpoint_"+FAILED_FP+".sqlite3")
+    check_failed_snapshot(failed,keys)
+    emit("VP05_FLINT_FAILED_SNAPSHOT",count=MIN_FAST_COUNT,prefix_sha256=FAILED_PREFIX,read_only=True)
     copied,prefix_sha=migrate_fast(legacy,ck,fingerprint,keys)
+    require(copied==MIN_FAST_COUNT and prefix_sha==FAILED_PREFIX,"Unexpected frozen fast progress")
     emit("VP05_FLINT_MIGRATION",old_checkpoint=str(legacy),new_checkpoint=str(ck),copied=copied,prefix_sha256=prefix_sha,legacy_read_only=True)
     ledger=Ledger(ck,fingerprint)
     try:
