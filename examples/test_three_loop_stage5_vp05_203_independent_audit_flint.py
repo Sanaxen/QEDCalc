@@ -18,6 +18,18 @@ class FlintIntegrationTests(unittest.TestCase):
         r=f.native_pivot(a,k,row,lambda _:{q:a.native(m.parse("(z+1)/(d-1)"))})
         self.assertEqual(m.decode(f.canonical_row(a,r)),{q:m.parse("d/(d-1)")})
         self.assertFalse(a.project({k:a.native(m.F.one),h:a.native(-m.F.one)},lambda _:{q:a.native(m.F.one)}))
+    def test_integral_exponent_coercion(self):
+        # Float-like exponents can pass fraction-object equality but not text decode.
+        class NativePoly:
+            def __init__(self,terms):self.terms=terms
+            def to_dict(self):return self.terms
+        a=f.CanonicalNative.__new__(f.CanonicalNative)
+        p=NativePoly({(3.0,1.0):m.QQ(2,3),(0.0,0.0):m.QQ(1)})
+        d=NativePoly({(2.0,0.0):m.QQ(1),(0.0,0.0):m.QQ(1)})
+        row={(0,):(p,d)}
+        self.assertEqual(m.decode(f.canonical_row(a,row)),{(0,):m.parse("(2*d**3*z/3+1)/(d**2+1)")})
+        self.assertTrue(all(type(e) is int for e in f.exact_exponents((2.0,7.0))))
+        with self.assertRaises(RuntimeError):f.exact_exponents((1.5,0.0))
     def fixture(self,path):
         keys=[(1,),(2,),(3,),(4,)]
         original=path/"original.sqlite3";source=path/"fast.sqlite3";target=path/"flint.sqlite3"
@@ -53,6 +65,15 @@ class FlintIntegrationTests(unittest.TestCase):
             f.migrate_fast(src,dst,"flint",keys,**opts)
             db=m.Ledger(src,"fast");db.put("normal",3,keys[3],[]);db.close()
             with self.assertRaises(RuntimeError):f.migrate_fast(src,dst,"flint",keys,**opts)
+    def test_failed_instance_frozen_guard(self):
+        with tempfile.TemporaryDirectory() as t:
+            src,dst,keys,opts=self.fixture(Path(t))
+            n,sha=f.migrate_fast(src,dst,"flint",keys,**opts)
+            before=dst.read_bytes()
+            self.assertEqual(f.check_failed_snapshot(dst,keys,n,"flint",sha,"fast"),sha)
+            self.assertEqual(dst.read_bytes(),before)
+            db=m.Ledger(dst,"flint");db.put("normal",3,keys[3],[]);db.close()
+            with self.assertRaises(RuntimeError):f.check_failed_snapshot(dst,keys,n,"flint",sha,"fast")
     def test_source_phase_rejected(self):
         with tempfile.TemporaryDirectory() as t:
             src,dst,keys,opts=self.fixture(Path(t))
