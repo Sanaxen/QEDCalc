@@ -24,13 +24,17 @@ def trace_call(name,fn,*args,**fields):
     emit("VP05_UV_PROFILE_OP_END",op=name,seconds=time.monotonic()-t,**fields)
     return ans
 
-def run():
+def run(unit=False):
     from examples import three_loop_stage5_vp05_203_coupled_witness as w
     g,f,o,ea,b,j,p,sp=w.g,w.f,w.o,w.a,w.b,w.j,w.p,w.sp
     sys.setrecursionlimit(20000)
     if hasattr(sys,"set_int_max_str_digits"):sys.set_int_max_str_digits(0)
     start=time.monotonic();deadline=start+285
     a=native_preflight()
+    if unit:
+        from examples.three_loop_stage5_vp05_203_uv_unit_arithmetic import install,canonical,row_bits
+        install(a)
+        emit("VP05_UV_PROFILE_MODE",method="unit_normalized",read_only=True)
     root=Path("output")
     uvpath=root/"vp05_stage5_203_uv_witness"/"report_1797659582865180900.json"
     oldpath=root/"vp05_stage5_203_coupled_witness"/"report_1797119066104011500.json"
@@ -133,6 +137,7 @@ def run():
             else:
                 blob,sha=db.execute("SELECT payload,sha FROM pivots WHERE idx=?",(keys[k],)).fetchone()
                 r=trace_call("decode_new",unpack,a,blob,sha,key=k,bytes=len(blob))
+            if unit:r={h:canonical(a,c) for h,c in r.items()}
             require(k in r and r[k][0]==r[k][1] and all(h==k or order(h)<order(k) for h in r),"Decoded pivot structure")
             return r
         if active:
@@ -141,6 +146,7 @@ def run():
         else:
             row=trace_call("source_row",source_row,sources[done],source_id=sources[done]["id"])
             steps=0
+        if unit:row={h:canonical(a,c) for h,c in row.items()}
         emit("VP05_UV_PROFILE_ROW",terms=len(row),steps=steps)
         # Instrument the exact same backend methods, with per-coefficient
         # boundaries so a long native call has a visible last-start marker.
@@ -156,7 +162,8 @@ def run():
             if k in masters:
                 emit("VP05_UV_PROFILE_PROTECTED",key=k,terms=len(row));return
             if k not in exact and k not in keys:break
-            emit("VP05_UV_PROFILE_STEP",step=steps,key=k,row_terms=len(row),old_pivot=k in exact)
+            emit("VP05_UV_PROFILE_STEP",step=steps,key=k,row_terms=len(row),old_pivot=k in exact,
+                 coefficient_bits=row_bits(row) if unit else None)
             r=pivot(k)
             emit("VP05_UV_PROFILE_PIVOT",key=k,terms=len(r))
             trace_call("eliminate",eliminate_step,a,row,k,r,step=steps)
@@ -170,4 +177,4 @@ def run():
     finally:db.close()
 
 if __name__=="__main__":
-    run()
+    run("--unit" in sys.argv[1:])
