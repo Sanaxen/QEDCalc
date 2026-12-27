@@ -118,13 +118,13 @@ def main():
         os.replace(tmp,receipt)
         print("STANDARD_GUARD_RESULT",json.dumps(result),flush=True)
         return 0 if result["success"] else 125 if reason!="kira_exit" else 1
-    except Exception as exc:
+    except (Exception, KeyboardInterrupt) as exc:
         # Essential monitoring failure: never mark the run successful.
         # First terminate/reap the solver, then attempt durable failure evidence.
         if proc is not None:
             if proc.poll() is None:terminate(proc)
             code=proc.returncode
-        result={"reason":"monitor_error","kira_returncode":code,"success":False,
+        result={"reason":"interrupt" if isinstance(exc,KeyboardInterrupt) else "monitor_error","kira_returncode":code,"success":False,
                 "elapsed_s":time.monotonic()-start,"error_type":type(exc).__name__,
                 "errno":getattr(exc,"errno",None)}
         if not receipt.exists():
