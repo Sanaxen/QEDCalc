@@ -68,6 +68,86 @@ def state(project,item,masters,api):
                    "source_sha256":digest(path),"source_mode":mode,"log_sha256":digest(project/LOG)})
     return "COMPLETED",detail
 
+def reboot_epoch():
+    # Windows boot time, not wall-clock inference from a stopped process PID.
+    cmd=["powershell.exe","-NoProfile","-NonInteractive","-Command",
+         "$ErrorActionPreference='Stop'; $os=Get-CimInstance Win32_OperatingSystem; ([DateTimeOffset]$os.LastBootUpTime).ToUnixTimeMilliseconds()"]
+    p=subprocess.run(cmd,capture_output=True,text=True,timeout=30)
+    require(p.returncode==0 and p.stdout.strip().isdigit() and not p.stderr.strip(),"Cannot verify Windows boot time")
+    boot=int(p.stdout.strip())/1000
+    require(0<boot<=time.time(),"Invalid Windows boot time")
+    return boot
+
+def no_wsl_solver_or_guard():
+    for pattern,option in (("kira","-x"),("[s]tandard_stage2_guard.py","-f")):
+        p=subprocess.run(["wsl.exe","--exec","pgrep",option,pattern],capture_output=True,text=True,timeout=30)
+        require(p.returncode==1 and not p.stdout.strip() and not p.stderr.strip(),"Active Kira/guard or failed process check")
+
+def ordinary_path(path):
+    require(not path.is_symlink() and not (hasattr(path,"is_junction") and path.is_junction()),"Linked recovery path "+str(path))
+
+def preboot(path,boot):
+    ordinary_path(path)
+    require(path.stat().st_mtime<boot,"Recovery refuses state modified since boot: "+str(path))
+
+def archive_path(path,boot):
+    preboot(path,boot)
+    dest=path.with_name(path.name+"_interrupted_reboot_"+str(time.time_ns()))
+    require(not dest.exists(),"Recovery archive collision")
+    path.rename(dest)
+    event={"original":str(path),"archive":str(dest),"boot_epoch":boot}
+    print("VP05_S_REBOOT_ARCHIVE",json.dumps(event),flush=True)
+    return event
+
+def recover_controller(lock,boot):
+    if not lock.exists():return None
+    preboot(lock,boot)
+    require(lock.is_file(),"Controller lock type")
+    # PID content may be empty after an interrupted lock creation. The
+    # verified prior-boot mtime is the essential proof of staleness.
+    raw=lock.read_text(encoding="utf-8").strip()
+    require(not raw or raw.isdigit(),"Unexpected controller lock format")
+    return archive_path(lock,boot)
+
+def recover_project(project,boot,item):
+    if not project.exists():return []
+    ordinary_path(project)
+    require(project.is_dir(),"Recovery project type")
+    receipt=project/"standard_guard_exit.json"
+    running=project/"standard_guard_running.lock"
+    if receipt.exists():
+        # A completed or recorded stop remains authoritative. Only a stale
+        # lock can be archived; normal state() rechecks all receipts and inputs.
+        ordinary_path(receipt)
+        read(receipt)
+        if running.exists():
+            preboot(receipt,boot)
+            return [archive_path(running,boot)]
+        return []
+    # Incomplete launch/preparation has no verified result. Preserve the
+    # entire original project; never remove raw solver files or infer success.
+    expected_top={Path(f).parts[0] for f in INPUTS}|{"local_input_receipt.json"}
+    expected_config={Path(f).name for f in INPUTS if f.startswith("config/")}
+    if {x.name for x in project.iterdir()}==expected_top and not running.exists():
+        config=project/"config"
+        ordinary_path(config)
+        if config.is_dir() and {x.name for x in config.iterdir()}==expected_config:
+            try:
+                r=read(project/"local_input_receipt.json")
+                if (r["item"]==item and r["link_sha256"]==LINK_SHA and set(r["inputs"])==set(INPUTS)
+                        and all(digest(project/f)==h for f,h in r["inputs"].items())):
+                    return []
+            except (OSError,ValueError,KeyError,TypeError):
+                pass  # a pre-boot incomplete preparation may be archived
+
+    preboot(project,boot)
+    for marker in ("local_input_receipt.json","standard_guard_running.lock",
+                   "standard_guard_host_metrics.jsonl","standard_guard_metrics.jsonl",
+                   "standard_guard_host_stop","standard_guard_exit.tmp",LOG):
+        q=project/marker
+        if q.exists():preboot(q,boot)
+    return [archive_path(project,boot)]
+
 def run(args):
     from examples import three_loop_stage5_vp05_203_conditional_angular as g
     from examples import three_loop_master_basis_batch_controller as c
@@ -85,15 +165,15 @@ def run(args):
     g.b.r.check_pins(pins)
     c._cache_registry_once()
     require(set(c.execution_families())==set(c._load_deferred()["active"])=={"VP05_full"} and not c._promotion_ready_path("VP05_full").exists(),"Registry scope")
-    proc=subprocess.run(["wsl.exe","--exec","pgrep","-x","kira"],capture_output=True,text=True,timeout=30)
-    require(proc.returncode==1 and not proc.stdout.strip() and not proc.stderr.strip(),"Kira process check")
+    no_wsl_solver_or_guard()
     spec=api.build_family_spec("VP05_full")
     plan=jobs(masters,gaps)
     dest=ROOT/"vp05_stage5_s_local_candidate_check";dest.mkdir(exist_ok=True)
     records=[]
+    recovery_events=list(args.recovery_events)
     runpath=dest/f"report_{time.time_ns()}.json"
     def save(stop=None):
-        payload={"status":STATUS,"seed":"r8s6d2","records":records,"planned":plan,
+        payload={"status":STATUS,"seed":"r8s6d2","records":records,"planned":plan,"recovery_events":recovery_events,
                  "deferred_prior_analytic_sectors":sorted(DEFERRED),"stop":stop,
                  "local_exact_sector_matches":sum(x["state"]=="COMPLETED" and x["detail"]["exact_sector_match"] for x in records),
                  "formal_s_retention":0,"full_closure_proven":False,"promotion_ready":False,"evidence":pins}
@@ -104,6 +184,9 @@ def run(args):
     for item in plan:
         g.j.check_host()
         s=item["sector"];project=ROOT/f"kira_vp05_full_stage5_s_local_cone_preferred_sec{s}"
+        if args.recovery_boot is not None:
+            recovery_events.extend(recover_project(project,args.recovery_boot,item))
+            save()
         st,detail=state(project,item,masters,api)
         if st=="NEW":
             require(shutil.disk_usage(ROOT).free>=50_000_000_000,"SSD reserve")
@@ -141,11 +224,20 @@ def run(args):
     return 2 if stop else 0
 
 def main():
-    from examples.three_loop_master_basis_batch_controller import _controller_lock
+    from examples.three_loop_master_basis_batch_controller import _controller_lock, CONTROL_LOCK
     ap=argparse.ArgumentParser()
     ap.add_argument("--seconds",type=int,default=7200)
+    ap.add_argument("--recover-after-reboot",action="store_true",
+                    help="Preserve only verified prior-boot stale locks and interrupted local projects")
     args=ap.parse_args()
     require(10<=args.seconds<=43200,"Standard Kira diagnostic ceiling")
+    args.recovery_boot=None
+    args.recovery_events=[]
+    if args.recover_after_reboot:
+        args.recovery_boot=reboot_epoch()
+        no_wsl_solver_or_guard()
+        event=recover_controller(CONTROL_LOCK,args.recovery_boot)
+        if event:args.recovery_events.append(event)
     with _controller_lock():return run(args)
 
 if __name__=="__main__":raise SystemExit(main())
