@@ -22,3 +22,13 @@ class Tests(unittest.TestCase):
         out,singular=apply_rules([[{a:1}],[{a:1}]], [a],{m},{a:{m:F.one/(F.gens[0]-7)}})
         self.assertEqual(out[0],[{a:1}]);self.assertEqual(out[1],[{m:pow(4,-1,POINTS[1][0])}])
         self.assertEqual(len(singular),1)
+    def test_launcher_flint_environment(self):
+        launcher=Path(__file__).resolve().parents[1]/"run_three_loop_stage5_vp05_remaining_residual_exact.bat"
+        text=launcher.read_text(encoding="utf-8")
+        setting='set "VP05_FLINT_SITE=%LOCALAPPDATA%\\QEDCalc\\vp05-flint-venv\\Lib\\site-packages"'
+        check='if not exist "%VP05_FLINT_SITE%\\flint"'
+        ground='set "SYMPY_GROUND_TYPES=python"'
+        self.assertLess(text.index(setting),text.index(check))
+        self.assertLess(text.index(check),text.index(ground))
+        self.assertLess(text.index(ground),text.index("-m unittest"))
+        self.assertLess(text.index("-m unittest"),text.index("supervise("))
