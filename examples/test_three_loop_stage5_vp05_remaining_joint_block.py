@@ -26,3 +26,7 @@ class Tests(unittest.TestCase):
         s=summarize([[{m:1}],[{k:2}]], [k],{m})
         self.assertEqual([x["candidate_only"] for x in s],[1,0])
         self.assertEqual([x["top_resolved"] for x in s],[1,0])
+    def test_overlap(self):
+        a=(1,)*12;b=(2,)+(1,)*11;m=(1,)+(0,)*11
+        self.assertEqual(upper_overlap([[{m:1},{b:1}],[{a:1},{m:1}]], [a,b],{m}),[])
+        self.assertEqual(upper_overlap([[{m:1},{b:1}],[{m:1},{m:1}]], [a,b],{m}),[a])
