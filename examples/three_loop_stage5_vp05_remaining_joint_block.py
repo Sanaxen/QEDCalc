@@ -54,6 +54,10 @@ def seed_plan(sec,targets):
                 seen.add(k);yield k
 
 
+def upper_overlap(base,keys,masters):
+    return sorted(k for i,k in enumerate(keys) if all(not any(sector(j)==sector(k) for j in set(base[n][i])-masters) for n in range(2)))
+
+
 def summarize(base,keys,masters):
     screens=[]
     for n,rows in enumerate(base):
@@ -100,6 +104,8 @@ def run():
             require(tuple(screen["point"])==POINTS[n] and [tuple(f["target"]) for f in screen["targets"]]==targets,"Point scope")
             base[n].extend(sparse(f["remainder"],POINTS[n][0]) for f in screen["targets"])
     require(len(set(keys))==20 and len(masters)==63 and not set(keys)&masters and all(len(r)==20 for r in base),"Inventory")
+    initial_upper=upper_overlap(base,keys,masters)
+    print("VP05_JOINT_INITIAL_UPPER",json.dumps(dict(both=len(initial_upper),by_sector=Counter(map(sector,initial_upper)))),flush=True)
     dest=link.ROOT/"vp05_stage5_remaining_joint_block";dest.mkdir(exist_ok=True)
     fp=digest(dict(source=SHA,code=file_hash(__file__),keys=keys))
     index=dest/f"completed_{fp}.json"
@@ -201,7 +207,7 @@ def run():
     w.b.r.check_pins(pins)
     w.b.r.check_pins({x["path"]:x["sha256"] for x in finished})
     result=dest/f"report_{time.time_ns()}.json"
-    w.j.cov.save_report(result,dict(status=STATUS,blocks=finished,screens=screens,both_candidate_only=both,evidence=pins,
+    w.j.cov.save_report(result,dict(status=STATUS,blocks=finished,screens=screens,both_candidate_only=both,initial_both_upper=initial_upper,final_both_upper=upper_overlap(base,keys,masters),evidence=pins,
         production_inserted=False,full_closure_proven=False,promotion_ready=False))
     print(STATUS,json.dumps(dict(both_candidate_only=both,points=[{k:v for k,v in s.items() if k!="targets"} for s in screens],
                               path=str(result))),flush=True)
