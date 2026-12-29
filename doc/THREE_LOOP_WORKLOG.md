@@ -3459,3 +3459,17 @@ git pull --ff-only origin feature/master-basis-initiate-only
 .\run_three_loop_stage5_vp05_s_generic_lp_audit.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_s_generic_lp_audit.txt
 ```
 Return log and report in output/vp05_stage5_s_generic_lp_audit. Optional --sector 239 --seconds 3600 for a selected unfinished sector after review. Checkpointed successful sectors reused, no rerun of 78 exact target proofs. All known scientific evidence and formal promotion distinction maintained.
+
+
+### VP05 Stage⑤ generic LP audit retry and exact sec230 obstruction (2026-12-30 JST, day 79)
+
+Actual host log SHA256 `fa0ea245fd9e5e94680efc6a9726a4fca11ae75575e5c6548f2486ec2a737701`, report `report_1798585521370992400.json` SHA256 `763ca92c1cd9bbc1e887d3d9ce770e6e0345e8bb8e3f409d0514ada415c5ac7a`. All14 attempted, elapsed25.50s; 7 complete and match: 202=3,204=1,228=2,203=4,205=1,206=1,234=2 (14 candidate keys), all exact Reynolds projector defect0. Six even-contraction sectors 207,229,231,237,238,239 failed due Singular parsing unparenthesized powers followed by rational denominators, NOT count mismatch. Corrected generator to clear each polynomial's numerical denominators over QQ(z), retaining identical ideals and integer coefficients. All seven previously successful script SHA256s unchanged and thus reusable; sec230 script also unchanged. Six corrected script hashes changed. Local6 tests PASS including integer serialization all6 and original hashes checked against actual user report for all14. Actual WSL Singular retry not available in local environment.
+
+Sec230 returned dim=1 for saturated critical ideal; isolated quotient dimension inapplicable. Independently exact curve demonstrated from original physical polynomial: x2=(u+v)/2, x3=(u-v)/2, x6=3/16, x7=x8=-3/8, (1-z/4)*u^2+z*v^2/4+u/4-3/64=0. For generic QQ(z), all five gradient polynomials and G-27/4096 reduce exactly to zero modulo this conic, and t=4096/27 satisfies tG=1; the nonconstant curve therefore survives saturation. Added independently verified curve to report; does NOT imply any master count or failure of candidate basis. Need separate nonisolated critical-locus/topological or exact IBP-based argument. Do not assign candidate count3 to sec230 by assumption or solely from isolated critical points.
+
+Run retry:
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_vp05_s_generic_lp_audit.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_s_generic_lp_audit_retry.txt
+```
+Return retry log and report. Existing success checkpoints reused; same 2GiB/50GB/1800s per-sector guard and scope. Maximum potentially 13/14 isolated counts on this route, sec230 separate. Stage④ 78/78 exact targets unchanged; stage⑤ ongoing, formal S retention0/14, no proof of concrete independence or full closure, 44/45 families and70/72 diagrams remain formally registered. No changes to registry or formal gates.

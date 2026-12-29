@@ -55,6 +55,34 @@ def symmetries(x,z,G):
     return [p for p in itertools.permutations(range(n))
         if {tuple(k[i] for i in p)+(k[-1],):c for k,c in terms.items()}==terms]
 
+def singular_integer_polynomial(e,variables,z):
+    """Clear only nonzero rational constants; equivalent ideal over QQ(z).
+
+    Singular can parse an unparenthesized power followed by / as a
+    rational exponent. Sending integer-coefficient polynomials avoids it.
+    """
+    den,p=sp.Poly(e,*variables,z,domain=sp.QQ).clear_denoms(convert=True)
+    require(den!=0 and p.domain==sp.ZZ,"Integer polynomial")
+    return str(p.as_expr()).replace("**","^")
+
+
+def sector230_critical_curve():
+    """Exact obstruction to a finite critical quotient, not a master count."""
+    x,z,U,V=polynomials(230);G=U+V
+    u,v=sp.symbols("u v");field=sp.QQ.frac_field(z)
+    curve=(1-z/4)*u*u+z*v*v/4+u/4-sp.Rational(3,64)
+    values=((u+v)/2,(u-v)/2,sp.Rational(3,16),-sp.Rational(3,8),-sp.Rational(3,8))
+    sub=dict(zip(x,values));critical_value=sp.Rational(27,4096)
+    divisor=sp.Poly(curve,v,u,domain=field)
+    require(divisor.total_degree()==2 and divisor.degree(v)==2,"Nonconstant curve")
+    residuals=[sp.diff(G,y) for y in x]+[G-critical_value]
+    require(all(sp.rem(sp.Poly(e.subs(sub,simultaneous=True),v,u,domain=field),divisor).is_zero
+        for e in residuals),"Sector230 critical curve residual")
+    return dict(sector=230,field="QQ(z)",curve=str(curve),coordinate_map=dict(zip(map(str,x),map(str,values))),
+        t=str(1/critical_value),critical_value=str(critical_value),exact_zero_remainders=len(residuals),
+        positive_dimensional=True,isolated_quotient_count_applicable=False)
+
+
 def build_script(sec):
     x,z,U,V=polynomials(sec);G=U+V;perms=symmetries(x,z,G);n=len(x)
     t=sp.Symbol("t")
@@ -70,9 +98,8 @@ def build_script(sec):
             require(sp.expand(g.subs(v,h*h)-centered.as_expr())==0,"Invariant contraction")
             variables=(t,*[y for y in x if y not in (a,b)],u,v)
             eqs=[sp.diff(g,y) for y in variables[1:-1]]+[v*sp.diff(g,v),t*g-1]
-            def text(p):return str(sp.expand(p)).replace("**","^")
             lines=["ring R=(0,z),("+",".join(map(str,variables))+"),dp;",
-                "ideal I="+",".join(text(e) for e in eqs)+";",
+                "ideal I="+",".join(singular_integer_polynomial(e,variables,z) for e in eqs)+";",
                 'print("VP05_LP_START");',"option(redSB);","ideal B=std(I);",
                 'print("VP05_LP_DIM");',"print(dim(B));",
                 'if (dim(B)!=0) { print("VP05_LP_INVALID_DIM"); quit; }',
@@ -143,6 +170,8 @@ def main():
     w.b.r.check_pins(ancestry["evidence"]);w.j.check_host();no_wsl_solver_or_guard()
     ROOT.mkdir(exist_ok=True)
     records=[];start=time.monotonic()
+    obstruction=sector230_critical_curve()
+    print("VP05_S_LP_230_CRITICAL_CURVE",json.dumps(obstruction),flush=True)
     # Small/factorized sectors first; retain every successful generic result.
     sectors=[args.sector] if args.sector else sorted(EXPECTED,key=lambda s:(s.bit_count(),s))
     for sec in sectors:
@@ -182,7 +211,7 @@ def main():
     path=ROOT/f"report_{time.time_ns()}.json"
     with path.open("x",encoding="utf-8") as f:json.dump(dict(status=STATUS,records=records,
         completed=sum(x["complete"] for x in records),matched=sum(x.get("count_matches",False) for x in records),
-        planned=len(sectors),formal_s_retention=0,concrete_candidate_independence_proven=False,
+        planned=len(sectors),sector230_critical_curve=obstruction,formal_s_retention=0,concrete_candidate_independence_proven=False,
         full_closure_proven=False,promotion_ready=False,ancestry_sha256=ANCESTRY_SHA),f,indent=2)
     print(STATUS,str(path),time.monotonic()-start,flush=True)
 
