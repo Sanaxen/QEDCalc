@@ -3245,3 +3245,23 @@ git pull --ff-only origin feature/master-basis-initiate-only
 ```
 
 Return log and two cut report JSONs under `output/vp05_stage5_remaining_cut_diagnostic` (LP report is in `output/vp05_stage5_remaining_lp_invariant_audit`). Preserve all evidence. No credit until both original targets have independent exact full certificates, then full Closure review/formal registry.
+
+
+### VP05 ④-6 maximum-cut diagnostic actual success; strictly lower-sector bridge (2026-12-29 JST)
+
+User returned both cut reports and the BAT (not console log). Exact receipt hashes: 237 `report_1798521094305147300.json` SHA256 `c2e5e14ac0bf3c15c5ab027c4676451acffa5a70ec87dccb70758208dff30191`; 238 `report_1798521134627819300.json` SHA256 `c6e468874a5835d3daf5abe86bbc453f3874ad6669c8e2f0eabf12d4b904527f`. Both status VP05_REMAINING_CUT_DIAGNOSTIC_NOT_RETENTION, actual code SHA256 `0ac2801785f3744ba4ad5934fe40abeb3d104505c54fe3499d1e679daf5e48a4` equals CRLF checkout of previous commit's module. Prior frontier hashes agree. Both generic points (1000037,13,23),(1000039,17,29) have candidate_only_cut=true, full_source_replay=true, no candidate relations and no singular sources.
+
+- 237 lower229 A-B: 12939 rows, rank10677 both points, same 3157 selected source indices (3156 raw IBP + one canonical bubble self-symmetry); six same-sector candidates, both restored lower remainders2419 terms, sectors197:750,165:650,228:398,101:346,225:275. The self-symmetry is the first-degree numerator Y9 at scalar powers, not an assumed equality A=B.
+- 238 original D238: 5661 rows, rank4347 both, same244 selected raw IBP source indices, five same-sector candidates and both restored lower remainders292 terms, sectors206:79,174:53,230:52,234:49,110:31,236:28. This is a much smaller selected source set than the full previous screen. The remaining barrier is the full lower lift, not missing cut relations in these sampled systems.
+- Neither cut result is a full exact target proof; unchanged required coverage76/78, 237 8/9, 238 5/6, protected63, formal S retention0/14, registry44/45 families70/72 diagrams. Underlying LP structural result remains specialized only.
+
+Implemented `examples/three_loop_stage5_vp05_remaining_cut_lower_bridge.py` and dedicated test/BAT. Pin both cut receipts, prior frontier, all source hashes and candidate manifest; re-evaluate selected raw rows from their pinned original records and independently reconstruct the selected symmetry from canonical momentum/mass/Gram/coordinate map. Replay actual full cut weights at both points and verify both partitions exactly modulo prime. Apply historical exact known/geometry/affine/substitution rules to full lifted remainders. Reuse only strict subsector raw IBPs, plus selected prior strict-subsector symmetry if required. If still incomplete, at most120 genuinely new strict-subsector seeds per top target, actual current free keys then immediate same-sector neighbors, batches20 with immutable fingerprinted source checkpoints. No more same-cut or original top IBP seeds. Report projected remainder, selected lower-source weights/full replay, final modular target form, candidate-relation checks. For 237 original D237 compose pinned prior sampled 21-master plus A-B upper relation with the new lower-bridged difference, explicitly conditional on prior upper witness (does not independently replay its 21736 source rows in this diagnostic; that is required at exact-certificate stage). 238 processed first. All outputs are non-retention diagnostics, not formal proof. Local actual cut receipt hash/scope gates PASS; 63 related unit tests and 4 native guard tests PASS; full real bridge with host source artifacts not executed locally. Preserve all prior artifacts. On clean generic screen proceed to exact recomputation/certificate including upper source replay and independent exact combination, not directly to registry.
+
+Run:
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_vp05_remaining_cut_lower_bridge.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_remaining_cut_lower_bridge.txt
+```
+
+Return log and both report JSONs under `output/vp05_stage5_remaining_cut_lower_bridge`. Optional --sector 238 or --sector 237. Source generation resumes from pinned batch checkpoints, bounded to strict lower sectors. No formal S or master registry modification.
