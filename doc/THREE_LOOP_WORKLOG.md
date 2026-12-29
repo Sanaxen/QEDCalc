@@ -3028,3 +3028,39 @@ Commits 9465184, 548e39b, c0154fe: final exact certificate script for common res
 Host report 1798501530816680000.json SHA256 2d38c2b76efa6b13b75004fd04b76833895ba12ad6a4bf04d341a2d8b63e6266. Three local tests PASS and host normal completion, elapsed resource log exceeds 1142 seconds. All four generic certificates complete (common residual plus three original sec230 targets), source replay and independent exact weighted sum true, coefficient checks at both sample points true, seven candidate terms each and zero candidate-only relations. R=[0,1,1,0,0,1,2,1,0,0,0,0] 2489 source/2489 weighted support; original targets [0,1,1,0,0,2,1,1,0,0,-2,0] 2279/2262, [0,1,1,0,0,2,1,1,0,0,-1,-1] 2279/2256, [0,1,1,0,0,2,1,1,0,0,0,-2] 2208/2206. Conditional on pinned substitutions; no formal S retention or production promotion. Main coverage now64/78 (82.1%), remaining14. Fixed original table 202 3/3,203 5/5,204 4/4,228 2/2,205 9/9,206 2/2,207 4/4,229 6/15,230 8/8 (+3),231 5/5,234 2/2,237 5/9,238 5/6,239 4/4. 11/14 direct/identity-complete (conditional204 included), remaining sectors 229=9,237=4,238=1. S retention still0/14, registry44/45 families70/72 diagrams.
 
 Compact external report's 9 sec229 targets at both points share precisely two distinct noncandidate residuals: A=[2,0,1,0,0,1,1,0,0,0,0,0] in lower sector101 (all9), B=[1,0,1,0,0,1,2,1,0,0,0,0,0] in sector229 (7/9). A also occurs in all four unresolved sec237 targets, B in three of those (point-dependent additional residuals remain). A's verified-on-search external self-symmetry maps to partner [1,0,2,0,0,1,1,0,0,0,0,0], using k1->k1+k2,k2->-k2,k3->-k3, external p->p+q,q->-q; swap lines1/3, signs of 6/7, positive-line powers preserved. Strategy modeled on successful sec230: independently check momentum and mass/powers, Gram, absolute unit determinant and affine coordinate inverse; add A=partner, reuse all retained IBP sources in 229 and proper subsectors, apply prior conditional/exact rules (including six new exact sec230 rules: five direct targets and common residual), eliminate auxiliaries before both A and B, no candidate pivots. If not reduced at both points, enumerate bounded exact self-maps on 101 and 229 with fixed or Gram-preserving external momenta (max8 per sector, up to500 observed numerator-degree<=3 keys per map). No new IBP shell. Direct modular witness replay for each residual and point, simultaneously substitute into nine compact target forms; save exact map definitions, selected source refs, sample residual rows, ranks/relations/singular diagnostics. This is not generic proof; even if both screen successfully, follow with exact certificates for A/B and original targets, independently audit. Candidate relations retained as counts, never pivot protected candidates. Native resource guard, no fixed time limit; focused modular run restarts if interrupted. Code commits ac2973c, c43afe2, d4109e0; Python compile PASS, 54 related tests run, 53 PASS one skip; actual host integration pending. Run run_three_loop_stage5_vp05_remaining_229_symmetry_quotient.bat. Full Closure and registration remain pending.
+
+
+### VP05 ④-6 sector229 symmetry quotient actual PASS and restartable exact certificate continuation (2026-12-29 JST)
+
+User host report `report_1798504137235220100.json` SHA256 `2fc9866b397842d62ac9973fb894d4e55d5727a88f2504cf0b8c410a1f1434d5`, log `log_three_loop_stage5_vp05_remaining_229_symmetry_quotient.txt`. Status VP05_229_SYMMETRY_QUOTIENT_NOT_RETENTION. Both field points: 21,866 sources (18,628 IBP + 3,238 symmetry), rank 16,840, no candidate relations or singular rows, both common residuals and all nine remaining sector229 targets candidate-only. A=[2,0,1,0,0,1,1,0,0,0,0,0] (sector101): 195 source support, 3 candidate terms. B=[1,0,1,0,0,1,2,1,0,0,0,0] (sector229): 3,082 source support, 12 candidate terms. Identical support at both field points; A subset of B; union consists of 1,440 saved IBP, 1,640 previously generated raw IBP and two scalar symmetry rows (map indices 0, 9). This is a finite-field route discovery, not an exact proof or sector retention.
+
+Current required-target coverage (exact or prior evidence; not a formal promotion):
+
+| sector | required | covered | remaining |
+|---:|---:|---:|---:|
+| 202 | 3 | 3 | 0 |
+| 203 | 5 | 5 | 0 |
+| 204 | 4 | 4 | 0 |
+| 228 | 2 | 2 | 0 |
+| 205 | 9 | 9 | 0 |
+| 206 | 2 | 2 | 0 |
+| 207 | 4 | 4 | 0 |
+| 229 | 15 | 6 | 9 |
+| 230 | 8 | 8 | 0 |
+| 231 | 5 | 5 | 0 |
+| 234 | 2 | 2 | 0 |
+| 237 | 9 | 5 | 4 |
+| 238 | 6 | 5 | 1 |
+| 239 | 4 | 4 | 0 |
+| Total | 78 | 64 | 14 |
+
+Implemented `examples/three_loop_stage5_vp05_remaining_229_final_exact_certificate.py` (c9e5e3a22bb23767cc237f7228d51978657cd179), unit tests (de29923d706f1f66b11557b0d6dbcfa5675c418f), launcher `run_three_loop_stage5_vp05_remaining_229_final_exact_certificate.bat` (eb7f19906329e21b323052dc0354b4d9406dd449). The exact continuation regenerates selected IBP and scalar symmetry rows, independently checks the two selected symmetry maps by exact Gram, Jacobian, masses, powers and momentum bijection, validates input provenance and sampled source weights, and reuses earlier exact rules. Native FLINT generic rational arithmetic first certifies A then B, using selected supports and independent direct weighted-sum replay, then certifies the nine original sector229 targets by exact replay and substitution of the new residual rules. Candidate relations are not used as pivots. Every proof is written to an immutable proof artifact; the atomic checkpoint pins the code/input fingerprint, ordered completed proof prefix, exact results and SHA256 of proof artifacts. Restart with the same command automatically skips fully certified proofs. No intra-proof checkpoint; interruption of an unfinished proof repeats that proof only. A cumulative lightweight report is emitted after each completed proof and on completion. Retain detailed proof artifacts on the host; send latest cumulative report and log for review. No fixed wall-time limit; native safety guard retained. No production registry insertion.
+
+Local py_compile PASS; VP05 test discovery: 58 run, 57 PASS, 1 skipped. Actual Windows/WSL host computation pending. Next run:
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_vp05_remaining_229_final_exact_certificate.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_remaining_229_final_exact_certificate.txt
+```
+
+If all nine exact target certificates pass independent verification, coverage becomes 73/78 (93.6%), with only sector237 (4) and 238 (1) outstanding. Do not advance based on finite-field results alone. Formal S retention 0/14 and registry 44/45 families, 70/72 diagrams remain unchanged until full Closure and promotion audits.
