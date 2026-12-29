@@ -3265,3 +3265,8 @@ git pull --ff-only origin feature/master-basis-initiate-only
 ```
 
 Return log and both report JSONs under `output/vp05_stage5_remaining_cut_lower_bridge`. Optional --sector 238 or --sector 237. Source generation resumes from pinned batch checkpoints, bounded to strict lower sectors. No formal S or master registry modification.
+
+
+#### Supplemental host console evidence for maximum-cut diagnostic (2026-12-29 JST)
+
+Received `log_three_loop_stage5_vp05_remaining_cut_diagnostic.txt` SHA256 `1bbe513239a7ea7ac9826bd7878f155e437b483cca7c12450b2dd27fec77aef6` and duplicate JSONs; both JSON hashes match the previously pinned cut receipts byte-for-byte. Windows host three unit tests PASS (3.359s). PowerShell NativeCommandError prefix is associated with unittest stderr output; subsequent OK and both terminal diagnostic lines present, not evidence of calculation failure. Host LP invariant dimension checks all six match candidate counts; report `output/vp05_stage5_remaining_lp_invariant_audit/report_1798520889641749900.json` referenced in log (report itself not received). 229 cut remains one noncandidate column before symmetry, then exact bubble self-map insertion resolves it at both points; 238 resolves at 5661 rows without added symmetry. Last native resource sample elapsed240.59s, disk free193251471360 bytes, commit available20947521536 bytes, physical available21694926848 bytes; both terminal reports present, no resource stop shown. No new bridge result received: next action remains the lower-bridge BAT in commit 3b9cb12, do not repeat maximum-cut diagnostic. Coverage unchanged76/78, no retention or registry credit.
