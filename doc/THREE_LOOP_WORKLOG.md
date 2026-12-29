@@ -3163,3 +3163,46 @@ Expected status VP05_237_THREE_EXACT_CERTIFICATES_NOT_RETENTION, completed_resid
 5. Standard project policy: implementation, validation, commit and canonical worklog update together; retain original table and fixed denominator. Resource limits: no additional hardware; avoid giant monolithic Kira FireFly when possible, no fixed 12-hour cap by default on checkpointed native tasks, keep safety stops and storage guard (50 GB floor), no parallel heavy jobs. Do not delete/overwrite pinned artifacts. Use explicit source paths and exact hashes. When host execution unavailable, distinguish local tests and user-host results.
 
 This handoff supersedes the old 9ccc674 checkpoint-era handoff for current state. The earlier records remain authoritative for evidence lineage.
+
+
+### VP05 ④-6 sector237 three exact certificates actual PASS; focused last two continuation (2026-12-29 JST)
+
+Host log `log_three_loop_stage5_vp05_remaining_237_three_exact_certificate.txt` SHA256 `ba0a5b07e8f465ec0f89f86623d0d332c53b23357bb3ef68b48a3f136b1aba81`. Four unit tests PASS and terminal VP05_237_THREE_EXACT_CERTIFICATES_NOT_RETENTION, completed_residuals=1/completed_targets=3. Uploaded ZIP contains all four detailed proof files and five cumulative reports. Final `report_1798513879646346000.json` SHA256 `d878c84155585bb3ffd81a61b19148b508d1f8aa43e82c7d8ac6376d502e5a91`. All four host certificate_complete, source_replay_verified, independent_exact_combination_verified, candidate_only and both generic sample flags true; zero candidate relations; all detailed proof file hashes match final receipt; summaries, ordered source indices, unique in-range weight indices/counts, fingerprints and append-only inherited evidence pins checked locally. Host code_sha256 matches CRLF checkout of the pinned implementation. Full independent generic weighted arithmetic was performed on host, not rerun here; evidence remains conditional on pinned substitutions. No exact proof of global Closure yet.
+
+| Proof | Source count | Weighted support | Candidate terms | SHA256 |
+|---|---:|---:|---:|---|
+| Common R109 [2,0,1,1,0,1,1,0,0,0,0,0] | 945 | 945 | 5 | 52040599080a67bf883290f303b57936f8118059c9f69b2afa1f27ac8e1d6628 |
+| 237 A [1,0,1,1,0,1,1,2,0,0,0,0] | 5426 | 4990 | 21 | 1a51f1131d3f9fd66fc80af259d9918d150511cd4507b8a69380c4b42465f076 |
+| 237 B [1,0,2,1,0,1,1,1,0,-4,0,0] | 13950 | 13859 | 21 | 6495117fee3a1dced8c63498a39092df30229fe3a3ec351303261a1a2342d553 |
+| 237 C [1,0,2,1,0,1,1,1,0,0,0,0] | 5426 | 4990 | 21 | e6d3785f7aba3761a83cb66f48b4a3b622800269fa97857319d5ec9b86db7c57 |
+
+Fixed required-target coverage now:
+
+| Sector | Required | Exact or existing evidence | Remaining |
+|---:|---:|---:|---:|
+| 202 | 3 | 3 | 0 |
+| 203 | 5 | 5 | 0 |
+| 204 | 4 | 4 | 0 |
+| 228 | 2 | 2 | 0 |
+| 205 | 9 | 9 | 0 |
+| 206 | 2 | 2 | 0 |
+| 207 | 4 | 4 | 0 |
+| 229 | 15 | 15 | 0 |
+| 230 | 8 | 8 | 0 |
+| 231 | 5 | 5 | 0 |
+| 234 | 2 | 2 | 0 |
+| 237 | 9 | 8 | 1 |
+| 238 | 6 | 5 | 1 |
+| 239 | 4 | 4 | 0 |
+| Total | 78 | 76 | 2 |
+
+Coverage 97.4%, 12/14 direct/identity-complete (conditional204 included). Protected basis 63, formal S retention 0/14; registry 44/45 families, 70/72 diagrams unchanged. R109 is auxiliary, not a required target.
+
+New focused module `examples/three_loop_stage5_vp05_remaining_last_two_focused.py`, unit tests and guarded BAT. Pin final 237 receipt and four proof files plus sector237/238 point audit receipts and all inherited artifacts. Host checks actual 63 master identities and excludes already certified three targets from pivot queries; new 237 exact rules are substituted in addition to previous rules. Use only generic (1000037,13,23), (1000039,17,29), not exceptional d,z=(7,17). Reuse retained full IBP sources in each final target sector and proper subsectors; exact checked bounded self-maps of target/residual sectors. Focus original D237 and two lower229 numerator residuals; target238 and lower234 scalar/dotted residuals. If reusable sources and symmetry fail without candidate relations or singularities, generate at most 160 seeds per actual lower sector (229 or 234), actual residuals then nearest one/two-neighbor seeds, r<=9,s<=7, in 32-seed batches. No Kira/FireFly or rectangle expansion, no candidate pivots. New raw IBP rows saved in separate immutable SHA-pinned files before insertion. Re-evaluate target and residual source witnesses at both generic samples, replay modular weighted sums and example candidate relations, save exact maps and source refs. Once candidate relations or singularities appear, stop adding new symmetry/IBP batches and report diagnostics. clean_generic_screen is diagnostic only, no exact conclusion. Native resource guard and no fixed time cap. Each target sector emits independent report; no within-sector checkpoint/replay for focused modular run, interrupted sector can be rerun and prior raw artifacts retained. Local syntax PASS; 53 remaining-related unit tests and 4 guard tests PASS. Actual uploaded receipt exercised with 21 distinct support integrals locally; full 63 master manifest and host calculation verified at runtime, not available here. Next:
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_vp05_remaining_last_two_focused.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_remaining_last_two_focused.txt
+```
+
+Reports in `output/vp05_stage5_remaining_last_two_focused`; send both report JSONs and log. `--sector 237` or `--sector 238` reruns a single sector. If clean generic results, select small exact source certificates (residuals then direct original targets), independently verify QQ(d,z) weighted sums, and only then credit remaining 2 targets. If failure inspect actual generic residual rank/relations/seed diagnostics before expanding. On 78/78 audit formal S retention obligations and full Closure separately (step⑤), then official VP05 registration (step⑥) only if all gates pass. Preserve earlier pins, checkpoints and host proof files.
