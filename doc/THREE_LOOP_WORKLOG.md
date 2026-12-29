@@ -3311,3 +3311,22 @@ git pull --ff-only origin feature/master-basis-initiate-only
 .\run_three_loop_stage5_vp05_remaining_factorized_leaf_bridge.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_remaining_factorized_leaf_bridge.txt
 ```
 Return log and both report JSONs under `output/vp05_stage5_remaining_factorized_leaf_bridge`. Optional --sector 238/237. Preserve all generated artifacts.
+
+
+### VP05 ④-6 factorized-leaf outcome: 237 clean generic screen, shared lower completion for 238 (2026-12-30 JST)
+
+Host log `log_three_loop_stage5_vp05_remaining_factorized_leaf_bridge.txt` SHA256 `0a8ab7a4bf0fae7e47079276e5e17f395c44cef97fdaf049679dc5d4762453c8`. Four host unit tests PASS (10.631s), both prior full projected-source witness replays PASS (6608/9786 sources), 105 independent analytic IBP checks, no candidate relations at either generic point. Leaf bridge code SHA256 `d246ea8fe2d26c24753cfb75b8d16a1d3b11978bc8749ca2f1bc917dc3283535`; analytic code SHA256 `9e46f991a49cecfc3b9f9c0e1c5c9eac1a8c608cc709083431d6984047fff97a`.
+
+- 237 `report_1798526406889839500.json` SHA256 `6c6126624118daf4259323babcb76dd6ca1f0d34012a4c5377ff8342b6414539`: 6662 raw source rows, rank6382 at both points, 2270 selected source refs, 329 newly generated sector228 seeds in 9 immutable stages. Four analytic rules. A-B form 12 candidate terms, composed original target21 candidate terms, zero free terms at both points, clean_generic_screen=true; prior upper form still conditional. No exact certificate or registration credit yet.
+- 238 `report_1798526270537680900.json` SHA256 `872952c9bb3b0ba82e00d8b91160f1fd58b99e1b8adea6459c19f03a16213d16`: 4063 raw source rows, rank3702 at both points, 827 selected source refs, 27 new sector236 seeds/405 rows in pinned `sector238_localized_1798526262235506200.json` (SHA256 `de476c5cee6f5d123e38025169d304c5b1c690e6d2c2280f76a2b6348f9a58b5`). Both free236 terms eliminated; resulting free support 204:5,228:15 at both points (39 total incl19 candidates). The previous planner stopped because only236 was eligible; these are 20 free columns, not 20 new masters. clean_generic_screen=false.
+
+Coverage remains 76/78 required targets (237 8/9; 238 5/6), protected63, formal S retention0/14, registry44/45 families70/72 diagrams. 237 is now candidate-only at both finite-field points but not a generic exact proof over Q(d,z).
+
+Implemented `examples/three_loop_stage5_vp05_remaining_shared_lower_completion.py`, matching unit tests and launcher. Pin both actual leaf receipts and all their prior dependencies; independently replay the latest 238 localized witness (827 selected raw rows) from the pinned prior joint remainder after the analytic substitutions, rather than redoing the large joint echelon. Explicitly mark prior joint form conditional; record new witness from the actual 20-free-column lower remainder. Reuse raw sector228 IBP rows from 237's nine new stages first, then retained raw sources in 204/228 and descendants, plus previous bridge rows. Do not use any sampled 237 reduction as an exact replacement rule. Deduplicate seed/derivative pairs, protect 63 candidates, detect candidate relations and independently replay the new modular source combination at both points. If needed, generate only actual free columns in the permitted lower masks and neighbors, up to480 new seeds in batches40 with immutable checkpoint stages and native resource guard. Local actual receipt hashes, source counts, scope and pin consistency verified; previous host CRLF code hashes reproduced; 74 related unit tests +4 native resource guard tests PASS, compilation PASS. Full host integration is untested here because source artifacts are on the user's workstation.
+
+Run:
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_vp05_remaining_shared_lower_completion.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_remaining_shared_lower_completion.txt
+```
+Return log and report JSON under `output/vp05_stage5_remaining_shared_lower_completion`. Preserve all previous receipts, raw source and checkpoint artifacts. If 238 becomes candidate-only, proceed to exact symbolic certificates for both outstanding original targets (including 237 upper combination and each cut/lower/analytic lift, not merely modular replay), then whole Closure audit and formal VP05 registration. Do not credit diagnostic screens as exact or change registry beforehand.
