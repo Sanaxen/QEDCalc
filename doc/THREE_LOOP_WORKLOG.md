@@ -3115,3 +3115,51 @@ git pull --ff-only origin feature/master-basis-initiate-only
 ```
 
 Send final small cumulative report and log; preserve detailed proof files. Upon three proofs independently passing, coverage 76/78 (97.4%): one 237 and one 238 outstanding. Full Closure/promotion still pending; no registry insertion.
+
+
+## Session handoff — QEDCalc 性能向上案36 → 次セッション (2026-12-29 JST)
+
+Branch: `feature/master-basis-initiate-only`; this file is canonical. Previous handoff commit `9ccc674`; latest implementation/worklog commit before this handoff `1989115116c3e8fbe37713540c10b0032bcaf672`. User will run the current BAT and move to a new conversation. No terminal result from that run has been received; do not infer completion.
+
+### Current stage and evidence boundaries
+
+- 72/72 canonical topology confirmation, 45 canonical families. Registry **44/45 families, 70/72 diagrams**; remaining VP05_full (VP05/VP06); protected candidate basis 63. Previous r direction evidence reused; d direction handled. VP03 mathematical follow-up is separate, not a reason to conflate VP05 registration with the full final physics result.
+- Overall sequence ① historical r9s5d2 evidence review, ② incorporate prior successful results, ③ d-direction remaining7, ④ s-direction remaining14 (current), ⑤ global Closure and pre-registration audit, ⑥ official VP05 registration if all gates pass.
+- ④-1 checkpoint resume, ④-2 all 22,413 source calculations, ④-3 exact U,V, ④-4 independent audit all completed. U,V report `report_1798037986743727600.json` and independent `report_1798387861997445800.json` (VP05_UV_INDEPENDENT_CONDITIONAL_EXACT_AUDIT_PASS): 22,413/22,413, prior certified7817, scoped source rank30230, source span equality, both U,V exact audited. ④-5 residual zero for the scoped ten-rule conditional composition, not global Closure. Diagnostic64 candidate-only at two points with rank0, not all64 generic independent exact proofs. ④-6 evidence linkage and remaining direct target certificates ongoing. Historical 530 union targets and 63 current closure targets are distinct; current 78 target slice in 14 S-gap sectors is not all 530. Formal S retention remains 0/14; do NOT equate target coverage to seed-cone retention or registry promotion.
+- This session achieved exact conditional target coverage from 58/78 to 73/78: 206 +1, 230 +5, 229 +9. Prior 204 affine evidence already included in 58. 229 exact final receipt report_1798505508800965100.json (2 common + 9 required all audited), 230 final receipt report_1798501530816680000.json (1 common + 3 final targets) plus earlier two certificates. All detailed host evidence and checkpoints must remain intact.
+
+| Sector | Required | Exact or existing evidence | Remaining |
+|---:|---:|---:|---:|
+| 202 | 3 | 3 | 0 |
+| 203 | 5 | 5 | 0 |
+| 204 | 4 | 4 | 0 |
+| 228 | 2 | 2 | 0 |
+| 205 | 9 | 9 | 0 |
+| 206 | 2 | 2 | 0 |
+| 207 | 4 | 4 | 0 |
+| 229 | 15 | 15 | 0 |
+| 230 | 8 | 8 | 0 |
+| 231 | 5 | 5 | 0 |
+| 234 | 2 | 2 | 0 |
+| 237 | 9 | 5 | 4 |
+| 238 | 6 | 5 | 1 |
+| Total | 78 | 73 | 5 |
+
+### In-flight computation (do not start a duplicate)
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_vp05_remaining_237_three_exact_certificate.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_remaining_237_three_exact_certificate.txt
+```
+
+Expected status VP05_237_THREE_EXACT_CERTIFICATES_NOT_RETENTION, completed_residuals=1, completed_targets=3, all certificate_complete/source_replay_verified/independent_exact_combination_verified/candidate_only true, both generic sample matches, zero candidate_relations. Report output directory `output/vp05_stage5_remaining_237_three_exact_certificate`. User sends latest cumulative report and log; all four detailed proof JSONs and checkpoint must stay on PC. Same command resumes a verified completed-proof prefix; no intra-proof checkpoint, a partly completed proof is redone. Use a distinct Tee log filename on retry to preserve prior logs. No fixed time ceiling, native SSD/commit safety guard. Do not modify fingerprinted code during run, do not delete old outputs; ensure the old process is fully exited before resuming. Only claim verified results based on terminal log/report. If interrupted or failure, inspect actual checkpoint/receipt and fail-closed gate; preserve all evidence and do not count incomplete proofs. Local tests 69 run/68 PASS/1 skip; actual host calculation yet unverified.
+
+### Next work after receipt
+
+1. Verify receipt/hash/log, proof artifact inventory and scope against pinned inputs; if all three new required targets independently pass, update 237 to 8/9 and total 76/78 (97.4%). A common residual is auxiliary and not an extra required target. If partial, credit only completed independent target proofs, not residual or finite-field witnesses.
+2. Remaining target 237 D=[2,0,1,1,0,1,1,1,0,-4,0,0]. Two generic lower 229 numerator residuals [2,0,1,0,0,1,1,2,0,-3,0,0] and [2,0,1,0,0,1,2,1,0,-3,0,0]. 238 target [0,1,2,1,0,1,1,1,0,0,0,0], common unresolved lower 234 residual [0,2,0,1,0,1,1,1,0,0,0,0]; more dotted 234 residual [0,2,0,1,0,2,1,2,0,0,0,0] reduces to it at generic samples. Reuse certified source inventory, focus on actual residuals, small targeted IBP/symmetry expansions only if needed; never assume missing reduction from finite-field result.
+3. Avoid exceptional (d,z)=(7,17): generic points (p,d,z)=(1000037,13,23),(1000039,17,29), both have zero candidate relations for selected systems. Same special d,z with alternate prime reproduces exceptional behavior, does not establish precise cause or generic rank. Never pivot on protected candidates. Use exact QQ(d,z) source certificate plus independent weighted replay, provenance and SHA256. Current chosen R109 auxiliary [2,0,1,1,0,1,1,0,0,0,0,0] uses identical 945 sources at both generic points; see last section for input SHA/source map.
+4. On 78/78, integrate actual direct evidence and all relevant pinned diagnostic/union provenance, audit *formal* S retention obligations separately (currently0/14) and full Closure including 63 candidate stability, all relevant targets and independent evidence. Proceed step⑤, only then step⑥ formal registry 45/45 families and72/72 diagrams if all gates pass. Do not declare proof of full rank/closure from target coverage alone. VP03 additional mathematical review remains separate follow-up, review canonical record before deciding course.
+5. Standard project policy: implementation, validation, commit and canonical worklog update together; retain original table and fixed denominator. Resource limits: no additional hardware; avoid giant monolithic Kira FireFly when possible, no fixed 12-hour cap by default on checkpointed native tasks, keep safety stops and storage guard (50 GB floor), no parallel heavy jobs. Do not delete/overwrite pinned artifacts. Use explicit source paths and exact hashes. When host execution unavailable, distinguish local tests and user-host results.
+
+This handoff supersedes the old 9ccc674 checkpoint-era handoff for current state. The earlier records remain authoritative for evidence lineage.
