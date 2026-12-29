@@ -3381,3 +3381,19 @@ git pull --ff-only origin feature/master-basis-initiate-only
 .\run_three_loop_stage5_vp05_remaining_final_upper_exact_resume.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_remaining_final_upper_exact_resume.txt
 ```
 Expected `VP05_UPPER_RESUME_CHECKPOINT_CANDIDATES` shows saved prefix357 (or other validated prefix), and original verified solver skips already saved blocks. Return resume log and final report under unchanged `output/vp05_stage5_remaining_final_upper_exact`. On complete true, proceed to global Closure audit and formal VP05 registration.
+
+
+### VP05 final upper resume restored prefix357; nonrecursive checkpoint coefficient decoding (2026-12-30 JST)
+
+Host log `log_three_loop_stage5_vp05_remaining_final_upper_exact_resume.txt` SHA256 `cee1f1d4806a7a9c639c1d9f8613e91c853afa7bdae8faa9a48616a263ec1e96`. Host13 tests PASS. Confirmed existing checkpoint `sector237_1_cd71c3a033647d465bb690d5126a1aaae97562f1904d979eadb783a233a6fb01_checkpoint.json` fingerprint `cd71c3a033647d465bb690d5126a1aaae97562f1904d979eadb783a233a6fb01`, done357/1432,14 parts. All21736 source rows and identical block plan reconstructed. During restore of saved weight JSON at original upper line370, original SymPy parse/sympify/compile path raised `RecursionError: maximum recursion depth exceeded during compilation`. Not a mathematical failure or memory-cap failure (last process private commit ~778MB, system commit available22.15GB). No new block attempted; saved prefix remains intact. Exact coverage77/78, modular78/78, protected63; no registry change.
+
+Implemented `examples/three_loop_stage5_vp05_exact_checkpoint_parse.py` and separate `examples/three_loop_stage5_vp05_remaining_final_upper_exact_resume_parse.py` wrapper + tests + launcher. Parse expanded canonical QQ(d,z) rational text directly, iteratively using integer/rational monomial coefficient dictionaries; no AST compilation, eval or recursive expression tree. For checkpoint one-index weights only, construct exact sparse numerator/denominator pairs without unnecessary Python polynomial GCD; immediately hand each pair individually to native FLINT adapter using streaming items iterator. No change to numerical coefficients, proof algorithm, original proof file hash, original checkpoint/index/part hashes or memory safety policy. Other short coefficients continue the original decoder; large expanded generic coefficient rows are canonically normalized. Original exact solver independently verifies all checkpoint block equations and the final full-source combination, so decoding cannot waive proof criteria. Reject unsupported or malformed large expressions and duplicate/zero weights.
+
+Actual failing expression recovered from transformed-code traceback (removed PowerShell hard wrapping and converted Integer tokens):391896 characters,3761 numerator and2236 denominator monomials; sparse parser PASS locally. Synthetic12000-monomial test and canonical rational sign/fraction/zero-denominator/duplicate checks PASS. Local22 focused tests PASS (5 new parser,7 resume,6 composition,4 native guard). Isolated host FLINT resume path not executed locally; actual checkpoint files only on host. Scope remains prior8GiB process cap with system/disk reserve intact. Original proof source and solver remain unchanged, so deterministic checkpoint fingerprint unchanged.
+
+Execute new parser-resume launcher:
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_vp05_remaining_final_upper_exact_resume_parse.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_remaining_final_upper_exact_resume_parse.txt
+```
+Preserve existing output artifacts. Expect `VP05_UPPER_RESUME_ITERATIVE_CHECKPOINT_DECODE`, candidate checkpoint357 and original plan, then restored block verification and continuation. Return log and final report under unchanged `output/vp05_stage5_remaining_final_upper_exact`. No registration credit until complete true.
