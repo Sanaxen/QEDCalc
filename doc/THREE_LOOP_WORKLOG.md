@@ -3503,3 +3503,17 @@ git pull --ff-only origin feature/master-basis-initiate-only
 .\run_three_loop_stage5_vp05_s_candidate_symbols.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_s_candidate_symbols.txt
 ```
 Return log and report in output/vp05_stage5_s_candidate_symbols. Optional --sector 230 --seconds 1200 for targeted unfinished calculation after reviewing. Formal S retention0/14 remains, stage④ 78/78 exact targets unchanged, stage⑤ ongoing, 44/45 families and70/72 figures, no registry edits. Do not treat principal symbol ranks as final promotion receipts.
+
+
+### VP05 Stage⑤ principal-symbol pilot host preflight sign-convention correction (day 80)
+
+Actual host log SHA256 `391aa400e8736b3e94a82cc38dcb37f0708e4c4210c230fb73d971d2d64b4c36`. Three tests PASS (0.459s) but main stopped at "Canonical twelve-line geometry" before any Singular job/report. Cause reproduced locally using actual repository `data/three_loop_topologies.json` from branch commit 5c916c15e077d6337edcedd7a9d0059fc8b4ea3b, blob 57d6655c526f69d8ec29ec52611f53ed55758237: actual `build_family_spec("VP05_full")` uses Kira `_normalize_vector_sign` on physical line vectors 1,2,3,4, giving k-p-q, k+l-p-q, k+l-p, l-p instead of their negatives in LP graph convention. Squared propagator momenta and masses are identical, other8 lines identical. Earlier preflight incorrectly required directed vector equality. This is not a mathematical discrepancy, no result was generated and no prior evidence affected.
+
+Fixed comparison to require exact ordered twelve-line mass and linear momentum equality up to whole-vector sign only, reject partial sign, permutation, mass change, or additive residual. Log and report explicit sign-flip lines. Verified actual canonical registry build locally: representative VP05, flips [1,2,3,4]. Four unit tests PASS including real Kira normalization and rejection cases, all14 sector scripts generated from audited candidate keys; no change to principal-symbol polynomial or script generator. Local WSL Singular not available, actual solver execution still pending. No formal retention or registry changes.
+
+Retry same BAT (new log name to preserve failing original):
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_vp05_s_candidate_symbols.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_s_candidate_symbols_retry.txt
+```
+Return log and report if produced. Guard and mathematical diagnostic scope unchanged. Stage④78/78, stage⑤ ongoing, 44/45 families,70/72 figures.

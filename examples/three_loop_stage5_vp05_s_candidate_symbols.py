@@ -37,6 +37,26 @@ def full_geometry():
     return rows+auxrows,lp.MASSES+(False,)*4
 
 
+def verify_canonical_geometry(props):
+    """Compare ordered squared momenta, allowing only a whole-vector sign."""
+    rows,masses=full_geometry()
+    names=sp.symbols("k l r p q")
+    require(len(props)==len(rows)==12,"Canonical twelve-line count")
+    flips=[]
+    for i,(prop,expected,massive) in enumerate(zip(props,rows,masses),1):
+        require(prop.mass==("m2" if massive else "0"),f"Canonical line {i} mass")
+        expr=sp.expand(sp.sympify(prop.momentum))
+        actual=tuple(expr.coeff(k) for k in names)
+        require(sp.expand(expr-sum(c*k for c,k in zip(actual,names)))==0,
+                f"Canonical line {i} linear momentum")
+        require(any(expected),f"Canonical line {i} zero momentum")
+        neg=tuple(-c for c in expected)
+        require(actual==expected or actual==neg,
+                f"Canonical line {i} squared momentum: actual {actual}, expected +/-{expected}")
+        if actual==neg:flips.append(i)
+    return flips
+
+
 def extended_polynomial(ids,x,z,geometry):
     vectors,masses=geometry
     L=sp.Matrix([vectors[i][:3] for i in ids]);E=sp.Matrix([vectors[i][3:] for i in ids])
@@ -153,11 +173,10 @@ def main():
         and source["sector230"]==euler.exact_euler() and source["formal_s_retention"]==0,"Euler evidence")
     manifest=link.load_pin(link.MANIFEST,link.MANIFEST_SHA);masters=link.keys(manifest["candidate_masters"])
     require(len(masters)==63 and {s:sum(link.sector(k)==s for k in masters) for s in lp.EXPECTED}==lp.EXPECTED,"Manifest membership")
-    # Independently compare all12 canonical propagator coordinates.
-    names=sp.symbols("k l r p q")
+    # Squared momenta are unchanged by the Kira whole-vector sign convention.
     props=build_family_spec("VP05_full").propagators
-    require((tuple(tuple(sp.sympify(p.momentum).coeff(x) for x in names) for p in props),
-        tuple(p.mass=="m2" for p in props))==full_geometry(),"Canonical twelve-line geometry")
+    flips=verify_canonical_geometry(props)
+    print("VP05_SYMBOL_CANONICAL_GEOMETRY",json.dumps(dict(verified_lines=12,sign_flipped_lines=flips)),flush=True)
     w.j.check_host();no_wsl_solver_or_guard();ROOT.mkdir(exist_ok=True)
     curve=curve_symbol_rank(sorted(k for k in masters if link.sector(k)==230))
     print("VP05_SYMBOL_230_CURVE",json.dumps(curve),flush=True)
@@ -197,7 +216,7 @@ def main():
     dest=ROOT/f"report_{time.time_ns()}.json"
     with dest.open("x",encoding="utf-8") as f:json.dump(dict(status=STATUS,records=records,planned=len(sectors),
         completed=sum(r["complete"] for r in records),full_scheme_rank=sum(r.get("full_scheme_rank",False) for r in records),
-        full_regular_rank=sum(r.get("full_regular_rank",False) for r in records),euler_sha256=EULER_SHA,sector230_curve_symbols=curve,
+        full_regular_rank=sum(r.get("full_regular_rank",False) for r in records),euler_sha256=EULER_SHA,sector230_curve_symbols=curve,canonical_sign_flipped_lines=flips,
         concrete_candidate_independence_proven=False,formal_s_retention=0,full_closure_proven=False,promotion_ready=False),f,indent=2)
     print(STATUS,str(dest),time.monotonic()-start,flush=True)
 

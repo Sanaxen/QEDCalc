@@ -7,6 +7,21 @@ class SymbolTests(unittest.TestCase):
         rows,masses=m.full_geometry()
         self.assertEqual(rows[8:],((1,-1,0,0,0),(0,1,-1,0,0),(0,0,1,1,0),(0,0,1,0,1)))
         self.assertEqual(masses[8:],(False,)*4)
+    def test_canonical_signed_geometry(self):
+        from three_loop.master_basis_api import PropagatorSpec,_vector_to_kira
+        rows,masses=m.full_geometry()
+        names=sp.symbols("k l r p q")
+        props=[PropagatorSpec(_vector_to_kira(dict(zip(map(str,names),row))),
+                  "m2" if massive else "0") for row,massive in zip(rows,masses)]
+        self.assertEqual(m.verify_canonical_geometry(props),[1,2,3,4])
+        wrong=list(props);wrong[0]=PropagatorSpec("k+p+q","m2")
+        with self.assertRaises(RuntimeError):m.verify_canonical_geometry(wrong)
+        wrong=list(props);wrong[0]=PropagatorSpec(props[0].momentum,"0")
+        with self.assertRaises(RuntimeError):m.verify_canonical_geometry(wrong)
+        wrong=list(props);wrong[0],wrong[1]=wrong[1],wrong[0]
+        with self.assertRaises(RuntimeError):m.verify_canonical_geometry(wrong)
+        wrong=list(props);wrong[0]=PropagatorSpec(props[0].momentum+"+1","m2")
+        with self.assertRaises(RuntimeError):m.verify_canonical_geometry(wrong)
     def test_230(self):
         keys=[(0,1,1,-1,0,1,1,1,0,0,0,0),(0,1,1,0,-1,1,1,1,0,0,0,0),(0,1,1,0,0,1,1,1,0,0,0,0)]
         x,z,G,v=m.symbols(230,keys)
