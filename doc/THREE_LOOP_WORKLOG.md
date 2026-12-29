@@ -3397,3 +3397,19 @@ git pull --ff-only origin feature/master-basis-initiate-only
 .\run_three_loop_stage5_vp05_remaining_final_upper_exact_resume_parse.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_remaining_final_upper_exact_resume_parse.txt
 ```
 Preserve existing output artifacts. Expect `VP05_UPPER_RESUME_ITERATIVE_CHECKPOINT_DECODE`, candidate checkpoint357 and original plan, then restored block verification and continuation. Return log and final report under unchanged `output/vp05_stage5_remaining_final_upper_exact`. No registration credit until complete true.
+
+
+### VP05 final upper parser-resume progressed; fix effective memory guard ownership (2026-12-30 JST)
+
+Host log `log_three_loop_stage5_vp05_remaining_final_upper_exact_resume_parse.txt` SHA256 `d519c19da1d3f689588a2ea10d046929741b5e2fd3af8774e55757d987fbeb54`: host18 tests PASS; nonrecursive coefficient decoder restored the original fingerprint `cd71c3a033647d465bb690d5126a1aaae97562f1904d979eadb783a233a6fb01` prefix357/1432 and verified it. Reconstructed21736 source rows, same plan. Logged new checkpoints400,415,446,450,500,550 (16424 weights). Block index593 (643 rows) solved/verified; original line405 raised process_memory **after** atomic checkpoint replacement, implying saved prefix594/1432 (confirm via next inventory, not yet independently read). No generic target certificate or registry credit yet. Last sample private commit2464059392 bytes, peak2664259584, system commit available20003217408, physical available18566774784, disk free about188GB; native elapsed~782s. No host reserve exhaustion or mathematical failure reported.
+
+Root cause: w.j is the nuisance_frontier facade, which copies PROCESS_CAP but re-exports snap.f.check_host/enforce_host from dot_focus. Previous resume changed the facade constant only, so real enforcer still stopped at2GiB. Scope now verifies actual function identity/globals, modifies both facade and defining module PROCESS_CAP to8GiB, restores both in finally, preserves2GiB system commit reserve and50GB disk guard, retains >=10GiB initial headroom. Actual enforcer must pass a synthetic3GiB sample, reject8GiB and reject low host commit before proof starts; logs VP05_UPPER_RESUME_EFFECTIVE_BUDGET with effective owner and guard_probes_pass. Stop telemetry now records effective process cap. Original proof and exact-block solver unchanged; original proof SHA256 verified. Local23 focused tests PASS (8 resume incl re-export fixture,6 composition,5 parser,4 native guard), additionally original dot_focus function bodies exercised in isolated namespace with re-export shape PASS. New full import-chain regression is included for Windows host; local partial source checkout cannot import complete witness dependency chain, so that test was not run successfully locally. No certificate claims from tests; host run is necessary.
+
+Resume with same parser launcher; do not delete existing output or alter proof source:
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_vp05_remaining_final_upper_exact_resume_parse.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_remaining_final_upper_exact_resume_parse_retry.txt
+```
+
+Expect checkpoint inventory prefix594 if saved as inferred, effective owner dot_focus and process cap8589934592, then verified replay and continued blocks through1432. Return retry log and final report. Exact mandatory coverage77/78, modular78/78, protected63, registry44/45 families and70/72 diagrams unchanged. Full-source replay and exact opposite-coefficient composition must pass before global Closure audit and VP05 formal registration.

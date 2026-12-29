@@ -21,13 +21,23 @@ def scoped_budget(guard,emit=print,clock=time.monotonic):
     """Raise only this process's cap; preserve host commit guard and restore."""
     old_cap=guard.PROCESS_CAP
     old_check=guard.check_host
-    if old_cap!=OLD_CAP or guard.COMMIT_RESERVE!=2*GIB:
-        raise RuntimeError("Unexpected original upper memory policy")
+    # nuisance_frontier re-exports dot_focus.check_host/enforce_host.
+    # Assigning its PROCESS_CAP alone does not change the function globals.
+    checker_globals=old_check.__globals__
+    enforce=checker_globals.get("enforce_host")
+    owner=getattr(enforce,"__globals__",None)
+    if (owner is None or enforce is not guard.enforce_host
+            or owner is not checker_globals or owner.get("check_host") is not old_check
+            or owner.get("Cap") is not guard.Cap
+            or old_cap!=OLD_CAP or owner.get("PROCESS_CAP")!=OLD_CAP
+            or guard.COMMIT_RESERVE!=2*GIB or owner.get("COMMIT_RESERVE")!=2*GIB):
+        raise RuntimeError("Unexpected original upper memory policy or guard binding")
     initial=old_check()
     if initial["system_commit_available_bytes"]<UPPER_CAP+guard.COMMIT_RESERVE:
         raise guard.Cap("upper_resume_initial_commit_headroom")
     emit("VP05_UPPER_RESUME_BUDGET "+json.dumps(dict(old_process_cap=old_cap,
         process_cap=UPPER_CAP,commit_reserve=guard.COMMIT_RESERVE,
+        effective_cap_owner=owner.get("__name__"),
         initial=initial)),flush=True)
     last=[-float("inf")]
     def check():
@@ -35,20 +45,36 @@ def scoped_budget(guard,emit=print,clock=time.monotonic):
             v=old_check()
         except guard.Cap as exc:
             emit("VP05_UPPER_RESUME_MEMORY_STOP "+json.dumps(dict(reason=str(exc),
-                sample=guard.memory_sample())),flush=True)
+                effective_process_cap=owner["PROCESS_CAP"],sample=guard.memory_sample())),flush=True)
             raise
         now=clock()
         if now-last[0]>=60:
             emit("VP05_UPPER_RESUME_MEMORY "+json.dumps(v),flush=True)
             last[0]=now
         return v
-    guard.PROCESS_CAP=UPPER_CAP
-    guard.check_host=check
     try:
+        owner["PROCESS_CAP"]=UPPER_CAP
+        guard.PROCESS_CAP=UPPER_CAP
+        guard.check_host=check
+        # Exercise the real enforcer without consuming memory; a 3GiB
+        # sample must pass, 8GiB must fail, and the host reserve must hold.
+        sample=dict(initial,private_commit_bytes=3*GIB,working_set_bytes=3*GIB)
+        enforce(sample)
+        for probe,reason in (
+            (dict(sample,private_commit_bytes=UPPER_CAP),"process_memory"),
+            (dict(sample,system_commit_available_bytes=GIB),"host_commit_reserve")):
+            try:enforce(probe)
+            except guard.Cap as exc:
+                if str(exc)!=reason:raise
+            else:raise RuntimeError("Effective upper memory guard probe failed: "+reason)
+        emit("VP05_UPPER_RESUME_EFFECTIVE_BUDGET "+json.dumps(dict(
+            owner=owner.get("__name__"),process_cap=owner["PROCESS_CAP"],
+            commit_reserve=owner["COMMIT_RESERVE"],guard_probes_pass=True)),flush=True)
         yield
     finally:
         guard.check_host=old_check
         guard.PROCESS_CAP=old_cap
+        owner["PROCESS_CAP"]=OLD_CAP
 
 def checkpoint_inventory(root):
     items=[]
