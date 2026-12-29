@@ -3313,7 +3313,7 @@ git pull --ff-only origin feature/master-basis-initiate-only
 Return log and both report JSONs under `output/vp05_stage5_remaining_factorized_leaf_bridge`. Optional --sector 238/237. Preserve all generated artifacts.
 
 
-### VP05 ④-6 factorized-leaf outcome: 237 clean generic screen, shared lower completion for 238 (2026-12-30 JST)
+### VP05 ④-6 factorized-leaf outcome: 237 clean generic screen, shared lower completion for 238 (2026-12-29 JST)
 
 Host log `log_three_loop_stage5_vp05_remaining_factorized_leaf_bridge.txt` SHA256 `0a8ab7a4bf0fae7e47079276e5e17f395c44cef97fdaf049679dc5d4762453c8`. Four host unit tests PASS (10.631s), both prior full projected-source witness replays PASS (6608/9786 sources), 105 independent analytic IBP checks, no candidate relations at either generic point. Leaf bridge code SHA256 `d246ea8fe2d26c24753cfb75b8d16a1d3b11978bc8749ca2f1bc917dc3283535`; analytic code SHA256 `9e46f991a49cecfc3b9f9c0e1c5c9eac1a8c608cc709083431d6984047fff97a`.
 
