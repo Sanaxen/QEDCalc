@@ -36,6 +36,21 @@ class TruncatedUnionTests(unittest.TestCase):
         bad=set(targets);bad.remove(next(iter(targets-masters)));bad.add((4,)+(0,)*11)
         with self.assertRaises(RuntimeError):m.plan(bad,masters)
 
+    def test_wider_plan(self):
+        targets={tuple([1]+list(v)+[0]*7) for v in itertools.product(range(-3,3),repeat=4)
+                 if sum(max(0,-x) for x in v)<=6 and sum(max(0,x-1) for x in v)<=2}
+        targets=set(sorted(targets)[:530]);masters=set(sorted(targets)[:63])
+        item=m.plan(targets,masters,{218:5})
+        wider,increased=m.wider_plan(item,targets,masters)
+        self.assertEqual(wider["l"],2)
+        self.assertEqual(wider["explicit_s_caps"],item["explicit_s_caps"])
+        self.assertEqual(wider["mandatory"],item["mandatory"])
+        self.assertEqual(wider["preferred"],item["preferred"])
+        self.assertGreater(wider["truncated_seed_estimate"],item["truncated_seed_estimate"])
+        self.assertTrue(increased)
+        self.assertIn("l: 2",m.render_jobs(wider))
+        with self.assertRaises(RuntimeError):m.wider_plan(wider,targets,masters)
+
     def test_refinement_caps(self):
         item={"l":4,"explicit_s_caps":{"90":3,"116":5,"255":6}}
         def seed(sec,s):

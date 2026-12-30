@@ -19,6 +19,12 @@ STATUS="VP05_S_TRUNCATED_UNION_NOT_STANDARD_RETENTION"
 PROJECT=ROOT/"kira_vp05_full_stage5_truncated_union_r8s6d2_l4"
 LOG="vp05_s_truncated_union.log"
 REFINED_PROJECT=ROOT/"kira_vp05_full_stage5_truncated_union_r8s6d2_l4_refine1"
+WIDER_PROJECT=ROOT/"kira_vp05_full_stage5_truncated_union_r8s6d2_l2"
+REFINED_REPORT=ROOT/"vp05_stage5_s_truncated_union"/"report_1798594108813165800.json"
+REFINED_REPORT_SHA="fd2886b79d84aa02ff2fee3b55a8f859056e6b66407da8b2847011db32efe9f8"
+REFINED_MASTER_SHA="788b88f3dc9dc4a945c3c0dd05434e0f41948748111bae677f20a6524fa40ae3"
+REFINED_GUARD_SHA="5d29268a3c92f77c1bbc4c09cb505c2f9b8ca5b8269a1fcdc4d2a1d43384226d"
+REFINED_LOG_SHA="5530c0c8548234fecfa00e676c231449a3a47226558e2af23752f6df93bdbfdc"
 PRIOR_REPORT=ROOT/"vp05_stage5_s_truncated_union"/"report_1798593306584253400.json"
 PRIOR_MASTER_SHA="1c9a1809443a95a07ffa73d51b6cbe88731ccd0a2688d24f13ca3292d228dd91"
 PRIOR_GUARD_SHA="ba261ac5c8f5317868987f48de90468ab73518c71823e58b23d82ccef4ae8e75"
@@ -77,7 +83,8 @@ def inventory(rows):
     return {"selected":len(rows),"kinds":dict(counts),"raw":counts["ibp"]+counts["raw_ibp"],
             "outside_r8s6d2":outside,"max_rsd":maxima}
 
-def plan(targets,masters,refinement=None):
+def plan(targets,masters,refinement=None,l=4):
+    require(type(l) is int and 0<=l<=4,"Truncation parameter")
     require(len(targets)==530 and len(masters)==63 and masters<=targets,"Union scope")
     overrides={255:6}
     for k in targets:
@@ -88,7 +95,7 @@ def plan(targets,masters,refinement=None):
     for sec,s in (refinement or {}).items():
         require(type(sec) is int and 0<sec<=255 and type(s) is int and 1<=s<=6,"Refinement cap")
         overrides[sec]=max(overrides.get(sec,0),s)
-    def cap(sec):return min(6,max(1,sec.bit_count()-4+1,overrides.get(sec,0)))
+    def cap(sec):return min(6,max(1,sec.bit_count()-l+1,overrides.get(sec,0)))
     require(all(rsd(k)[1]<=cap(sector(k)) for k in targets),"Truncation removed mandatory seed")
     def estimate(truncated):
         total=0
@@ -96,7 +103,7 @@ def plan(targets,masters,refinement=None):
             t=sec.bit_count();s=cap(sec) if truncated else 6
             total+=sum(math.comb(d+t-1,t-1) for d in range(min(2,8-t)+1))*math.comb(12-t+s,12-t)
         return total
-    return {"seed":[8,6,2],"l":4,"explicit_s_caps":{str(s):v for s,v in sorted(overrides.items())},
+    return {"seed":[8,6,2],"l":l,"explicit_s_caps":{str(s):v for s,v in sorted(overrides.items())},
             "mandatory":[fmt(k) for k in sorted(targets)],"preferred":[fmt(k) for k in sorted(masters)],
             "untruncated_seed_estimate":estimate(False),"truncated_seed_estimate":estimate(True)}
 
@@ -121,6 +128,28 @@ def verified_refinement(item,detail):
     require(len(extras)==909 and collections.Counter(sector(k) for k in extras)==PRIOR_EXTRA_COUNTS,
             "Prior extra inventory mismatch")
     return refinement_caps(item,extras)
+
+def verify_refined_match(item,detail):
+    require(item["l"]==4 and item["truncated_seed_estimate"]==310664
+            and len(item["mandatory"])==530 and len(item["preferred"])==63,"Refined plan scope")
+    require(detail["actual_count"]==63 and detail["exact_set_match"] is True
+            and detail["extra"]==detail["missing"]==[]
+            and detail["master_sha256"]==REFINED_MASTER_SHA
+            and detail["guard_sha256"]==REFINED_GUARD_SHA
+            and detail["log_sha256"]==REFINED_LOG_SHA,"Refined master match receipt")
+
+def wider_plan(item,targets,masters):
+    caps={int(sec):v for sec,v in item["explicit_s_caps"].items()}
+    wider=plan(targets,masters,caps,l=2)
+    require(wider["mandatory"]==item["mandatory"] and wider["preferred"]==item["preferred"]
+            and wider["explicit_s_caps"]==item["explicit_s_caps"]
+            and wider["seed"]==item["seed"] and wider["l"]<item["l"],"Nested seed input mismatch")
+    def cap(sec,p):
+        return min(6,max(1,sec.bit_count()-p["l"]+1,p["explicit_s_caps"].get(str(sec),0)))
+    increases=[sec for sec in range(1,256) if cap(sec,wider)>cap(sec,item)]
+    require(all(cap(sec,wider)>=cap(sec,item) for sec in range(1,256))
+            and bool(increases) and wider["truncated_seed_estimate"]>item["truncated_seed_estimate"],"Non-nested seed")
+    return wider,increases
 
 def render_jobs(item):
     lines=["jobs:","  - reduce_sectors:","      reduce:"]
@@ -192,7 +221,7 @@ def run(args):
     no_wsl_solver_or_guard()
     project=PROJECT
     prior=None
-    if args.refine_l4:
+    if args.refine_l4 or args.wider_l2:
         prior_state,prior_detail=state(PROJECT,item,api)
         require(prior_state=="COMPLETED","Prior trial not complete")
         caps=verified_refinement(item,prior_detail)
@@ -208,6 +237,24 @@ def run(args):
                "refinement_caps":caps,"master_sha256":PRIOR_MASTER_SHA}
         item=plan(targets,masters,caps)
         project=REFINED_PROJECT
+    if args.wider_l2:
+        refined_state,refined_detail=state(REFINED_PROJECT,item,api)
+        require(refined_state=="COMPLETED","Refined trial not complete")
+        verify_refined_match(item,refined_detail)
+        match=read(link.bind(pins,REFINED_REPORT,REFINED_REPORT_SHA))
+        require(match["state"]=="COMPLETED" and match["status"]==STATUS
+                and match["plan"]==item and match["detail"]==refined_detail
+                and match["full_closure_proven"] is False,"Refined report mismatch")
+        for f,h in ((Path(refined_detail["master_source"]),REFINED_MASTER_SHA),
+                    (REFINED_PROJECT/LOG,REFINED_LOG_SHA),
+                    (REFINED_PROJECT/"standard_guard_exit.json",REFINED_GUARD_SHA)):
+            link.bind(pins,f,h)
+        for f in (*INPUTS,INPUT_RECEIPT):link.bind(pins,REFINED_PROJECT/f)
+        item,increases=wider_plan(item,targets,masters)
+        prior={"initial_trial":prior,"refined_actual_count":63,"refined_exact_set_match":True,
+               "refined_master_sha256":REFINED_MASTER_SHA,"refined_report_sha256":REFINED_REPORT_SHA,
+               "newly_enlarged_sectors":increases,"strictly_nested":True}
+        project=WIDER_PROJECT
     dest=ROOT/"vp05_stage5_s_truncated_union";dest.mkdir(exist_ok=True)
     report=dest/f"report_{time.time_ns()}.json"
     def save(st,detail):
@@ -244,7 +291,9 @@ def run(args):
 def main():
     from examples.three_loop_master_basis_batch_controller import _controller_lock
     ap=argparse.ArgumentParser();ap.add_argument("--seconds",type=int,default=7200);ap.add_argument("--prepare-only",action="store_true")
-    ap.add_argument("--refine-l4",action="store_true")
+    group=ap.add_mutually_exclusive_group()
+    group.add_argument("--refine-l4",action="store_true")
+    group.add_argument("--wider-l2",action="store_true")
     args=ap.parse_args();require(10<=args.seconds<=43200,"Diagnostic ceiling")
     with _controller_lock():return run(args)
 
