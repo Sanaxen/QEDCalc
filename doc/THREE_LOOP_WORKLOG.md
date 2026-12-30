@@ -3895,3 +3895,16 @@ Next run existing Q01 bounded residual union unchanged: original60 preferred plu
 git pull --ff-only origin feature/master-basis-initiate-only
 .\run_three_loop_stage5_legacy_residual_union.bat Q01 2>&1 | Tee-Object -FilePath log_three_loop_stage5_legacy_residual_q01.txt
 ```
+
+
+### 2026-12-31 — Q01 ordinary residual frontier; FireFly alternative
+
+Host Q01 report `three_loop_stage5_legacy_residual_q01_1798618045372716400.json` SHA256 fa4326a1b5e882b8fc122da8810c34caa115edaaac3f27cf941502c29e05bc1b, log SHA256 1afdad3a80d2b5019a2345dcd324da6942c22deb05061f60a83b09ac6ca27f37. r9s3d1 restricted12 sectors, mandatory138, preferred60, residual78. Kira836.3s guard840.33s exit0 success mirror failures0. masters.final exactly60, log count60, all60 requested masters exact identity, no missing/extra. Actual78/78 explicit rules, 15 direct terminal, 63 with377 distinct outside-mandatory RHS integrals, no missing/cycles. Max r8s3d2. Not evidence of 377 new masters. Already observed historical original971 d closure to60, so this is review of alternate r/s routes, not proof of missing original-target closure.
+
+Added --q01-firefly to existing residual batch, same r9s3d1/12 sectors and mandatory138, preferred60; alternate FireFly solver, separate guarded project. Prior ordinary report+actual receipt/FORM/log revalidation, require raw masters exact60 (not only masters.final), requested master evidence, all78 explicit exact rules and terminal closure, exact cross-check of15 previous direct rules. No full regenerated971, no automatic registry change. Local actual-report plan validated, combined20/20 unit tests and compile pass. Host execution pending; if unable to close, reassess existing d closure/alternate routes rather than blindly expanding unbounded frontier. Guard7200s/50GB.
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_legacy_residual_union.bat Q01 --q01-firefly 2>&1 | Tee-Object -FilePath log_three_loop_stage5_legacy_residual_q01_firefly.txt
+```
+Return log and JSON. Next broader read-only registry inventory and collective correction, final list after review.

@@ -1,6 +1,6 @@
 import unittest
 from examples.three_loop_stage5_legacy_evidence_review import completed_log, reported_masters
-from examples.three_loop_stage5_legacy_residual_union import SETTINGS, plan, full_context_plan
+from examples.three_loop_stage5_legacy_residual_union import SETTINGS, plan, full_context_plan, q01_firefly_plan, jobs
 
 class ResidualTests(unittest.TestCase):
     def test_log(self):
@@ -28,3 +28,28 @@ class ResidualTests(unittest.TestCase):
         self.assertEqual(SETTINGS["Q01"][:2],(60,78))
         self.assertEqual(SETTINGS["Q02"][:2],(17,14))
         with self.assertRaises((ValueError,KeyError)):plan({},"Q02")
+
+    def test_q01_firefly_same_scope(self):
+        from types import SimpleNamespace
+        base=["m"+str(i) for i in range(60)]
+        targets=["t"+str(i) for i in range(78)]
+        front=["x"+str(i) for i in range(377)]
+        p={"family":"Q01_full","preferred":base,"residual":targets,"mandatory":base+targets,
+           "solver":"ordinary","seed":"r9s3d1","reduce_sectors":[63]}
+        rules={k:{"terms":{base[0]:"1"}} for k in targets}
+        for k in targets[15:]:rules[k]["terms"]={front[0]:"1"}
+        rules[targets[-1]]["terms"]={k:"1" for k in front}
+        old={"family":"Q01_full","plan":p,"status":"LEGACY_RESIDUAL_REVIEW_REQUIRED",
+             "registry_mutated":False,"actual_reduction_proven":False,
+             "detail":{"guard":{"success":True},"exact_set_match":True,"missing":[],"extra":[],
+                       "audit":{"cycles":[],"missing_requested_rules":[],"rules":rules,"unresolved":front}}}
+        q=q01_firefly_plan(p,old)
+        self.assertEqual(q["mandatory"],p["mandatory"])
+        self.assertEqual(q["reduce_sectors"],p["reduce_sectors"])
+        self.assertEqual(q["seed"],p["seed"])
+        spec=SimpleNamespace(family_id="Q01_full",top_sector=511)
+        self.assertIn("run_firefly: true",jobs(spec,q))
+        self.assertIn("kira2form",jobs(spec,q))
+        self.assertIn("run_firefly: false",jobs(spec,p))
+        rules[targets[0]]["terms"]={front[0]:"1"}
+        with self.assertRaises(ValueError):q01_firefly_plan(p,old)
