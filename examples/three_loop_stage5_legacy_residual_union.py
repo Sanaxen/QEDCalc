@@ -94,7 +94,7 @@ def full_context_plan(p,pilot,top_sector):
 
 def jobs(spec,p):
     seed=api.Seed(*(int(x) for x in re.fullmatch(r"r(\d+)s(\d+)d(\d+)",p["seed"]).groups()))
-    return api.render_jobs_yaml(spec,seed,solver="ordinary",mandatory_file="mandatory.txt",
+    return api.render_jobs_yaml(spec,seed,solver=p.get("solver","ordinary"),mandatory_file="mandatory.txt",
             preferred_masters_file="preferred.txt",reduce_sectors=p["reduce_sectors"])+(
             "  - kira2form:\n      target:\n        - ["+p["family"]+",mandatory.txt]\n")
 

@@ -25,6 +25,8 @@ Q05_NAME="three_loop_stage5_legacy_full_master_q05_1798609291877413800.json"
 Q05_SHA="aa94a4bc3e4fa4f0bded359fb142bee486a4d954c3f221e5d4b8002e4bfe42c9"
 Q05_EXP_NAME="three_loop_stage5_legacy_full_master_q05_expanded_1798609845471676800.json"
 Q05_EXP_SHA="d9da4dab5c48c23fd3f04af329654a51d3fce3bfd0b17f6a00330df37b943298"
+Q07_NAME="three_loop_stage5_legacy_full_master_q07_1798614485704705600.json"
+Q07_SHA="bba30d562a237756d5449fe748d09c0689f8d95284c30309fae2bcdcd68b96ad"
 SETTINGS={"Q02":(17,31,110,"r9s4d2","kira_q02_full_firefly_master_union"),
           "Q05":(13,31,78,"r8s3d2","kira_q05_full_firefly_union_r8s3d0"),
           "Q07":(25,30,71,"r8s4d2","kira_q07_full_firefly_union_r8s3d0"),
@@ -209,6 +211,18 @@ def composite_q05(old_a,new_a,base):
             "unused_alternate_frontier":new_a["unresolved"],"terminal_basis_count":len(base)}
 
 
+def q07_firefly_plan(p,prior):
+    d=prior["detail"];a=d["audit"];base=set(p["preferred"]);old=set(p["residual"]);front=set(a["unresolved"])
+    require(prior["family"]=="Q07_full" and prior["status"]=="FULL_MASTER_CANDIDATE_REVIEW_REQUIRED"
+            and prior["plan"]==p and not prior["registry_mutated"] and not prior["actual_reduction_proven"]
+            and d["guard"]["success"] and d["exact_set_match"] and not d["log_reported_noncanonical"]
+            and not a["cycles"] and not a["missing_requested_rules"] and set(a["rules"])==old
+            and len(base)==30 and len(old)==41 and len(front)==1102 and not front&set(p["mandatory"]),
+            "Q07 prior evidence scope")
+    require(set().union(*(set(v["terms"]) for v in a["rules"].values()))-base==front
+            and sum(set(v["terms"])<=base for v in a["rules"].values())==10,"Q07 prior RHS identity")
+    return {**p,"solver":"firefly","source_report_sha256":Q07_SHA,"ordinary_direct_crosscheck_count":10}
+
 def run(args):
     from examples import three_loop_master_basis_batch_controller as c
     from examples.three_loop_stage5_vp05_s_local_candidate_check import no_wsl_solver_or_guard
@@ -225,7 +239,19 @@ def run(args):
     spec=api.build_family_spec(args.family+"_full")
     p=load_plan(e,args.family,read(source),spec)
     no_wsl_solver_or_guard()
-    prior_q05=None
+    prior_q05=None;prior_q07=None
+    if args.q07_firefly:
+        require(args.family=="Q07","FireFly follow-up scoped to Q07")
+        f=e.pin(e.audit/Q07_NAME);require(sha(f)==Q07_SHA,"Q07 prior report pin")
+        prior_q07=read(f)
+        oldproj=e.output/"kira_q07_full_stage5_full_master_candidate_r8s4d2"
+        require(Path(prior_q07["project"]).resolve()==oldproj.resolve(),"Q07 prior project")
+        st,old_detail=residual.state(e,oldproj,p,spec)
+        require(st=="REVIEW_REQUIRED" and old_detail==prior_q07["detail"],"Q07 actual prior audit changed")
+        for f,h in prior_q07["evidence_sha256"].items():require(sha(e.pin(f))==h,"Q07 source changed: "+f)
+        for f in (*residual.INPUTS,residual.RECEIPT,residual.LOG,"standard_guard_exit.json"):e.pin(oldproj/f)
+        for f in ("master_source","form_source"):e.pin(old_detail[f])
+        p=q07_firefly_plan(p,prior_q07)
     if args.q05_expanded or args.q05_composite:
         require(args.family=="Q05","Expanded frontier is scoped to Q05")
         f=e.pin(e.audit/Q05_NAME);require(sha(f)==Q05_SHA,"Q05 prior report pin")
@@ -269,8 +295,16 @@ def run(args):
         return 0
     print("FULL_MASTER_CANDIDATE_PLAN",json.dumps({k:len(v) if k in ("preferred","residual","mandatory","historical_registered_masters") else v
           for k,v in p.items() if k!="historical_boundaries"}),flush=True)
-    report=e.audit/f"three_loop_stage5_legacy_full_master_{args.family.lower()}_{'expanded_' if args.q05_expanded else ''}{time.time_ns()}.json"
+    report=e.audit/f"three_loop_stage5_legacy_full_master_{args.family.lower()}_{'expanded_' if args.q05_expanded else 'firefly_' if args.q07_firefly else ''}{time.time_ns()}.json"
     def save(st,detail,proj=None):
+        if args.q07_firefly and st=="VERIFIED":
+            try:
+                base=set(p["preferred"])
+                direct={k:v for k,v in prior_q07["detail"]["audit"]["rules"].items() if set(v["terms"])<=base}
+                detail["ordinary_direct_cross_matches"]=verify_q05_composition({"rules":direct},detail["audit"],base)
+                require(len(detail["ordinary_direct_cross_matches"])==10,"Q07 direct crosscheck scope")
+            except (ValueError,OSError,TypeError,RecursionError) as exc:
+                st="REVIEW_REQUIRED";detail["review_reason"]=str(exc)
         if args.q05_expanded and st=="VERIFIED":
             try:
                 detail["original_exact_composition_matches"]=verify_q05_composition(
@@ -295,13 +329,13 @@ def run(args):
         except (ValueError,OSError,TypeError,RecursionError) as exc:
             save("REVIEW_REQUIRED",{"reason":str(exc)});return 2
         save("VERIFIED",detail);return 0
-    proj=e.output/("kira_"+p["family"].lower()+"_stage5_full_master_candidate_"+("expanded_" if args.q05_expanded else "")+p["seed"])
+    proj=e.output/("kira_"+p["family"].lower()+"_stage5_full_master_candidate_"+("expanded_" if args.q05_expanded else "firefly_" if args.q07_firefly else "")+p["seed"])
     st,detail=residual.state(e,proj,p,spec)
     if st=="NEW":
         require(shutil.disk_usage(c.ROOT).free>=50_000_000_000,"SSD reserve")
         proj.mkdir(exist_ok=False)
         seed=api.Seed(*(int(x) for x in re.fullmatch(r"r(\d+)s(\d+)d(\d+)",p["seed"]).groups()))
-        api.export_kira_project(spec,proj,seed=seed,solver="ordinary",mandatory_file="mandatory.txt",
+        api.export_kira_project(spec,proj,seed=seed,solver=p["solver"],mandatory_file="mandatory.txt",
             preferred_masters_file="preferred.txt",reduce_sectors=p["reduce_sectors"],clean=False)
         for f in ("config/integralfamilies.yaml","config/kinematics.yaml"):
             shutil.copyfile(e.pin(e.output/p["config_source"]/f),proj/f)
@@ -327,6 +361,7 @@ def main():
     mode=p.add_mutually_exclusive_group()
     mode.add_argument("--q05-expanded",action="store_true")
     mode.add_argument("--q05-composite",action="store_true")
+    mode.add_argument("--q07-firefly",action="store_true")
     p.add_argument("--prepare-only",action="store_true")
     p.add_argument("--seconds",type=int,default=7200)
     args=p.parse_args()

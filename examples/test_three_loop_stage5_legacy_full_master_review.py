@@ -1,5 +1,5 @@
 import unittest
-from examples.three_loop_stage5_legacy_full_master_review import candidate_sets,compare_exports,verify_q05_composition,composite_q05
+from examples.three_loop_stage5_legacy_full_master_review import candidate_sets,compare_exports,verify_q05_composition,composite_q05,q07_firefly_plan
 
 class FullMasterReviewTests(unittest.TestCase):
     def example(self):
@@ -54,3 +54,28 @@ class FullMasterReviewTests(unittest.TestCase):
         with self.assertRaises(ValueError):composite_q05(old,new,{"m"})
         new["rules"]["a"]["terms"]={"x":"1"}
         with self.assertRaises(ValueError):composite_q05(old,new,{"m"})
+
+    def test_q07_firefly_plan_preserves_target_scope(self):
+        from types import SimpleNamespace
+        from examples.three_loop_stage5_legacy_residual_union import jobs
+        base=["m"+str(i) for i in range(30)]
+        target=["t"+str(i) for i in range(41)]
+        front=["x"+str(i) for i in range(1102)]
+        p={"family":"Q07_full","preferred":base,"residual":target,"mandatory":base+target,
+           "solver":"ordinary","seed":"r8s4d2","reduce_sectors":[255]}
+        rules={k:{"terms":{base[0]:"1"}} for k in target}
+        for k in target[10:]:rules[k]["terms"]={front[0]:"1"}
+        rules[target[-1]]["terms"]={k:"1" for k in front}
+        old={"family":"Q07_full","status":"FULL_MASTER_CANDIDATE_REVIEW_REQUIRED","plan":p,
+             "registry_mutated":False,"actual_reduction_proven":False,
+             "detail":{"guard":{"success":True},"exact_set_match":True,"log_reported_noncanonical":[],
+                       "audit":{"cycles":[],"missing_requested_rules":[],"rules":rules,"unresolved":front}}}
+        q=q07_firefly_plan(p,old)
+        self.assertEqual(q["mandatory"],p["mandatory"])
+        self.assertEqual(q["seed"],p["seed"])
+        spec=SimpleNamespace(family_id="Q07_full",top_sector=255)
+        self.assertIn("run_firefly: true",jobs(spec,q))
+        self.assertIn("kira2form",jobs(spec,q))
+        self.assertIn("run_firefly: false",jobs(spec,p))
+        rules[target[0]]["terms"]={front[0]:"1"}
+        with self.assertRaises(ValueError):q07_firefly_plan(p,old)
