@@ -1,7 +1,7 @@
-"""Import the pinned historical Q01 exact coefficients without a new solve.
+"""Audit the pinned historical Q01 coefficient strings without a new solve.
 
-The output is a candidate archive, not a new independent IBP or coefficient
-replay proof. Preserve historical source text and canonical rational forms.
+Historical candidate generation is suspended pending fresh exact replay.
+Rational conversion and formula rendering helpers are retained for later use.
 """
 from __future__ import annotations
 
@@ -145,65 +145,6 @@ def path_ends(path, expected):
     )
 
 
-def build_archive(root=ROOT):
-    root = Path(root).resolve()
-    families, diagrams, definitions, catalogue, manifest = inv.load_scope(root)
-    audit = verify_current_inputs(root, catalogue, definitions)
-    files = audit["files"]
-    src = inv.read_json(root / files["coefficient_json"]["path"])
-    api = inv.read_json(root / files["api_validation"]["path"])
-    for obj, field, name in ((src, "source", "native"), (src, "form_export", "form"),
-                             (src, "masters_file", "masters_final"),
-                             (api, "form_export", "form"), (api, "masters_file", "masters_final"),
-                             (api, "reference", "coefficient_json")):
-        require(path_ends(obj.get(field), files[name]["path"]), f"historical {field} path mismatch")
-    c = next(c for c in catalogue["families"] if c["family"] == FAMILY)
-    keys = [inv.parse_key(x, FAMILY) for x in c["masters"]]
-    rows = build_rows(src, keys)
-    require(len(rows) == 60 and all(r["nonzero"] for r in rows), "expected historical nonzero60")
-    # Check source bytes again after reading and normalization.
-    for rec in files.values():
-        require(rec["exists"] and inv.sha(inv.read_bytes(root / rec["path"])) == rec["sha256"],
-                f"source changed during import: {rec['path']}")
-    formal = next(r for r in manifest["files"] if r["diagram_id"] == DIAGRAM)
-    topo = inv.read_json(root / inv.TOPOLOGIES)["diagrams"]
-    topology = next(r for r in topo if r["id"] == DIAGRAM)
-    input_rec = inv.check_input(root, formal, topology)
-    require(input_rec["status"] == "MATCH", "Q01 formal input binding mismatch")
-    return {
-        "schema_version": 1, "status": "HISTORICAL_EXACT_COEFFICIENT_ARCHIVE_CANDIDATE",
-        "diagram_id": DIAGRAM, "family_id": FAMILY, "basis_id": c["basis_id"],
-        "definition_sha256": families[FAMILY]["definition_sha256"],
-        "catalogue_sha256": inv.CATALOGUE_SHA, "definitions_sha256": inv.DEFINITIONS_SHA,
-        "master_count": 60, "nonzero_count": 60, "coefficient_count": 60,
-        "registered_master_set_sha256": c["normalized_set_sha256"],
-        "definition": definitions["families"][FAMILY],
-        "loop_momenta": definitions["loop_momenta"],
-        "inverse_propagator_convention": definitions["inverse_propagator_convention"],
-        "kinematics_yaml": definitions["kinematics_yaml"],
-        "formal_input": input_rec,
-        "scope": {
-            "quantity": "historical Q01 projected scalar integral sum in registered Kira coordinates",
-            "dimension_symbol": "d", "source_dimension_alias": "D",
-            "mass_normalization": "Kira symbol_to_replace_by_one: m2",
-            "source_symbols": src["projected_coefficient_symbols_after_D_to_d_normalization"],
-            "overall_physical_prefactor": None,
-            "overall_physical_prefactor_status": "NOT_RECONCILED_WITH_FORMAL_AMPLITUDE",
-            "renormalized_F2": False,
-            "integral_measure_document_convention": r"d^d k d^d l d^d r/(i\pi^{d/2})^3",
-            "note": "Native-to-Kira sign/permutation/ISP expansion included by historical synthesis. No new physical factor inserted; do not infer complete amplitude normalization.",
-        },
-        "provenance": {"inventory_receipt_path": RECEIPT, "inventory_receipt_sha256": RECEIPT_SHA,
-                       "source_files": files, "form_graph": audit["form_graph"],
-                       "historical_exact_synthesis_pass": True,
-                       "historical_api_exact_comparison_pass": True,
-                       "current_rational_representation_validated": True,
-                       "fresh_exact_coefficient_replay": False,
-                       "registry_promoted": False},
-        "coefficients": rows,
-    }
-
-
 def render_markdown(archive):
     lines = ["# Q01 exact master-coefficient archive candidate", "",
              "Historical exact coefficients, imported without a new IBP or coefficient solve.",
@@ -236,21 +177,74 @@ def render_markdown(archive):
     return "\n".join(lines) + "\n"
 
 
+# A host failure exposed a Fermat diagnostic stored literally as a coefficient.
+# Do not promote historical reports (even PASS receipts) until a fresh replay
+# with a fail-closed backend has validated all rows.
+def audit_saved_rows(reference, master_keys):
+    by_key = {key: j for j, key in enumerate(master_keys, 1)}
+    seen = set()
+    results = []
+    for row in reference["basis_terms"]:
+        key = inv.tuple12(row["indices"])
+        require(key in by_key and key not in seen, "invalid/duplicate historical key")
+        seen.add(key)
+        coeff = row["coefficient"]
+        require(isinstance(coeff, str), "nontext historical coefficient")
+        record = {"master_number": by_key[key], "indices": list(key),
+                  "coefficient_sha256": inv.sha(coeff.encode("utf-8")),
+                  "characters": len(coeff), "source_format": row.get("coefficient_format"),
+                  "declared_symbols": row.get("symbols")}
+        if re.search(r"\*\*\*|inappropriate symbol|error occurred|syntax error|matching .* expected",
+                     coeff, re.I):
+            record["status"] = "FERMAT_DIAGNOSTIC_IN_COEFFICIENT"
+            record["preview"] = coeff[:400]
+        else:
+            # This is a lexical survey only: implicit products, wrapped digits
+            # and special Fermat formatting need the actual text for review.
+            # No arithmetic evaluation, no claim of exact validity.
+            chars = set(coeff) - set("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_+-*/^() \r\n\t`")
+            record["status"] = ("REVIEW_UNSUPPORTED_CHARACTERS" if chars
+                                else "NO_KNOWN_DIAGNOSTIC_LEXICAL_ONLY")
+            if chars:
+                record["unexpected_characters"] = sorted(chars)
+                record["preview"] = coeff[:400]
+            record["backtick_continuation"] = "`" in coeff
+            record["implicit_numeric_product"] = bool(re.search(r"\d+[A-Za-z_]", coeff))
+        results.append(record)
+    require(seen == set(by_key), "historical source does not cover registered basis")
+    return sorted(results, key=lambda r: r["master_number"])
+
+
 def main():
-    archive = build_archive()
-    out = ROOT / "output/three_loop_coefficient_archive" / f"Q01_{time.time_ns()}"
+    families, diagrams, definitions, catalogue, manifest = inv.load_scope(ROOT)
+    audit = verify_current_inputs(ROOT, catalogue, definitions)
+    file = audit["files"]["coefficient_json"]
+    data = inv.read_bytes(ROOT / file["path"])
+    require(inv.sha(data) == file["sha256"], "historical coefficient bytes changed")
+    src = json.loads(data)
+    c = next(c for c in catalogue["families"] if c["family"] == FAMILY)
+    keys = [inv.parse_key(x, FAMILY) for x in c["masters"]]
+    rows = audit_saved_rows(src, keys)
+    counts = {status: sum(r["status"] == status for r in rows)
+              for status in sorted({r["status"] for r in rows})}
+    report = {
+        "status": "Q01_HISTORICAL_COEFFICIENT_AUDIT_REPLAY_REQUIRED",
+        "diagram": DIAGRAM, "family": FAMILY, "basis_id": c["basis_id"],
+        "source": file, "historical_api_receipt": audit["files"]["api_validation"],
+        "inventory_sha256": RECEIPT_SHA, "row_count": len(rows), "counts": counts,
+        "rows": rows, "fresh_exact_replay": False, "registry_promoted": False,
+        "historical_pass_trusted_for_promotion": False,
+        "form_graph": audit["form_graph"],
+    }
+    out = ROOT / "output/three_loop_coefficient_archive" / f"Q01_audit_{time.time_ns()}"
     out.mkdir(parents=True, exist_ok=False)
-    json_path = out / "Q01.json"
-    md_path = out / "Q01.md"
-    json_path.write_text(json.dumps(archive, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
-    md_path.write_text(render_markdown(archive), encoding="utf-8", newline="\n")
-    print("Q01_HISTORICAL_EXACT_ARCHIVE_CANDIDATE", json.dumps({
-        "basis": archive["basis_id"], "coefficients": archive["coefficient_count"],
-        "nonzero": archive["nonzero_count"], "fresh_exact_replay": False,
-        "registry_promoted": False, "json_sha256": inv.sha(json_path.read_bytes()),
-        "markdown_sha256": inv.sha(md_path.read_bytes())}), flush=True)
-    print("archive:", json_path, flush=True)
-    print("formulas:", md_path, flush=True)
+    path = out / "Q01_audit.json"
+    path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n",
+                    encoding="utf-8", newline="\n")
+    print(report["status"], json.dumps({"rows": len(rows), "counts": counts,
+          "sha256": inv.sha(path.read_bytes()), "registry_promoted": False}), flush=True)
+    print("audit:", path, flush=True)
+    print("original coefficient JSON (read-only):", ROOT / file["path"], flush=True)
 
 
 if __name__ == "__main__":

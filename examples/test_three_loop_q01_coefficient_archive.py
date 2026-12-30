@@ -86,6 +86,26 @@ class ArchiveTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 archive.check_recorded_closure(bad)
 
+    def test_historical_diagnostic_detected_not_interpreted(self):
+        ref = self.fixture()
+        ref["basis_terms"][0]["coefficient"] = (
+            "*** Inappropriate symbol: ; matching ')' expected. "
+            "*** Error occurred at this point: 214439153932d^26+q; >")
+        ref["basis_terms"][1]["coefficient"] = "214439153932d^26+1"
+        ref["basis_terms"][2]["coefficient"] = "1.2"
+        rows = archive.audit_saved_rows(ref, self.keys)
+        self.assertEqual(len(rows), 60)
+        self.assertEqual(rows[-1]["status"], "FERMAT_DIAGNOSTIC_IN_COEFFICIENT")
+        self.assertTrue(rows[-2]["implicit_numeric_product"])
+        self.assertEqual(rows[-2]["status"], "NO_KNOWN_DIAGNOSTIC_LEXICAL_ONLY")
+        self.assertEqual(rows[-3]["status"], "REVIEW_UNSUPPORTED_CHARACTERS")
+
+    def test_historical_audit_requires_every_key(self):
+        ref = self.fixture()
+        ref["basis_terms"].pop()
+        with self.assertRaises(ValueError):
+            archive.audit_saved_rows(ref, self.keys)
+
     def test_formula_document_numbering_and_scope(self):
         rows = archive.build_rows(self.fixture(), self.keys)
         doc = archive.render_markdown({
