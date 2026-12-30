@@ -3553,3 +3553,26 @@ git pull --ff-only origin feature/master-basis-initiate-only
 .\run_three_loop_stage5_vp05_s_parametric_dual.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_s_parametric_dual.txt
 ```
 Return log and report output/vp05_stage5_s_parametric_dual. Stage④78/78 exact target coverage; stage⑤ ongoing; 44/45 families,70/72 figures remain registered.
+
+
+### 2026-12-30 VP05 day 80: dual receipt verified; finite seed source audit; guarded truncated union attempt
+
+Received `output/vp05_stage5_s_parametric_dual/report_1798592576485846800.json` SHA256 da0e2e84166aa319e7c8e76d279873f0cff9f7ed097dfd5081f8f732a43354bc. Actual log JSON agrees field-for-field; tests 2/2 in 1.049s. Local replay 2/2 PASS. Rank46 formal local momentum IBP dual, all15 directions; not global independence or canonical finite seed. Mandatory exact target coverage remains 78/78. Formal S retention 0/14.
+
+Inspected pinned selected source references of the final three exact certificates (not a recursive audit of all substitution ancestors):
+
+| Certificate | Selected references | Raw IBP | Outside r8s6d2 | Max r,s,d |
+|---|---:|---:|---:|---|
+| sec238 report_1798529265409300700 | 6218 | 6178 | 1031 | 8,3,4 |
+| sec237 lower difference report_1798531030401395500 | 10304 | 10247 | 387 | 8,5,3 |
+| sec237 upper report_1798580491031528800 | 21736 | 21736 | 687 | 8,4,3 |
+
+Total 2105 out-of-envelope raw reference occurrences, all d>2 (not deduplicated across receipts). Exact proofs remain valid at their actual scope; they do not directly certify standard S finite seed rowspace, and this does not prove that alternative in-envelope certificates cannot exist. Other reference types: 96 lower_affine and 1 prior_symmetry. Pinned SHA256s verified against uploaded bytes (upper uncompressed JSON). Bounded streaming prefix avoids loading enormous coefficient weights for this inventory.
+
+Next actual independent Kira attempt: Kira 3 truncate_sp (l=4), see Kira 3 paper section 3.2 Eq. (9), Kira 3: integral reduction with efficient seeding and optimized equation selection. All 530 historical union mandatory targets and preferred canonical63; 22 lower-sector explicit s overrides plus top255 s6. The conservative physical-sector combinatorial seed estimate (excluding generated equations/symmetries/zero-sector pruning) is 10,370,528 untruncated vs 178,994 truncated, ~98.27% fewer. r<=8,d<=2; target caps checked individually. New project only `output/kira_vp05_full_stage5_truncated_union_r8s6d2_l4`, never canonical S project. Standard host/WSL guards, default7200s, minimum SSD free50GB, no FireFly or triangular/back-substitution. Actual master file, not inferred or synthetic. Existing incomplete/stopped projects preserved; no auto retry. Actual Kira YAML parsing and host resource use untested locally; local YAML parse and 3/3 dedicated tests PASS, actual 530-target plan and all 3 source inventories locally checked. Successful equality of actual masters would still be truncated-union evidence, not canonical full S receipt. No promotion policy change; 44/45 families and 70/72 figures registered.
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\\run_three_loop_stage5_vp05_s_truncated_union.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_s_truncated_union.txt
+```
+Return log and report from output/vp05_stage5_s_truncated_union (latest). Optional --prepare-only checks input with no Kira launch. Next: review actual master set, guard exit, and seed scope; if extras, tune offending sector explicit s caps rather than repeat untruncated explosion. Canonical S gate remains blocked until valid finite-envelope evidence or explicitly justified independently verified replacement procedure.
