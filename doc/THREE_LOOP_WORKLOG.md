@@ -3908,3 +3908,17 @@ git pull --ff-only origin feature/master-basis-initiate-only
 .\run_three_loop_stage5_legacy_residual_union.bat Q01 --q01-firefly 2>&1 | Tee-Object -FilePath log_three_loop_stage5_legacy_residual_q01_firefly.txt
 ```
 Return log and JSON. Next broader read-only registry inventory and collective correction, final list after review.
+
+
+### 2026-12-31 — Q01 FireFly residual closure passes; all-family read-only master inventory
+
+Host Q01 FireFly report `three_loop_stage5_legacy_residual_q01_firefly_1798619760727154600.json` SHA256 df37a227f81acca84e618f09646c8559e8887e7bb00041977d92c08554607a53, console log SHA256 d9954efdcf6dad6d8b6061ea9e6482f505074f7fbcbbb5ed28c1a412c3e6095d. Identical ordinary/Fly mandatory138, preferred60, residual78 and r9s3d1 restricted12 sectors. Guard170.09s exit0 success mirror failures0; Kira log number of masters60, raw masters exact60, masters.final41 (19 omitted direct master entries), no extra or missing in raw. 78/78 explicit exact rules directly close to60, no missing/unresolved/cycles, 15/15 ordinary direct cross-check. Locally rechecked uploaded prior/current JSON identical target sets and all514 nonzero coefficients in QQ(d,z), including all15 direct comparisons exact. Q01_final60 unchanged, no additional search of ordinary377 alternate intermediates necessary. Original historical971 d closure remains separate evidence. All seven legacy families have now been individually reviewed; Q02/Q05/Q07/Q09 correction candidates31/31/30/32 (+52 family-summed entries) remain unpromoted, Q01/Q08/Q10 retained60/12/13. VP03 and VP05 separate earlier operational policies unchanged. No global mathematical independence claim.
+
+Added `run_three_loop_stage5_registry_master_inventory.bat` and read-only inventory module/tests. Before any collective promotion, inspect all45/72 registry entries: pin already reviewed report receipts (seven legacy families and VP03/VP05); remaining36 inspect promotion-ready proof or matching passing stable historical audit sources, compare actual raw masters/master vs masters.final and registered source sets, include mandatory intersections where archived lists exist. Distinguish missing/conflicting source, missing raw list, discrepancies and unbound evidence; never interpret historical exploratory master counts as final basis or declare completeness solely by inventory. No solver execution or registry mutation; controller lock and WSL process preflight; new timestamped report only. If legacy proof paths cannot be automatically bound or raw lists absent, review those rows separately with actual evidence, not automatic re-computation or promotion. Local 27/27 combined unit tests pass and py_compile passes; actual all45 Windows inventory pending. Table remains historical until collective correction and verification.
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_registry_master_inventory.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_registry_master_inventory.txt
+```
+
+Return report and log. No Kira workload expected. Then resolve further genuine discrepancies, collectively register verified basis corrections, re-audit registry 45/45 and 72/72 and regenerate the definitive table.
