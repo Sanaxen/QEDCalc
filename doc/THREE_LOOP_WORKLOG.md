@@ -3794,3 +3794,19 @@ git pull --ff-only origin feature/master-basis-initiate-only
 ```
 
 Return both logs and JSONs. If Q02 still has31 (or alternative basis), inspect actual historical master lists and consider full union exact proof or alternative candidate and targeted independent IBP, no automatic count change. No registry edits or full milestone closure this step.
+
+
+### 2026-12-30 — retry3 / full-context Q02: selected masters versus RHS-only list
+
+Host retry3 `three_loop_stage5_legacy_evidence_review_1798608209356247500.json` SHA256 3d9aaa00199099740b565ca083a54b56d1c9b668cb56ab12cfb24b2d91f10901: Q08/Q10 matched, Q01 remains 60 plus union78 unresolved r/s frontier; Q02/Q05/Q07/Q09 have identical raw `masters` sets across their three historical boundary seeds and no missing registered masters. The corresponding `masters.final` sets match the registered lists but omit direct selected masters: Q02 17→31 (+14, mandatory110), Q05 13→31 (+18, mandatory78), Q07 25→30 (+5, mandatory71), Q09 17→32 (+15, mandatory53). All extra entries belong to archived mandatory scope. Q05/Q07/Q09 historical mandatory-selection and completion evidence pass, but are not accepted as closure to the shorter registered bases. This is not a claim that the larger sets are mathematically independent; the observed distinction must be treated as a computational completeness concern.
+
+Host full-context ordinary Q02 `three_loop_stage5_legacy_residual_q02_1798608283989840400.json` SHA256 8bb7e122d25f6375c895905186ca0f229431ec62ad2f386a747838d0d7ef0fb4: r9s4d2 top sector255, guard55.04s exit0, 9,992,020 equations (6,504,829 zero, 3,487,191 independent). Raw masters31, same exact 14 extra as restricted pilot, no missing original17, 0/14 explicit reductions; all31 reported as requested masters. Master/FORM output digests match restricted pilot; archived initial union and all three boundary raw lists indicate31. No promotion of31 yet.
+
+Added `run_three_loop_stage5_legacy_full_master_review.bat` as a staged candidate review. Q02 reads the three historical FORM exports, requires all 79 nonmaster targets to resolve directly to full31, checks exact rational coefficients and cross-seed equality, validates raw master identity and historical/pilot hashes. No new solver for Q02. Q05/Q07/Q09 separate guarded ordinary exact union projects with archived configs and envelopes r8s3d2/r8s4d2/r8s3d2 respectively, candidate31/30/32, nonmaster47/41/21; target and raw master identity, explicit-rule closure, and requested-master evidence are required; historical three-axis identity retained. Default7200s, SSD reserve50GB, no automatic registry update. A failed/contradictory check stops for review. Local combined15/15 unit tests, py_compile, actual retry3 candidate_sets verified 4/4; host FORM and guarded computations pending.
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_legacy_full_master_review.bat Q02 2>&1 | Tee-Object -FilePath log_three_loop_stage5_legacy_full_master_q02.txt
+```
+
+Return log and JSON. Then Q05/Q07/Q09 guarded union runs, Q01 residual review, and read-only broader registry provenance inventory for possible other final-only omissions. Existing 45/45 registry is not the final validated milestone; no changes to candidate identities, registered counts or published table until acceptance. Operational closure only, not global mathematical independence or independent IBP replay.

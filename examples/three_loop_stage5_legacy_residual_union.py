@@ -124,6 +124,8 @@ def export_audit(path,p):
     result=closure(base,set(p["residual"]),rules)
     result["missing_requested_rules"]=sorted(set(p["residual"])-rules.keys())
     result["proven"]=result["structurally_closed"] and not result["missing_requested_rules"]
+    if p.get("candidate_union"):
+        result["master_identity_rules"]=sorted(seen&base)
     result["rules"]=proof
     return result
 
@@ -132,7 +134,7 @@ def state(e,project,p,spec):
     if not project.exists():return "NEW",None
     ordinary_path(project)
     receipt=read(project/RECEIPT)
-    require(receipt["plan"]==p and receipt["prior_sha256"]==SHA and set(receipt["inputs"])==set(INPUTS),
+    require(receipt["plan"]==p and receipt["prior_sha256"]==p.get("source_report_sha256",SHA) and set(receipt["inputs"])==set(INPUTS),
             "Residual input receipt")
     for f,h in receipt["inputs"].items():
         ordinary_path(project/f)
@@ -159,7 +161,14 @@ def state(e,project,p,spec):
         out["log_reported_noncanonical"]=sorted(reported_masters(log_text,p["family"])-set(p["preferred"]))
         out["log_master_count_markers"]=[int(x) for x in re.findall(r"Number of master integrals:\s*(\d+)",log_text)]
     try:
-        path,raw=api.find_master_list(project,p["family"])
+        if p.get("candidate_union"):
+            path=project/"results"/p["family"]/"masters"
+            raw=e.masters(path,p["family"])
+            inventory=out["master_file_inventory"]
+            require("masters" in inventory and not inventory.get("masters.final",{}).get("extra"),
+                    "Unexpected final RHS master outside full candidate")
+        else:
+            path,raw=api.find_master_list(project,p["family"])
         out.update(compare(set(p["preferred"]),set(raw)),master_source=str(path),master_sha256=sha(path))
         forms=sorted((project/"results"/p["family"]).glob("kira_mandatory*.inc"))
         require(len(forms)==1,"Expected unique FORM export")
@@ -167,6 +176,9 @@ def state(e,project,p,spec):
         out["audit"]=export_audit(forms[0],p)
         require(out["exact_set_match"] and out["audit"]["proven"]
                 and not out.get("log_reported_noncanonical"),"Residual closure required")
+        if p.get("candidate_union"):
+            require(reported_masters(log_text,p["family"])|set(out["audit"]["master_identity_rules"])==set(p["preferred"]),
+                    "Requested full master evidence does not cover candidate")
     except (ValueError,OSError,TypeError,RecursionError) as exc:
         out["review_reason"]=str(exc)
         return "REVIEW_REQUIRED",out
