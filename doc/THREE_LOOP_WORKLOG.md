@@ -3883,3 +3883,15 @@ Q09 had historical stable raw32 in three FireFly boundaries, old final17. Added 
 git pull --ff-only origin feature/master-basis-initiate-only
 .\run_three_loop_stage5_legacy_full_master_review.bat Q09 --q09-firefly 2>&1 | Tee-Object -FilePath log_three_loop_stage5_legacy_full_master_q09_firefly.txt
 ```
+
+
+### 2026-12-31 — Q09 FireFly direct candidate closure passes; Q01 next
+
+Host Q09 FireFly report `three_loop_stage5_legacy_full_master_q09_firefly_1798617318604224400.json` SHA256 9597b0c8459ac77b2650b3d24eb0306d84905dd7f84b7d9122ce3f99120687a7; log SHA256 b297caa9a3c6ddd02e8de83e333858dfb43d58e61feb2202852e62edc5144af3. r8s3d2 mandatory53, candidate32, residual21; Kira71.4s guard75.05s success, exit0 mirror failures0. Raw masters32 exact stable historical set, masters.final17 exactly old subset, 15 omitted direct requested masters. 21/21 direct exact terminal reductions, zero unresolved/cycles/missing. Rechecked uploaded JSON against historical candidate sets and exact rational field QQ(d,z), 82 nonzero coefficients across21 rules. No independent ordinary run supplied or claimed. Q09_final32 ready for collective operational promotion, registry unchanged. Six of seven legacy reviews now pass, Q01 pending.
+
+Next run existing Q01 bounded residual union unchanged: original60 preferred plus union78 alternate r/s frontier =138 mandatory, r9s3d1, twelve maximal sectors [63,171,287,343,407,411,463,477,478,493,494,508], ordinary exact. Locally revalidated plan against pinned actual retry1 report. Already observed d-direction original971 closure to60 and historical exact60 coefficient synthesis; no need to re-run whole971 by default. Residual review is to clarify r/s alternative frontier, not a claim the original971 lacks a closed expression. Investigate any basis mismatch rather than automatically enlarging. Standard guard7200s/50GB. Then broader registry inventory and promotion, before final table. No registry edit now.
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_legacy_residual_union.bat Q01 2>&1 | Tee-Object -FilePath log_three_loop_stage5_legacy_residual_q01.txt
+```
