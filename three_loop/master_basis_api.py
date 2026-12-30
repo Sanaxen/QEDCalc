@@ -660,3 +660,17 @@ def required_envelope(targets: Iterable[str], *, floor: Seed | None = None) -> S
         max_s = max(max_s, c.s)
         max_d = max(max_d, c.d)
     return Seed(max_r, max_s, max_d)
+
+
+
+def load_registered_master_basis(family_id: str) -> tuple[str, ...]:
+    """Return the exact committed operational integral set for a canonical family.
+
+    Checks catalogue hash and registry ID, not global mathematical independence.
+    """
+    from three_loop.master_basis_correction_policy import load_catalogue
+    from three_loop.canonical_family_registry import _master_basis_id
+    row=load_catalogue()[family_id]
+    if row["basis_id"] != _master_basis_id(family_id):
+        raise ValueError("Registered master basis catalogue mismatch: "+family_id)
+    return tuple(row["masters"])

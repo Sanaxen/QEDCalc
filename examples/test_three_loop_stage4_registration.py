@@ -57,13 +57,17 @@ STAGE5_VP05 = {"VP05_full":"VP05_final63"}
 PRE_VP05_PENDING = DEFERRED - set(STAGE5A) - set(STAGE5_Q23) - set(STAGE5_Q30) - set(STAGE5_LBL02)
 CURRENT_PENDING = PRE_VP05_PENDING - set(STAGE5_VP05)
 
+from three_loop.master_basis_correction_policy import CORRECTED_IDS
+HISTORICAL_REGISTERED = LEGACY | NEW | STAGE5A | STAGE5_Q23 | STAGE5_Q30 | STAGE5_LBL02 | STAGE5_VP05
+CURRENT_REGISTERED = HISTORICAL_REGISTERED | CORRECTED_IDS
+
 class RegistrationTests(unittest.TestCase):
     def test_ids(self):
         self.assertEqual(len(LEGACY), 26)
         self.assertEqual(len(NEW), 12)
         self.assertEqual(sum(int(x.split("_final")[1]) for x in NEW.values()), 976)
         self.assertFalse(set(LEGACY) & set(NEW))
-        for family, basis in (LEGACY | NEW | STAGE5A | STAGE5_Q23 | STAGE5_Q30 | STAGE5_LBL02 | STAGE5_VP05).items():
+        for family, basis in CURRENT_REGISTERED.items():
             self.assertEqual(_master_basis_id(family), basis, family)
         for family in CURRENT_PENDING | {"unknown_full"}:
             self.assertIsNone(_master_basis_id(family), family)
@@ -78,7 +82,7 @@ class RegistrationTests(unittest.TestCase):
         self.assertEqual(schedule["master_basis_complete_family_count"], 45)
         self.assertEqual(schedule["master_basis_pending_family_count"], 0)
         self.assertEqual({r["canonical_family_id"]: r["master_basis_id"]
-                          for r in schedule["completed"]}, LEGACY | NEW | STAGE5A | STAGE5_Q23 | STAGE5_Q30 | STAGE5_LBL02 | STAGE5_VP05)
+                          for r in schedule["completed"]}, CURRENT_REGISTERED)
         self.assertEqual({r["canonical_family_id"] for r in schedule["schedule"]}, CURRENT_PENDING)
         self.assertEqual(schedule["complete_diagram_coverage"] +
                          schedule["pending_diagram_coverage"], len(rows))

@@ -1,2 +1,4 @@
 # Linux shell scripts must retain LF on Windows checkouts.
 *.sh text eol=lf
+# The operational catalogue is SHA256 pinned across platforms.
+data/three_loop_master_basis_catalog.json text eol=lf

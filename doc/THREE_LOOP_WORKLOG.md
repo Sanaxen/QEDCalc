@@ -3957,3 +3957,17 @@ git pull --ff-only origin feature/master-basis-initiate-only
 ```
 
 Return log and `three_loop_stage5_master_correction_preflight_<timestamp>.json`. No Kira execution. On pass finalize nine corrected IDs and all45 actual master lists, update 72 diagram list once, verify current registry and unchanged VP03/VP05 policy links.
+
+
+### 2026-12-31 — collective preflight PASS; source-register nine corrections and complete master catalogue
+
+Actual host receipt `three_loop_stage5_master_correction_preflight_1798624006694907700.json` SHA256 53158843cd78dc8c7c4a6aeb60d2d5dcc1558d850b4b534fe84dd89176c745d2, status MASTER_CORRECTION_PREFLIGHT_VERIFIED_NOT_REGISTERED; 732 source evidence pins, 9 corrected rows, 45/45 families, 72/72 unique diagrams, 3849 family-summed masters. Uploaded JSON was independently checked for exact master counts, 12-index strings, uniqueness, normalized-set SHA256, correction rows, and diagram coverage. Registry source now updates exactly Q02_final31, Q05_final31, Q07_final30, Q09_final32, Q12_final63, Q17_final61, Q18_final36, Q20_final38, Q22_final30; other 36 IDs unchanged. Correction metadata explicitly supersedes historical basis, binds immutable preflight/report and actual raw master source hashes. Old receipts and old calculation outputs are not rewritten. Historical tests retain old snapshot; current registry test overlay incorporates correction IDs. Stage4 ready verifier dispatches the correction policy rather than interpreting historical ready as new evidence. VP03/VP05 policy unchanged.
+
+Committed `data/three_loop_master_basis_catalog.json` SHA256 00f78b6a9dda66c01e3299d246a8b0bff8d069a110242e8f2a561ed96cd82a99: exact 3849 integral strings (12-index sets), 45 families, 72 diagram mapping, source paths and normalized set hashes. LF checkout enforced by .gitattributes. Updated `doc/THREE_LOOP_MASTER_BASIS_REGISTER.md` and .csv to corrected basis IDs and per-family/diagram index; user-facing actual integral list accessible in committed catalogue and by runtime `load_registered_master_basis(family_id)`. Not a globally deduplicated or mathematically minimal independent basis count. Source registration now complete, actual-host post-registration verification pending. New batch verifies executable registry, all732 evidence pins and actual master sets against committed catalogue, unchanged VP03/VP05 metadata and deferral ledger, 72-diagram CSV, emits 3849-row 12-index CSV and immutable registration receipt. No solver. Local 48 existing regression tests +4 new catalogue/registration tests PASS (52 total); schedule 45/45,72/72, zero pending. Actual uploaded preflight equality to catalogue and corrected metadata independently checked. Host evidence only available on user machine; final batch pending.
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_master_correction_registration.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_master_correction_registration.txt
+```
+
+Expect MASTER_CORRECTION_REGISTRATION_VERIFIED 9/9 corrections; 45/45 families; 72/72 diagrams; 3849 family-summed masters; 0 deferred; 0 known open boundary reviews. Return log/registration receipt. This completes master-basis identification under the agreed operational criterion after host verification; subsequent physical reduction/evaluation work is distinct from global mathematical independence.

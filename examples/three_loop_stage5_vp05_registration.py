@@ -37,7 +37,7 @@ def main():
             p.require(p.sha(ledger)==p.LEDGER_SHA,"Original ledger changed")
             with backup.open("xb") as f:f.write(ledger.read_bytes())
         p.require(p.sha(backup)==p.LEDGER_SHA and p.read(backup)==before,"Backup mismatch")
-        expected=ids.LEGACY|ids.NEW|ids.STAGE5A|ids.STAGE5_Q23|ids.STAGE5_Q30|ids.STAGE5_LBL02|ids.STAGE5_VP05
+        expected=ids.CURRENT_REGISTERED
         schedule=build_master_basis_schedule(load_topologies())
         completed={r["canonical_family_id"]:r for r in schedule["completed"]}
         p.require(schedule["audit_pass"] and schedule["canonical_family_count"]==45

@@ -17,27 +17,27 @@ from three_loop.vp2_double_family_autodiscovery import audit_vp2_double_family_a
 
 Q01_MASTER_BASIS = "Q01_final60"
 Q01_CANONICAL_FAMILY = "Q01_full"
-Q02_MASTER_BASIS = "Q02_final17"
+Q02_MASTER_BASIS = "Q02_final31"
 Q02_CANONICAL_FAMILY = "Q02_full"
 Q03_MASTER_BASIS = "Q03_final136"
 Q03_CANONICAL_FAMILY = "Q03_full"
 Q04_MASTER_BASIS = "Q04_final92"
 Q04_CANONICAL_FAMILY = "Q04_full"
-Q05_MASTER_BASIS = "Q05_final13"
+Q05_MASTER_BASIS = "Q05_final31"
 Q05_CANONICAL_FAMILY = "Q05_full"
 Q06_MASTER_BASIS = "Q06_final91"
 Q06_CANONICAL_FAMILY = "Q06_full"
-Q07_MASTER_BASIS = "Q07_final25"
+Q07_MASTER_BASIS = "Q07_final30"
 Q07_CANONICAL_FAMILY = "Q07_full"
 Q08_MASTER_BASIS = "Q08_final12"
 Q08_CANONICAL_FAMILY = "Q08_full"
-Q09_MASTER_BASIS = "Q09_final17"
+Q09_MASTER_BASIS = "Q09_final32"
 Q09_CANONICAL_FAMILY = "Q09_full"
 Q10_MASTER_BASIS = "Q10_final13"
 Q10_CANONICAL_FAMILY = "Q10_full"
 Q11_MASTER_BASIS = "Q11_final129"
 Q11_CANONICAL_FAMILY = "Q11_full"
-Q12_MASTER_BASIS = "Q12_final24"
+Q12_MASTER_BASIS = "Q12_final63"
 Q12_CANONICAL_FAMILY = "Q12_full"
 Q13_MASTER_BASIS = "Q13_final229"
 Q13_CANONICAL_FAMILY = "Q13_full"
@@ -47,15 +47,15 @@ Q15_MASTER_BASIS = "Q15_final86"
 Q15_CANONICAL_FAMILY = "Q15_full"
 Q16_MASTER_BASIS = "Q16_final203"
 Q16_CANONICAL_FAMILY = "Q16_full"
-Q17_MASTER_BASIS = "Q17_final23"
+Q17_MASTER_BASIS = "Q17_final61"
 Q17_CANONICAL_FAMILY = "Q17_full"
-Q18_MASTER_BASIS = "Q18_final3"
+Q18_MASTER_BASIS = "Q18_final36"
 Q18_CANONICAL_FAMILY = "Q18_full"
 Q19_MASTER_BASIS = "Q19_final121"
 Q19_CANONICAL_FAMILY = "Q19_full"
-Q20_MASTER_BASIS = "Q20_final1"
+Q20_MASTER_BASIS = "Q20_final38"
 Q20_CANONICAL_FAMILY = "Q20_full"
-Q22_MASTER_BASIS = "Q22_final14"
+Q22_MASTER_BASIS = "Q22_final30"
 Q22_CANONICAL_FAMILY = "Q22_full"
 Q24_MASTER_BASIS = "Q24_final271"
 Q24_CANONICAL_FAMILY = "Q24_full"
@@ -109,6 +109,7 @@ Q30_CANONICAL_FAMILY = "Q30_full"
 LBL02_MASTER_BASIS = "LBL02_final204"
 LBL02_CANONICAL_FAMILY = "LBL02_full"
 
+from three_loop import master_basis_correction_policy as correction_policy
 from three_loop import vp05_registration_policy as vp05_policy
 from three_loop import vp03_operational_review_policy as vp03_policy
 VP05_MASTER_BASIS = vp05_policy.BASIS
@@ -210,6 +211,8 @@ def _master_basis_id(family_id: str) -> str | None:
 
 
 def _basis_review(family_id: str) -> dict[str, Any]:
+    if family_id in correction_policy.CORRECTIONS:
+        return {"master_basis_certification": correction_policy.metadata(family_id)}
     if family_id == VP05_CANONICAL_FAMILY:
         return {"master_basis_certification": vp05_policy.metadata()}
     if family_id == VP03_CANONICAL_FAMILY:

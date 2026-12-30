@@ -15,7 +15,7 @@ def main():
         c._cache_registry_once()
         schedule=build_master_basis_schedule(load_topologies())
         completed={r["canonical_family_id"]:r for r in schedule["completed"]}
-        expected=ids.LEGACY|ids.NEW|ids.STAGE5A|ids.STAGE5_Q23|ids.STAGE5_Q30|ids.STAGE5_LBL02|ids.STAGE5_VP05
+        expected=ids.CURRENT_REGISTERED
         p.require(schedule["audit_pass"] and schedule["canonical_family_count"]==45
                   and {f:r["master_basis_id"] for f,r in completed.items()}==expected
                   and schedule["master_basis_complete_family_count"]==45

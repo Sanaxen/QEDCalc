@@ -31,6 +31,9 @@ def load(path):
     return d
 
 def verify_ready(family,ready):
+    from three_loop import master_basis_correction_policy as correction
+    if family in correction.CORRECTIONS:
+        return correction.verify_family(c.ROOT,family,ready)
     audit_root=c.AUDIT_DIR.resolve()
     output=(c.ROOT/"output").resolve()
     r=load(ready)
@@ -138,6 +141,7 @@ def disk_inventory(root):
             "entries":sorted(rows,key=lambda r:r["logical_bytes"],reverse=True)}
 
 def main():
+    from three_loop import master_basis_correction_policy as correction
     with c._controller_lock():
         p=subprocess.run(["wsl.exe","--exec","pgrep","-x","kira"],capture_output=True,text=True,timeout=30)
         require(p.returncode==1 and not p.stdout.strip() and not p.stderr.strip(),"Kira process check not clear")
@@ -152,7 +156,7 @@ def main():
             row={"family":family,"registered_basis_id":registered}
             if family in deferred:
                 row.update(status="DEFERRED_REVIEW" if registered or ready.exists() else "DEFERRED",reason=deferred[family]["reason"])
-            elif ready.exists():
+            elif ready.exists() or family in correction.CORRECTIONS:
                 try:
                     row.update(verify_ready(family,ready))
                     require(not registered or registered==row["basis_id"],"Registry conflicts with ready evidence")
