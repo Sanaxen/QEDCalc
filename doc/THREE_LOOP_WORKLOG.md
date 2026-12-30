@@ -3810,3 +3810,10 @@ git pull --ff-only origin feature/master-basis-initiate-only
 ```
 
 Return log and JSON. Then Q05/Q07/Q09 guarded union runs, Q01 residual review, and read-only broader registry provenance inventory for possible other final-only omissions. Existing 45/45 registry is not the final validated milestone; no changes to candidate identities, registered counts or published table until acceptance. Operational closure only, not global mathematical independence or independent IBP replay.
+
+
+### 2026-12-30 — Q02 full selected candidate host log passes
+
+Host `log_three_loop_stage5_legacy_full_master_q02.txt` SHA256 00bf7593c516da8b7dbb85bab438e046c76fa7e4f27416bb9556d9057f956f27: local host3/3 tests pass; FULL_MASTER_CANDIDATE_VERIFIED, full31, mandatory110, r10s4d2/r9s5d2/r9s4d3 each79 explicit exact rational rules; s/r and d/r coefficient comparisons each79/79. No new Kira solve. Exact terminal closure to31 observed, not proof of global independence. Full report `three_loop_stage5_legacy_full_master_q02_1798608862288418000.json` generated on host; not yet supplied to assistant, so detailed evidence/hashes and registry promotion remain pending. Original registry17 unchanged. PowerShell NativeCommandError text corresponds to stderr unittest progress, not test failure. User confirms unchanged goal: necessary targets expressible in computationally independent basis; stronger evidence audit, not demand for global proof.
+
+Next use existing batch for Q05, Q07, Q09 sequentially (stop if nonzero exit; preserve prior outputs). Return full reports/logs including Q02 JSON. Then Q01 residual and broader inventory; no automatic registration.
