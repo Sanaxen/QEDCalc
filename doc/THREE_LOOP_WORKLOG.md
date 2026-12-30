@@ -3745,3 +3745,15 @@ git pull --ff-only origin feature/master-basis-initiate-only
 ```
 
 Return log and `LEGACY_REVIEW_REPORT` JSON; inspect all seven rows, resolve any mismatches or evidence gaps before closing legacy review. Then resume original analytic plan. No more VP03/VP05 solver work unless actual evidence discrepancy or new physical target requires it.
+
+
+### 2026-12-30 — legacy re-audit first host run and master basis register snapshot
+
+Actual submitted host log and JSON `three_loop_stage5_legacy_evidence_review_1798605978591226100.json` SHA256 2f747621ac3b751fc8e55c4a4ca2cb0b7f8417527189b6f26368466bac157520: 5/5 unit tests pass, registry unchanged, legacy evidence review 2/7 pass; 5 review required. Q08 and Q10 pass exact sets in all 3 directions. Q01 60 retained, raw counts 117/125/60, extra57/65/0; audit job name wrongly included `_targets`, therefore FORM closure was not inspected; corrected job name, added raw/log extra and unresolved diagnostics, retaining strict closure policy. Q02 17/17 exact raw set all three, 110 targets each,79 explicit rules beyond 17 masters,14 same terminal integrals unverified in each; inspect actual log master classification without treating reported noncanonical masters as closure. Q05/Q07/Q09 initial FireFly boundary unstable; host inventory contains later candidate Closure and union audit/manifest/reaudit files, with envelopes r8s3d2/r8s4d2/r8s3d2 respectively. Updated reviewer to examine those later files, verify candidate and union scope, original mandatory lists, raw master sources and structural text-export dependency closure. No automatic acceptance of prior subset/test counts, no new solver. Updated code local5/5 unit tests and py_compile PASS; real historical files still need host retry. No claim all seven verified. 
+
+Generated `doc/THREE_LOOP_MASTER_BASIS_REGISTER.md` and CSV from canonical schedule at 0451c63: 45 rows with all 72 unique diagrams, and 72 individual diagram entries, registered basis IDs/counts, status; 3,634 family-local master counts (not deduplicated global independent integrals). Explicitly records five unresolved re-audits, distinction from mathematical independence, and the limits of the table (not actual integral index vectors). No changes to registry or historical artifacts. After retry send log and new JSON. If discrepancies remain, investigate selectively before declaring final operational review complete. Update table statuses after evidence is confirmed.
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_legacy_evidence_review.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_legacy_evidence_review_retry1.txt
+```
