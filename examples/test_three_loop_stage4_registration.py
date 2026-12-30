@@ -53,7 +53,9 @@ STAGE5A = {"Q21_full":"Q21_final43","Q27_full":"Q27_final121","Q29_full":"Q29_fi
 STAGE5_Q23 = {"Q23_full": "Q23_final159"}
 STAGE5_Q30 = {"Q30_full": "Q30_final63"}
 STAGE5_LBL02 = {"LBL02_full": "LBL02_final204"}
-CURRENT_PENDING = DEFERRED - set(STAGE5A) - set(STAGE5_Q23) - set(STAGE5_Q30) - set(STAGE5_LBL02)
+STAGE5_VP05 = {"VP05_full":"VP05_final63"}
+PRE_VP05_PENDING = DEFERRED - set(STAGE5A) - set(STAGE5_Q23) - set(STAGE5_Q30) - set(STAGE5_LBL02)
+CURRENT_PENDING = PRE_VP05_PENDING - set(STAGE5_VP05)
 
 class RegistrationTests(unittest.TestCase):
     def test_ids(self):
@@ -61,7 +63,7 @@ class RegistrationTests(unittest.TestCase):
         self.assertEqual(len(NEW), 12)
         self.assertEqual(sum(int(x.split("_final")[1]) for x in NEW.values()), 976)
         self.assertFalse(set(LEGACY) & set(NEW))
-        for family, basis in (LEGACY | NEW | STAGE5A | STAGE5_Q23 | STAGE5_Q30 | STAGE5_LBL02).items():
+        for family, basis in (LEGACY | NEW | STAGE5A | STAGE5_Q23 | STAGE5_Q30 | STAGE5_LBL02 | STAGE5_VP05).items():
             self.assertEqual(_master_basis_id(family), basis, family)
         for family in CURRENT_PENDING | {"unknown_full"}:
             self.assertIsNone(_master_basis_id(family), family)
@@ -73,14 +75,17 @@ class RegistrationTests(unittest.TestCase):
         schedule = build_master_basis_schedule(rows)
         self.assertTrue(schedule["audit_pass"], schedule["errors"])
         self.assertEqual(schedule["canonical_family_count"], 45)
-        self.assertEqual(schedule["master_basis_complete_family_count"], 44)
-        self.assertEqual(schedule["master_basis_pending_family_count"], 1)
+        self.assertEqual(schedule["master_basis_complete_family_count"], 45)
+        self.assertEqual(schedule["master_basis_pending_family_count"], 0)
         self.assertEqual({r["canonical_family_id"]: r["master_basis_id"]
-                          for r in schedule["completed"]}, LEGACY | NEW | STAGE5A | STAGE5_Q23 | STAGE5_Q30 | STAGE5_LBL02)
+                          for r in schedule["completed"]}, LEGACY | NEW | STAGE5A | STAGE5_Q23 | STAGE5_Q30 | STAGE5_LBL02 | STAGE5_VP05)
         self.assertEqual({r["canonical_family_id"] for r in schedule["schedule"]}, CURRENT_PENDING)
         self.assertEqual(schedule["complete_diagram_coverage"] +
                          schedule["pending_diagram_coverage"], len(rows))
         self.assertEqual(len(rows), 72)
+        self.assertEqual(schedule["open_mathematical_reviews"], ["VP03_full"])
+        vp05=next(r for r in schedule["completed"] if r["canonical_family_id"]=="VP05_full")
+        self.assertFalse(vp05["master_basis_certification"]["full_closure_proven"])
 
 def verify_local():
     from examples import three_loop_stage4_promotion_review as review
@@ -98,7 +103,7 @@ def verify_local():
         ready = {r["family"]: r for r in rows if r["status"] == "READY_EVIDENCE_MATCH"}
         review.require({k:r["basis_id"] for k,r in ready.items()} == NEW,
                        "Reviewed candidates mismatch")
-        review.require(set(c._load_deferred()["active"]) in (DEFERRED, DEFERRED - set(STAGE5A), DEFERRED - set(STAGE5A) - set(STAGE5_Q23), DEFERRED - set(STAGE5A) - set(STAGE5_Q23) - set(STAGE5_Q30), CURRENT_PENDING),
+        review.require(set(c._load_deferred()["active"]) in (DEFERRED, DEFERRED - set(STAGE5A), DEFERRED - set(STAGE5A) - set(STAGE5_Q23), DEFERRED - set(STAGE5A) - set(STAGE5_Q23) - set(STAGE5_Q30), PRE_VP05_PENDING, CURRENT_PENDING),
                        "Deferral ledger mismatch")
         c._cache_registry_once()
         for family, prior in ready.items():
@@ -122,3 +127,4 @@ if __name__ == "__main__":
         verify_local()
     else:
         unittest.main()
+

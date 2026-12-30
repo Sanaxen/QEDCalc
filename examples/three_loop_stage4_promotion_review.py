@@ -35,6 +35,10 @@ def verify_ready(family,ready):
     output=(c.ROOT/"output").resolve()
     r=load(ready)
     require(r.get("family")==family and r.get("stage")=="master_basis_promotion_ready" and r.get("audit_pass") is True,"Invalid ready identity")
+    from three_loop import vp05_registration_policy as vp05
+    if r.get("proof_mode")==vp05.MODE:
+        require(family==vp05.FAMILY,"Alternative proof mode restricted to VP05")
+        return vp05.verify_ready(c.ROOT,ready,r)
     spec=api.build_family_spec(family)
     baseline=spec.baseline_seed
     require(r.get("baseline_seed")==baseline.tag,"Baseline mismatch")

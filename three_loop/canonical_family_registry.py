@@ -109,6 +109,10 @@ Q30_CANONICAL_FAMILY = "Q30_full"
 LBL02_MASTER_BASIS = "LBL02_final204"
 LBL02_CANONICAL_FAMILY = "LBL02_full"
 
+from three_loop import vp05_registration_policy as vp05_policy
+VP05_MASTER_BASIS = vp05_policy.BASIS
+VP05_CANONICAL_FAMILY = vp05_policy.FAMILY
+
 
 def _master_basis_id(family_id: str) -> str | None:
     if family_id == Q01_CANONICAL_FAMILY:
@@ -199,7 +203,17 @@ def _master_basis_id(family_id: str) -> str | None:
         return Q30_MASTER_BASIS
     if family_id == LBL02_CANONICAL_FAMILY:
         return LBL02_MASTER_BASIS
+    if family_id == VP05_CANONICAL_FAMILY:
+        return VP05_MASTER_BASIS
     return None
+
+
+def _basis_review(family_id: str) -> dict[str, Any]:
+    if family_id == VP05_CANONICAL_FAMILY:
+        return {"master_basis_certification": vp05_policy.metadata()}
+    if family_id == VP03_CANONICAL_FAMILY:
+        return {"master_basis_mathematical_review": "OPEN_S_BOUNDARY_20_EXTRA"}
+    return {}
 
 
 def _evidence(family_id: str, witness: dict[str, Any], mode: str) -> str:
@@ -300,6 +314,7 @@ def _apply_auto_records(
         }
         if physical_mapping is not None:
             update["physical_to_canonical_mapping"] = physical_mapping
+        update.update(_basis_review(family_id))
         rec.update(update)
 
     return registry
@@ -372,6 +387,8 @@ def apply_confirmed_family_registry(rows: list[dict[str, Any]], audit: dict[str,
             entry.pop("canonical_propagators", None)
             entry["master_basis_id"] = _master_basis_id(family_id)
             out_registry[family_id] = entry
+    for family_id, entry in out_registry.items():
+        entry.update(_basis_review(family_id))
     audit["canonical_registry"] = out_registry
 
     audit["quenched_autodiscovery"] = {
@@ -410,3 +427,4 @@ def apply_confirmed_family_registry(rows: list[dict[str, Any]], audit: dict[str,
         "formula_source": lbl.get("formula_source"),
     }
     return errors
+

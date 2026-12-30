@@ -89,6 +89,10 @@ def build_master_basis_schedule(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "priority_tier": 0 if completed else _tier(topology, len(diagrams)),
         })
 
+        for key in ("master_basis_certification", "master_basis_mathematical_review"):
+            if key in family:
+                entries[-1][key] = family[key]
+
     completed = [item for item in entries if item["master_basis_status"] == "complete"]
     pending = [item for item in entries if item["master_basis_status"] == "pending"]
     pending.sort(key=lambda item: (
@@ -118,6 +122,8 @@ def build_master_basis_schedule(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "complete_diagram_coverage": covered_complete,
         "pending_diagram_coverage": covered_pending,
         "completed": completed,
+        "open_mathematical_reviews": [item["canonical_family_id"] for item in entries
+                                      if "master_basis_mathematical_review" in item],
         "schedule": pending,
         "priority_policy": [
             "multi-diagram quenched",
@@ -133,3 +139,4 @@ def build_master_basis_schedule(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "errors": errors,
         "audit_pass": not errors,
     }
+
