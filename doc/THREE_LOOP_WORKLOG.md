@@ -3641,3 +3641,21 @@ git pull --ff-only origin feature/master-basis-initiate-only
 .\\run_three_loop_stage5_vp05_registration.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_registration.txt
 ```
 Return log and registration_verified JSON. Following successful registration, prioritize VP03 distinct mathematical investigation: read historical Stage4 review actual 20 extra integral keys, compare S seed/target scopes and actual completion, classify possible extra masters before choosing targeted expanded/restricted IBP reductions; preserve17 until justified. Then seven historical evidence reevaluations as separate task. No claim of absolute master independence for VP05.
+
+
+### 2026-12-30 VP05 day80: Stage⑥ actual host registration VERIFIED; master-basis registry coverage 45/45, 72/72, zero deferred
+
+User reported actual Windows terminal output (not full log or JSON attachment):
+```
+building canonical registry once ...
+canonical registry ready
+VP05_REGISTERED_EVIDENCE_MATCH VP05_full VP05_final63 vp05-operational-nested-truncated-union-v1
+VP03_MATHEMATICAL_REVIEW_REQUIRED VP03_final17; S boundary 37, 20 extra, 0 missing
+VP05_REGISTRATION_REPORT C:\\Users\\yamato\\Desktop\\QEDCalc\\output\\three_loop_integral_family_audit\\three_loop_vp05_registration_verified.json
+VP05_REGISTRATION_VERIFIED 45/45; 72/72 diagrams; 0 deferred
+```
+Stage⑥ registration and actual scoped deferral migration confirmed by reported terminal success. Authoritative source registration commit457a007ef5b47b7e7b75a511edd29d62da839bb8, distinct approved proof mode vp05-operational-nested-truncated-union-v1. Registration report exists by user-reported path; full bytes/hash and full terminal log not yet supplied, so no invented final report SHA. Registry coverage 45/45 families, 72/72 diagrams, active deferrals0. This closes VP05 operational master-basis identification Stage⑥ and registry completion milestone, NOT all mathematical verification or the analytic three-loop g-2 calculation.
+
+User explicitly raised remaining VP05 standard untruncated S incompletion and absence of rigorous global independence. Agreed to track registration and mathematical verification separately. VP05 open obligations: (1) demonstrable spanning for required scope beyond already exact78/78 (530 mandatory union examined by actual nested Kira identification,96 explicit coefficient links,434 without archived explicit coefficient links; distinguish identification vs exact coefficients); (2) rigorous independence of 63 over relevant generic field including symmetry and supersector relations; (3) canonical standard S untruncated completion OR independently justified mathematically equivalent finite-seed proof. Actual R historical63, isolated guarded D63 and nested truncated S l4/l2 exact identical63 are preserved, standard_promotion_gate=False, full_closure_proven=False, global_independence_proven=False, canonical formal S retention0/14. No requirement to repeat failed giant untruncated calculation if equivalent proof can be achieved. Current operational registry remains valid, do not silently promote mathematical status.
+
+Next mathematical task VP03, existing registered VP03_final17; maps VP03/VP11. Read-only reopen pinned historical Stage4 legacy report `three_loop_stage4_legacy_review_1796423591107387000.json` SHA e2543a4a90a102adf8fd4fc101a07911a8ba10e649794d895391f1f6629cdb03 and later review `three_loop_stage4_legacy_review_1796424485474608600.json` (no uploaded hash), actual ready/proof/source and boundary files, inventory the exact 20 extra S keys and tiers. Original basis17; r8s3d0 17, r7s4d0 37 (20 extra, zero missing), r7s3d1 17. Verify actual target scope, candidate lists, seed configs, completion evidence, then choose targeted sector/truncation/IBP strategy. Preserve existing17 until justified. Seven earlier legacy registrations Q01/Q02/Q05/Q07/Q08/Q09/Q10 not reaudited remain separate. No additional solver or registry changes for this completion record.
