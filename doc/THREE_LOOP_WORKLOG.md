@@ -3922,3 +3922,17 @@ git pull --ff-only origin feature/master-basis-initiate-only
 ```
 
 Return report and log. No Kira workload expected. Then resolve further genuine discrepancies, collectively register verified basis corrections, re-audit registry 45/45 and 72/72 and regenerate the definitive table.
+
+
+### 2026-12-31 — all45 master inventory: five additional raw/final discrepancies
+
+Host inventory report `three_loop_stage5_registry_master_inventory_1798621831785069300.json` SHA256 3270ac545bad0f96cf0a42ebb361f0735a966fc7b4ad1885713190bc849e1fc5, log SHA256 b2adefe952d57d103af255a200143e52fb11557248a20fabbe7e161e478f431a. All45/72 entries inspected; 31 BOUND_RAW_INVENTORY_NO_EXTRA, 9 INDIVIDUALLY_REVIEWED, 5 RAW_SET_REVIEW_REQUIRED, no missing/conflicting provenance rows. 108 boundary projects inventoried. 31 families have 3 raw sets matching registered source exactly; initiate-only evidence remains operational set stability, not an independent symbolic proof or global independence. Five new cases all three axes have identical raw master sets, exact old masters.final, zero missing old masters, every omitted raw entry part of historical mandatory selection: Q12 24->63 (85 mandatory,22 nonmaster,r8s3d2); Q17 23->61 (90,29,r8s3d2); Q18 3->36 (38,2,r8s3d1); Q20 1->38 (39,1,r8s3d1); Q22 14->30 (68,38,r8s3d2). New candidate difference +163, combined previously verified +52 yields conditional +215 entries, not promoted or globally deduplicated. Additional symbolic closure must be verified before registration. Old table unchanged.
+
+Extended existing guarded exact full-master review for these five using pinned actual inventory, historical ready/reaudit identity, all three raw and final lists and matching actual mandatory scope/config/job/completion logs; original union audit/list also pinned and original union included (important refined Q18/Q20), refuse envelope growth or out-of-top-sector targets automatically. Fresh FireFly uses existing candidate envelope, full top sector, full preferred list, explicit exact FORM terminal audit/guard via same implementation as Q07/Q09. Per-family isolated projects and timestamped reports; sequential batch order Q20,Q18,Q12,Q17,Q22, stops at first nonzero exit (no silent skipping or automatic restart of stopped project), default 7200s per job, SSD reserve50GB, no registry changes. Run individual family via batch argument if desired, successfully completed projects are read-only re-audited on rerun. Local actual inventory validation all5 exact raw-set counts; synthetic complete plan test including original-union-only member and 32/32 combined tests, py_compile pass. Host execution pending; historical union and actual proof/config paths not accessible in this environment except reported inventory, so host preflight remains necessary.
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_inventory_full_master_review.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_inventory_full_master_review.txt
+```
+
+Send log and final per-family JSONs (if interrupted, send completed and stopped/review reports). If any frontier remains, inspect exact export for alternative direct/composite closure, do not chase unrelated intermediates blindly. After all five operational closures pass, collective registry corrections (nine families if candidates remain unchanged), full registry verification and final 72-diagram basis table.

@@ -16,6 +16,7 @@ from examples import three_loop_stage5_legacy_residual_union as residual
 from examples.three_loop_stage5_legacy_evidence_review import (
     Evidence, require, sha, read, reported_masters, completed_log)
 from three_loop import master_basis_api as api
+from examples import three_loop_stage5_inventory_full_master_plan as inventory
 
 NAME="three_loop_stage5_legacy_evidence_review_1798608209356247500.json"
 SHA="3d9aaa00199099740b565ca083a54b56d1c9b668cb56ab12cfb24b2d91f10901"
@@ -230,14 +231,16 @@ def run(args):
     from three_loop.integral_family_classification import load_topologies
     from three_loop.master_basis_batch import atomic_json
     e=Evidence(c.ROOT)
-    source=e.pin(e.audit/NAME);require(sha(source)==SHA,"Historical report pin")
+    is_inventory=args.family in inventory.SETTINGS
+    name,h=(inventory.NAME,inventory.SHA) if is_inventory else (NAME,SHA)
+    source=e.pin(e.audit/name);require(sha(source)==h,"Historical report pin")
     c._cache_registry_once()
     schedule=build_master_basis_schedule(load_topologies())
     require(schedule["audit_pass"] and schedule["master_basis_complete_family_count"]==45
             and schedule["complete_diagram_coverage"]==72 and not schedule["open_mathematical_reviews"]
             and not c._load_deferred()["active"],"Registry scope")
     spec=api.build_family_spec(args.family+"_full")
-    p=load_plan(e,args.family,read(source),spec)
+    p=(inventory.load_plan if is_inventory else load_plan)(e,args.family,read(source),spec)
     no_wsl_solver_or_guard()
     prior_q05=None;prior_q07=None
     if args.q09_firefly:
@@ -298,7 +301,7 @@ def run(args):
         return 0
     print("FULL_MASTER_CANDIDATE_PLAN",json.dumps({k:len(v) if k in ("preferred","residual","mandatory","historical_registered_masters") else v
           for k,v in p.items() if k!="historical_boundaries"}),flush=True)
-    report=e.audit/f"three_loop_stage5_legacy_full_master_{args.family.lower()}_{'expanded_' if args.q05_expanded else 'firefly_' if (args.q07_firefly or args.q09_firefly) else ''}{time.time_ns()}.json"
+    report=e.audit/f"three_loop_stage5_legacy_full_master_{args.family.lower()}_{'expanded_' if args.q05_expanded else 'firefly_' if (args.q07_firefly or args.q09_firefly or is_inventory) else ''}{time.time_ns()}.json"
     def save(st,detail,proj=None):
         if args.q07_firefly and st=="VERIFIED":
             try:
@@ -332,7 +335,7 @@ def run(args):
         except (ValueError,OSError,TypeError,RecursionError) as exc:
             save("REVIEW_REQUIRED",{"reason":str(exc)});return 2
         save("VERIFIED",detail);return 0
-    proj=e.output/("kira_"+p["family"].lower()+"_stage5_full_master_candidate_"+("expanded_" if args.q05_expanded else "firefly_" if (args.q07_firefly or args.q09_firefly) else "")+p["seed"])
+    proj=e.output/("kira_"+p["family"].lower()+"_stage5_full_master_candidate_"+("expanded_" if args.q05_expanded else "firefly_" if (args.q07_firefly or args.q09_firefly or is_inventory) else "")+p["seed"])
     st,detail=residual.state(e,proj,p,spec)
     if st=="NEW":
         require(shutil.disk_usage(c.ROOT).free>=50_000_000_000,"SSD reserve")
@@ -360,7 +363,7 @@ def run(args):
 def main():
     from examples.three_loop_master_basis_batch_controller import _controller_lock
     p=argparse.ArgumentParser()
-    p.add_argument("family",choices=SETTINGS)
+    p.add_argument("family",choices=sorted(set(SETTINGS)|set(inventory.SETTINGS)))
     mode=p.add_mutually_exclusive_group()
     mode.add_argument("--q05-expanded",action="store_true")
     mode.add_argument("--q05-composite",action="store_true")
