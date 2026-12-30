@@ -4009,3 +4009,17 @@ python -m examples.three_loop_master_basis_formula_document --check --verify-hos
 ```
 
 Expected `MASTER_BASIS_FORMULA_HOST_VERIFIED 45/45 families; 148 configurations` and `MASTER_BASIS_FORMULA_DOCUMENT_VERIFIED 45/45 families; 72/72 diagrams; 3849/3849 masters; 540/540 propagators`. If any actual config differs, report path/family and reconcile definition evidence, not automatically modify registered indices. On pass, operational master-basis definition phase can be closed, later physical coefficient reduction must use validated registered coordinates.
+
+
+### Master basis milestone CLOSED — actual-host definition and formula verification
+
+User reported the successful read-only actual-host check on d705a1c:
+
+```text
+MASTER_BASIS_FORMULA_HOST_VERIFIED 45/45 families; 148 configurations
+MASTER_BASIS_FORMULA_DOCUMENT_VERIFIED 45/45 families; 72/72 diagrams; 3849/3849 masters; 540/540 propagators
+```
+
+This is the user-reported terminal output (no independent log upload this turn). All 148 original configuration checks succeeded, closing the pending actual-host definition comparison. Combined with the prior `MASTER_CORRECTION_REGISTRATION_VERIFIED` and zero known open boundary reviews, the finite operational master-basis identification, registration, ordered definition management and first-stage human-readable documentation milestone is complete. 45/45 families, 72/72 diagrams, 3849 family-summed masters, 540 ordered inverse propagators, 0 deferred. No global independence or arbitrary-seed Closure claim; standard untruncated S for VP05 remains incomplete, separately accepted operational evidence. No new solver or change to registered indices/evidence.
+
+User requested a current-only update to the Dec 23 stage progress table and that future 72-diagram exact coefficients also be retained as self-contained mathematical reference material. Added `doc/THREE_LOOP_PROGRESS.md` (20 rows, two columns, current snapshot) recording complete stages and remaining tasks separately. Q01 historical 60 coefficients retained; VP05 22413/22413 exact U/V source work and audited 78/78 required S-boundary evidence complete, not all amplitude coefficients. 96/530 historical union objects with direct explicit rule/identity links, 434 without those explicit links, not failed basis identifications. Nine corrections (+215), VP03 operational review and seven historical reviews done. No claim of 72/72 coefficient completion. The next stage is the per-diagram target inventory, exact coefficient synthesis and unified archival design; determine priority of formal-input integration separately. The planned machine-readable and formula document archive will share integral definition and basis IDs, master number, exact coefficient including zero, projector/normalization/common factors, canonical mapping, exact rule and audit provenance; preserve human publication documents independent of change history. Evaluation/epsilon expansion, renormalized F2(0), subtotal/literature comparison, full sum and final analytic three-loop result remain subsequent stages.
