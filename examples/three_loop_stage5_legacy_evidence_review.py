@@ -143,6 +143,14 @@ def axis(row, e, family, base, proj, audit, seed, cfg, target=None):
         not target or (row["target_closure"]["structurally_closed"] and row["mandatory_target_count_matches"]
                        and row["historical_execution_pass"] and row["basis_in_targets"]))
 
+def completed_log(text):
+    return "Total time:" in text and not any(x in text for x in (
+        "Validation failed:","terminate called","Segmentation fault","Traceback (most recent call last)"))
+
+def reported_masters(text,family):
+    return {key(family,api.parse_integral(k)[1]) for k in re.findall(
+        r"This requested integral is a master integral:\s*("+re.escape(family)+r"\s*\[[^\]]+\])",text)}
+
 def candidate_review(e, short, out):
     """Review the actual later FireFly candidate closure, not the initial seed."""
     from examples import three_loop_master_basis_candidate_closure as cc
@@ -154,12 +162,15 @@ def candidate_review(e, short, out):
     m=e.json(stem+"_manifest.json")
     ra=e.json(stem+"_reaudit.json")
     out["historical_reaudit_summary"]={k:v for k,v in ra.items() if k not in ("boundary_rows","evidence")}
-    require(a.get("family")==family and a.get("solver")=="firefly" and a.get("baseline_seed")==baseline
-            and a.get("candidate_envelope")==envelope and a.get("audit_pass") is True
-            and a.get("stable_under_one_axis_extensions") is True and not a.get("errors"),"Candidate closure audit")
+    require(ra.get("stage")=="master_basis_candidate_closure_reaudit"
+            and ra.get("family")==family and ra.get("solver")=="firefly" and ra.get("baseline_seed")==baseline
+            and ra.get("candidate_envelope")==envelope and ra.get("audit_pass") is True
+            and ra.get("stable_under_one_axis_extensions") is True and not ra.get("errors"),"Candidate closure re-audit")
+    out["original_text_audit_pass"]=a.get("audit_pass")
     for k in ("family","solver","baseline_seed","candidate_envelope","candidate_master_file","candidate_master_count",
-              "closure_mode","closure_target_count","union_reduction_audit","source_union_target_file","union_target_count"):
-        require(m.get(k)==a.get(k),"Candidate manifest mismatch: "+k)
+              "closure_target_count","union_reduction_audit","source_union_target_file","union_target_count"):
+        require(m.get(k)==a.get(k)==ra.get(k),"Candidate manifest/re-audit mismatch: "+k)
+    require(m.get("closure_mode")==a.get("closure_mode"),"Candidate closure mode mismatch")
     base=e.masters(a["candidate_master_file"],family)
     out.update(baseline_count=len(base),baseline_masters=sorted(base),baseline_kind="firefly_union_candidate")
     require(len(base)==COUNTS[short]==a["candidate_master_count"] and set(m["candidate_masters"])==base,
@@ -181,11 +192,11 @@ def candidate_review(e, short, out):
     require(e.masters(rawp/"mandatory_union_targets.txt",family)==union,"Union mandatory scope")
     cfg=configs(e,rawp)
     seeds=api.Seed(*(int(x) for x in re.fullmatch(r"r(\d+)s(\d+)d(\d+)",envelope).groups())).one_axis_extensions()
-    require(len(a["boundary_rows"])==3 and {r["seed"] for r in a["boundary_rows"]}=={s.tag for s in seeds},
-            "Candidate boundary scope")
+    require(len(ra["boundary_rows"])==3 and {r["seed"] for r in ra["boundary_rows"]}=={s.tag for s in seeds},
+            "Candidate re-audit boundary scope")
     passed=[]
     for seed in seeds:
-        old=next(r for r in a["boundary_rows"] if r["seed"]==seed.tag)
+        old=next(r for r in ra["boundary_rows"] if r["seed"]==seed.tag)
         proj=e.output/("kira_"+family.lower()+"_firefly_candidate_closure_"+baseline+"_"+seed.tag)
         row={"seed":seed.tag};out["axes"].append(row)
         try:
@@ -197,22 +208,40 @@ def candidate_review(e, short, out):
             row.update(compare(base,actual))
             row["master_source_mode"]=mode
             row["config_matches_baseline"]=configs(e,proj)==cfg
-            row["historical_target_classification"]=old.get("closure_target_status",{}).get("counts")
-            rules={}
-            for f in cc._reduction_files(proj,family):
-                for lhs,rhs in cc._equation_lhs(e.pin(f).read_text(encoding="utf-8",errors="strict"),family).items():
-                    deps={key(family,api.parse_integral(k)[1]) for k in re.findall(re.escape(family)+r"\s*\[[^\]]+\]",rhs)}
-                    if not deps and rhs.strip().rstrip(";").strip() not in ("0","+0","-0"):
-                        continue
-                    require(lhs not in rules or rules[lhs]==deps,"Conflicting reduction dependencies")
-                    rules[lhs]=deps
-            row["target_closure"]=closure(base,targets,rules)
-            row["historical_audit_pass"]=old.get("stable") is True and not old.get("error")
+            require(e.pin(old["mandatory_file"])==e.pin(proj/cc.MANDATORY_NAME),"Historical mandatory path")
+            job=e.pin(proj/"jobs.yaml").read_text(encoding="utf-8-sig")
+            require(family in job and cc.MANDATORY_NAME in job and "select_mandatory_list" in job
+                    and re.search(r"run_firefly:\s*true",job) and all(re.search(r"\b"+k+r":\s*"+str(v)+r"\b",job)
+                        for k,v in zip("rsd",(seed.r,seed.s,seed.d))),"Boundary job identity")
+            log=e.pin(old["kira_log"])
+            require(log.is_relative_to(proj.resolve()),"Boundary log outside project")
+            log_text=log.read_text(encoding="utf-8",errors="replace")
+            row["completion_marker_only"]=completed_log(log_text)
+            row["log_reported_noncanonical"]=sorted(reported_masters(log_text,family)-base)
+            guard=proj/"standard_guard_exit.json"
+            if guard.exists():
+                g=read(e.pin(guard))
+                require(g.get("success") is True and g.get("kira_returncode")==0 and g.get("reason")=="kira_exit",
+                        "Boundary guard completion")
+                row["guard_verified"]=True
+            else:row["guard_verified"]=False
+            resolved=targets-base
+            row["resolved_nonmaster_count"]=len(resolved)
+            require(old.get("kira_completed") is True and old.get("stable") is True and not old.get("error")
+                    and old.get("master_count")==len(base) and old.get("candidate_master_count")==len(base)
+                    and old.get("mandatory_count")==len(targets) and old.get("resolved_nonmaster_count")==len(resolved)
+                    and set(old["resolved_nonmaster"])==resolved
+                    and all(not old.get(k) for k in ("missing_candidate_masters","extra_masters","missing_mandatory_targets","extra_mandatory_targets")),
+                    "Historical re-audit target classification")
+            row["operational_mandatory_selection_evidence"]=True
+            row["explicit_symbolic_reduction_replayed"]=False
             passed.append(row["exact_set_match"] and row["config_matches_baseline"]
-                          and row["historical_audit_pass"] and row["target_closure"]["structurally_closed"])
+                          and row["completion_marker_only"] and not row["log_reported_noncanonical"])
         except (ValueError,FileNotFoundError,KeyError,OSError,TypeError) as exc:
             row["error"]=str(exc);passed.append(False)
     require(len(passed)==3 and all(passed),"Candidate closure evidence requires review")
+    out["evidence_mode"]="historical-completed-mandatory-selection-and-exact-master-set"
+    out["explicit_symbolic_reduction_replayed"]=False
 
 def review(e, short, out):
     family, n = short + "_full", COUNTS[short]

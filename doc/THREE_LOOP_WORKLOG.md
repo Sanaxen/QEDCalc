@@ -3757,3 +3757,18 @@ Generated `doc/THREE_LOOP_MASTER_BASIS_REGISTER.md` and CSV from canonical sched
 git pull --ff-only origin feature/master-basis-initiate-only
 .\run_three_loop_stage5_legacy_evidence_review.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_legacy_evidence_review_retry1.txt
 ```
+
+
+### 2026-12-30 — legacy re-audit retry1 and bounded residual strategy
+
+Host retry1 report `three_loop_stage5_legacy_evidence_review_1798606576542290300.json` SHA256 044bab2cb35ec630caafe2a312e4fa1e418433f1ae40a5e695f97287dfa9ab39: 2/7 pass Q08/Q10, Q01/Q02/Q05/Q07/Q09 require review; 5/5 unit tests, registry unchanged. Q01 actual 971 mandatory, 60 canonical,911 exported nonmaster rules in each axis; d r9s3d1 exact60 and terminal closure verified. r r10s3d0 raw117 extra57, s r9s4d0 raw125 extra65; all additional forms are reachable terminal dependencies outside mandatory list; zero canonical missing; union of extras78. Q02 actual 110 mandatory,17 canonical exact set in all axes,79 explicit nonmaster rules, same14 unresolved in all axes, all14 are explicitly reported requested masters in Kira log but not raw masters.final. Neither case can be dismissed solely by matching counts or completed log. Q05/Q07/Q09 archived subsequent _reaudit.json pass and stable for 13/25/17, union targets78/71/53, but old text-only _audit.json failed; previous reviewer incorrectly required old audit pass. Corrected re-audit to check actual later _reaudit identity, manifest, union copy, raw exact masters, actual mandatory list, job seed/firefly selection, actual completion log and any guard, no noncanonical requested masters, historical resolved_nonmaster list. Operational mandatory-selection evidence, not explicit symbolic coefficient/independent IBP replay; actual host still pending.
+
+New guarded residual tool pins retry1 report and all family evidence, prepares new distinct projects, copies historical config exactly, selects candidate+residual union only and maximal required sectors, ordinary exact Kira+FORM preferred original masters. Q02 17+14=31, r7s3d1, sectors31/93/215/245/246; Q01 60+78=138, r9s3d1, sectors63/171/287/343/407/411/463/477/478/493/494/508; seed/sector geometry tested from uploaded actual JSON. Smaller targeted pilots, not guaranteed solve/estimated time. Guard default7200s, SSD reserve50GB, preserve interrupted project, optional --prepare-only, no registry changes. Verifies raw exactly original set and complete explicit FORM rules with exact QQ(d,z) coefficient parse, structural terminal closure; no global independence/independent IBP claim. New local 8/8 tests passed incl plan against actual report, no host run. Q01/Q02 both still review-required until actual verified reduction and integration/re-audit. User agreed table remains provisional until all reviews closed; existing docs not changed this step.
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_legacy_evidence_review.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_legacy_evidence_review_retry2.txt
+.\run_three_loop_stage5_legacy_residual_union.bat Q02 2>&1 | Tee-Object -FilePath log_three_loop_stage5_legacy_residual_q02.txt
+```
+
+Return both logs and JSONs; evaluate Q02 before Q01 (same BAT Q01, guarded). Q01 may require further scope expansion depending on results. Do not declare final operational closure or update master register status until evidence verified.
