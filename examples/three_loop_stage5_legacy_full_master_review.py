@@ -21,6 +21,8 @@ NAME="three_loop_stage5_legacy_evidence_review_1798608209356247500.json"
 SHA="3d9aaa00199099740b565ca083a54b56d1c9b668cb56ab12cfb24b2d91f10901"
 Q02_NAME="three_loop_stage5_legacy_residual_q02_1798608283989840400.json"
 Q02_SHA="8bb7e122d25f6375c895905186ca0f229431ec62ad2f386a747838d0d7ef0fb4"
+Q05_NAME="three_loop_stage5_legacy_full_master_q05_1798609291877413800.json"
+Q05_SHA="aa94a4bc3e4fa4f0bded359fb142bee486a4d954c3f221e5d4b8002e4bfe42c9"
 SETTINGS={"Q02":(17,31,110,"r9s4d2","kira_q02_full_firefly_master_union"),
           "Q05":(13,31,78,"r8s3d2","kira_q05_full_firefly_union_r8s3d0"),
           "Q07":(25,30,71,"r8s4d2","kira_q07_full_firefly_union_r8s3d0"),
@@ -117,6 +119,54 @@ def audit_q02(e,p):
         rows.append({"seed":entry["seed"],"form_sha256":sha(path),"audit":a,"cross_seed_matches":matches})
     return rows
 
+def expand_q05_plan(p, prior):
+    d=prior["detail"];a=d["audit"]
+    base=set(p["preferred"]);old=set(p["residual"]);front=set(a["unresolved"])
+    require(prior["status"]=="FULL_MASTER_CANDIDATE_REVIEW_REQUIRED"
+            and prior["family"]=="Q05_full" and prior["plan"]==p
+            and not prior["registry_mutated"] and not prior["actual_reduction_proven"]
+            and d["guard"]["success"] and d["exact_set_match"]
+            and not d["log_reported_noncanonical"] and not a["cycles"]
+            and not a["missing_requested_rules"] and set(a["rules"])==old
+            and len(old)==47 and len(base)==31 and len(front)==57
+            and not front&set(p["mandatory"]),"Q05 prior frontier identity")
+    rhs=set().union(*(set(v["terms"]) for v in a["rules"].values()))
+    require(rhs-base==front and sum(set(v["terms"])<=base for v in a["rules"].values())==34,
+            "Q05 direct closure identity")
+    require(all((sum(max(i,0) for i in idx)<=8 and sum(max(-i,0) for i in idx)<=3
+                 and sum(max(i-1,0) for i in idx)<=3)
+                for k in base|old|front for _,idx in [api.parse_integral(k)]),"Expanded seed bounds")
+    return {**p,"seed":"r8s3d3","mandatory":sorted(base|old|front),
+            "residual":sorted(old|front),"source_report_sha256":Q05_SHA,
+            "frontier_source_count":57,"original_nonmaster_count":47}
+
+def verify_q05_composition(prior_a,new_a,base):
+    """Compare all original exact rules after recursively closing their RHS."""
+    import sympy as sp
+    new=new_a["rules"];memo={};active=set()
+    def expand(k):
+        if k in base:return {k:sp.Integer(1)}
+        if k in memo:return memo[k]
+        require(k in new and k not in active,"Expanded rule not closed: "+k)
+        active.add(k)
+        out=combine(new[k]["terms"])
+        active.remove(k);memo[k]=out
+        return out
+    def combine(terms):
+        out={}
+        for k,v in terms.items():
+            c=sp.sympify(v)
+            for t,w in expand(k).items():
+                out[t]=out.get(t,sp.Integer(0))+c*w
+        return {k:c for k,v in out.items() if (c:=sp.cancel(v))!=0}
+    matches=[]
+    for k,row in sorted(prior_a["rules"].items()):
+        x=combine(row["terms"]);y=expand(k)
+        require(all(sp.cancel(x.get(t,0)-y.get(t,0))==0 for t in x.keys()|y.keys()),
+                "Q05 composition mismatch: "+k)
+        matches.append(k)
+    return matches
+
 def run(args):
     from examples import three_loop_master_basis_batch_controller as c
     from examples.three_loop_stage5_vp05_s_local_candidate_check import no_wsl_solver_or_guard
@@ -133,10 +183,30 @@ def run(args):
     spec=api.build_family_spec(args.family+"_full")
     p=load_plan(e,args.family,read(source),spec)
     no_wsl_solver_or_guard()
+    prior_q05=None
+    if args.q05_expanded:
+        require(args.family=="Q05","Expanded frontier is scoped to Q05")
+        f=e.pin(e.audit/Q05_NAME);require(sha(f)==Q05_SHA,"Q05 prior report pin")
+        prior_q05=read(f)
+        oldproj=e.output/"kira_q05_full_stage5_full_master_candidate_r8s3d2"
+        require(Path(prior_q05["project"]).resolve()==oldproj.resolve(),"Q05 prior project")
+        st,old_detail=residual.state(e,oldproj,p,spec)
+        require(st=="REVIEW_REQUIRED" and old_detail==prior_q05["detail"],"Q05 actual prior audit changed")
+        for f,h in prior_q05["evidence_sha256"].items():require(sha(e.pin(f))==h,"Q05 evidence changed: "+f)
+        for f in (*residual.INPUTS,residual.RECEIPT,residual.LOG,"standard_guard_exit.json"):
+            e.pin(oldproj/f)
+        for f in ("master_source","form_source"):e.pin(old_detail[f])
+        p=expand_q05_plan(p,prior_q05)
     print("FULL_MASTER_CANDIDATE_PLAN",json.dumps({k:len(v) if k in ("preferred","residual","mandatory","historical_registered_masters") else v
           for k,v in p.items() if k!="historical_boundaries"}),flush=True)
-    report=e.audit/f"three_loop_stage5_legacy_full_master_{args.family.lower()}_{time.time_ns()}.json"
+    report=e.audit/f"three_loop_stage5_legacy_full_master_{args.family.lower()}_{'expanded_' if args.q05_expanded else ''}{time.time_ns()}.json"
     def save(st,detail,proj=None):
+        if args.q05_expanded and st=="VERIFIED":
+            try:
+                detail["original_exact_composition_matches"]=verify_q05_composition(
+                    prior_q05["detail"]["audit"],detail["audit"],set(p["preferred"]))
+            except (ValueError,OSError,TypeError,RecursionError) as exc:
+                st="REVIEW_REQUIRED";detail["review_reason"]=str(exc)
         e.unchanged()
         atomic_json(report,{"status":"FULL_MASTER_CANDIDATE_"+st,"family":p["family"],"plan":p,"detail":detail,
             "project":str(proj) if proj else None,"evidence_sha256":e.pins,
@@ -148,13 +218,14 @@ def run(args):
                     "cross_seed_matches":len(r["cross_seed_matches"])} for r in detail]
         else:brief={k:v for k,v in (detail or {}).items() if k!="audit"}
         print("FULL_MASTER_CANDIDATE_"+st,json.dumps(brief),flush=True)
+        return st
     if args.family=="Q02":
         try:
             detail=audit_q02(e,p)
         except (ValueError,OSError,TypeError,RecursionError) as exc:
             save("REVIEW_REQUIRED",{"reason":str(exc)});return 2
         save("VERIFIED",detail);return 0
-    proj=e.output/("kira_"+p["family"].lower()+"_stage5_full_master_candidate_"+p["seed"])
+    proj=e.output/("kira_"+p["family"].lower()+"_stage5_full_master_candidate_"+("expanded_" if args.q05_expanded else "")+p["seed"])
     st,detail=residual.state(e,proj,p,spec)
     if st=="NEW":
         require(shutil.disk_usage(c.ROOT).free>=50_000_000_000,"SSD reserve")
@@ -167,22 +238,23 @@ def run(args):
         (proj/"jobs.yaml").write_text(residual.jobs(spec,p),encoding="utf-8",newline="\n")
         for f,k in (("mandatory.txt","mandatory"),("preferred.txt","preferred")):
             (proj/f).write_text("\n".join(p[k])+"\n",encoding="utf-8",newline="\n")
-        atomic_json(proj/residual.RECEIPT,{"plan":p,"prior_sha256":SHA,"inputs":{f:sha(proj/f) for f in residual.INPUTS}})
+        atomic_json(proj/residual.RECEIPT,{"plan":p,"prior_sha256":p["source_report_sha256"],"inputs":{f:sha(proj/f) for f in residual.INPUTS}})
         st,detail=residual.state(e,proj,p,spec)
-    save(st,detail,proj)
+    st=save(st,detail,proj)
     if st=="PREPARED" and not args.prepare_only:
         no_wsl_solver_or_guard()
         rc=subprocess.run([sys.executable,"-m","examples.three_loop_master_basis_guard_launch",
             "--project",str(proj.resolve()),"--log",residual.LOG,"--seconds",str(args.seconds)],cwd=c.ROOT).returncode
         st,detail=residual.state(e,proj,p,spec)
         require(st in ("STOPPED","VERIFIED","REVIEW_REQUIRED") and (rc==0)==(st!="STOPPED"),"Guard return mismatch")
-        save(st,detail,proj)
+        st=save(st,detail,proj)
     return 0 if st in ("PREPARED","VERIFIED") else 2
 
 def main():
     from examples.three_loop_master_basis_batch_controller import _controller_lock
     p=argparse.ArgumentParser()
     p.add_argument("family",choices=SETTINGS)
+    p.add_argument("--q05-expanded",action="store_true")
     p.add_argument("--prepare-only",action="store_true")
     p.add_argument("--seconds",type=int,default=7200)
     args=p.parse_args()

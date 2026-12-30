@@ -3822,3 +3822,19 @@ Next use existing batch for Q05, Q07, Q09 sequentially (stop if nonzero exit; pr
 ### 2026-12-30 — Q05 full candidate ordinary run completes, closure review required
 
 Host `log_three_loop_stage5_legacy_full_master_Q05.txt` SHA256 73bcec731920e111930ac21be5374b58d8df893ad176e48c0af585234348945f: 3/3 tests pass; r8s3d2 top255, mandatory78, candidate31, residual47. Kira154.9s, guard155.08s exit0 success, mirror failures0. Both raw masters and masters.final exactly31, zero missing/extra, reported noncanonical empty, log count31, requested masters31; unreduced integrals0, not selected149 (not established as mandatory targets). FORM SHA256 8b3fca992e411f4b349ffaa24c742579975d028d0ecfcb0be18db0ad70582e63. FULL_MASTER_CANDIDATE_REVIEW_REQUIRED reason Residual closure required; detailed audit intentionally omitted from brief log, so no claim on specific missing/rule closure counts or basis insufficiency until full report read. Sequential PowerShell loop stopped on nonzero status as designed; Q07/Q09 not run. Request Q05 `three_loop_stage5_legacy_full_master_q05_1798609291877413800.json` (same path prepared and final overwritten), plus Q02 full report `three_loop_stage5_legacy_full_master_q02_1798608862288418000.json`. Do not rerun Q05 before inspecting actual audit; no registry changes.
+
+
+### 2026-12-30 — Q02 detailed report confirmed; Q05 nonselected lower frontier expansion
+
+Q02 host detailed report `three_loop_stage5_legacy_full_master_q02_1798608862288418000.json` SHA256 d5a355a2c5de04a1832177420470797349f7b413d62cb3c38f99511ba9b759fa: status VERIFIED, three identical FORM SHA256 a59c9e0e607975db5fc72066ee799c567a09010af57f3aa21b9f5001d1f72f2c, 79/79 direct exact rules, zero unresolved/cycles/missing. Local exact rational coefficient comparisons rechecked from actual uploaded JSON, 79/79 twice. Registry unchanged pending collective review.
+
+Q05 host detailed report `three_loop_stage5_legacy_full_master_q05_1798609291877413800.json` SHA256 aa94a4bc3e4fa4f0bded359fb142bee486a4d954c3f221e5d4b8002e4bfe42c9: all47 requested nonmaster explicit rules exported, 34 direct terminal closure, 13 use 57 distinct outside-candidate RHS integrals. No cycles or missing requested rules; all57 outside original mandatory78 and appear in Kira log; sectors85(5),86(5),116(36),117(9),118(2). Maximum r7/s3/d3, one target d3 exceeds old r8s3d2. Not evidence of 57 new masters. Existing raw31 exactly matches candidate; prior result retained.
+
+Added Q05 --q05-expanded to same batch: hash-pins prior report and replays actual previous audited project, then new distinct guarded project at historical d boundary r8s3d3, full135=31+47+57 mandatory, 104 nonmaster, ordinary exact reduction. Accept only candidate raw31 identity, all104 explicit rules terminal closure, and exact rational equality of all47 original rules after recursively composing through new terminal rules. No registry mutation. Same 7200s/50GB guard; prior outputs unmodified. Local combined17/17 unit tests, actual Q05 plan 135/104, actual Q02 coefficient comparisons pass. Actual expanded Kira host run pending.
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_legacy_full_master_review.bat Q05 --q05-expanded 2>&1 | Tee-Object -FilePath log_three_loop_stage5_legacy_full_master_q05_expanded.txt
+```
+
+Return log and report. Then Q07/Q09, Q01 and broader inventory. Do not promote automatically. Operational finite closure only.

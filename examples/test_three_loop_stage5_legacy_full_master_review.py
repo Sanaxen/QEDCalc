@@ -1,5 +1,5 @@
 import unittest
-from examples.three_loop_stage5_legacy_full_master_review import candidate_sets,compare_exports
+from examples.three_loop_stage5_legacy_full_master_review import candidate_sets,compare_exports,verify_q05_composition
 
 class FullMasterReviewTests(unittest.TestCase):
     def example(self):
@@ -25,3 +25,18 @@ class FullMasterReviewTests(unittest.TestCase):
         self.assertEqual(compare_exports(a,b),["t"])
         b["rules"]["t"]["terms"]["m"]="d+2"
         with self.assertRaises(ValueError):compare_exports(a,b)
+
+    def test_q05_composition(self):
+        old={"rules":{"t":{"terms":{"a":"d","m":"1"}}}}
+        new={"rules":{"a":{"terms":{"b":"2"}},"b":{"terms":{"m":"1/(d-1)"}},
+                      "t":{"terms":{"m":"(3*d-1)/(d-1)"}}}}
+        self.assertEqual(verify_q05_composition(old,new,{"m"}),["t"])
+        new["rules"]["t"]["terms"]["m"]="2"
+        with self.assertRaises(ValueError):
+            verify_q05_composition(old,new,{"m"})
+    def test_q05_composition_reject_cycle(self):
+        old={"rules":{"t":{"terms":{"a":"1"}}}}
+        new={"rules":{"a":{"terms":{"b":"1"}},"b":{"terms":{"a":"1"}},
+                      "t":{"terms":{"m":"1"}}}}
+        with self.assertRaises(ValueError):
+            verify_q05_composition(old,new,{"m"})
