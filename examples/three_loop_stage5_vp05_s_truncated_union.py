@@ -18,6 +18,13 @@ F="VP05_full"
 STATUS="VP05_S_TRUNCATED_UNION_NOT_STANDARD_RETENTION"
 PROJECT=ROOT/"kira_vp05_full_stage5_truncated_union_r8s6d2_l4"
 LOG="vp05_s_truncated_union.log"
+REFINED_PROJECT=ROOT/"kira_vp05_full_stage5_truncated_union_r8s6d2_l4_refine1"
+PRIOR_REPORT=ROOT/"vp05_stage5_s_truncated_union"/"report_1798593306584253400.json"
+PRIOR_MASTER_SHA="1c9a1809443a95a07ffa73d51b6cbe88731ccd0a2688d24f13ca3292d228dd91"
+PRIOR_GUARD_SHA="ba261ac5c8f5317868987f48de90468ab73518c71823e58b23d82ccef4ae8e75"
+PRIOR_LOG_SHA="f369397e9a8b0fb486ffc40d3fe03fba77f14a354239c46490f362a8064d726a"
+PRIOR_EXTRA_COUNTS={90:32,116:4,154:47,170:4,178:38,180:34,186:1,198:27,210:8,
+                    214:107,218:339,234:1,244:224,248:43}
 PRE=ROOT/"vp05_stage5_global_closure_preaudit"/"report_1798584326775139900.json"
 ANCESTRY=ROOT/"vp05_stage5_global_closure_ancestry"/"report_1798584888724075900.json"
 DUAL=ROOT/"vp05_stage5_s_parametric_dual"/"report_1798592576485846800.json"
@@ -70,7 +77,7 @@ def inventory(rows):
     return {"selected":len(rows),"kinds":dict(counts),"raw":counts["ibp"]+counts["raw_ibp"],
             "outside_r8s6d2":outside,"max_rsd":maxima}
 
-def plan(targets,masters):
+def plan(targets,masters,refinement=None):
     require(len(targets)==530 and len(masters)==63 and masters<=targets,"Union scope")
     overrides={255:6}
     for k in targets:
@@ -78,6 +85,9 @@ def plan(targets,masters):
         require(0<sec<=255 and r<=8 and s<=6 and d<=2,"Target outside envelope")
         if s>max(1,sec.bit_count()-4+1):
             overrides[sec]=max(overrides.get(sec,0),s)
+    for sec,s in (refinement or {}).items():
+        require(type(sec) is int and 0<sec<=255 and type(s) is int and 1<=s<=6,"Refinement cap")
+        overrides[sec]=max(overrides.get(sec,0),s)
     def cap(sec):return min(6,max(1,sec.bit_count()-4+1,overrides.get(sec,0)))
     require(all(rsd(k)[1]<=cap(sector(k)) for k in targets),"Truncation removed mandatory seed")
     def estimate(truncated):
@@ -89,6 +99,28 @@ def plan(targets,masters):
     return {"seed":[8,6,2],"l":4,"explicit_s_caps":{str(s):v for s,v in sorted(overrides.items())},
             "mandatory":[fmt(k) for k in sorted(targets)],"preferred":[fmt(k) for k in sorted(masters)],
             "untruncated_seed_estimate":estimate(False),"truncated_seed_estimate":estimate(True)}
+
+def refinement_caps(item,extras):
+    previous={int(sec):s for sec,s in item["explicit_s_caps"].items()}
+    out={}
+    for k in extras:
+        sec=sector(k);r,s,d=rsd(k)
+        require(0<sec<=255 and r<=8 and s<=6 and d<=2,"Extra outside seed envelope")
+        old=max(1,sec.bit_count()-item["l"]+1,previous.get(sec,0))
+        # One additional numerator shell beyond the observed extra, and
+        # at least one beyond the previous cap, without exceeding standard s=6.
+        out[sec]=max(out.get(sec,0),min(6,max(old+1,s+1)))
+    return out
+
+def verified_refinement(item,detail):
+    require(detail["actual_count"]==972 and detail["exact_set_match"] is False
+            and not detail["missing"] and detail["master_sha256"]==PRIOR_MASTER_SHA
+            and detail["guard_sha256"]==PRIOR_GUARD_SHA
+            and detail["log_sha256"]==PRIOR_LOG_SHA,"Prior Kira output mismatch")
+    extras=keys(detail["extra"])
+    require(len(extras)==909 and collections.Counter(sector(k) for k in extras)==PRIOR_EXTRA_COUNTS,
+            "Prior extra inventory mismatch")
+    return refinement_caps(item,extras)
 
 def render_jobs(item):
     lines=["jobs:","  - reduce_sectors:","      reduce:"]
@@ -158,34 +190,52 @@ def run(args):
     c._cache_registry_once()
     require(set(c.execution_families())==set(c._load_deferred()["active"])=={F} and not c._promotion_ready_path(F).exists(),"Registry scope")
     no_wsl_solver_or_guard()
+    project=PROJECT
+    prior=None
+    if args.refine_l4:
+        prior_state,prior_detail=state(PROJECT,item,api)
+        require(prior_state=="COMPLETED","Prior trial not complete")
+        caps=verified_refinement(item,prior_detail)
+        previous=read(link.bind(pins,PRIOR_REPORT))
+        require(previous["state"]=="COMPLETED" and previous["plan"]==item
+                and previous["detail"]==prior_detail and previous["full_closure_proven"] is False,
+                "Prior report mismatch")
+        for f,h in ((Path(prior_detail["master_source"]),PRIOR_MASTER_SHA),
+                    (PROJECT/LOG,PRIOR_LOG_SHA),(PROJECT/"standard_guard_exit.json",PRIOR_GUARD_SHA)):
+            link.bind(pins,f,h)
+        for f in (*INPUTS,INPUT_RECEIPT):link.bind(pins,PROJECT/f)
+        prior={"actual_count":972,"extra_count":909,"extra_sector_counts":PRIOR_EXTRA_COUNTS,
+               "refinement_caps":caps,"master_sha256":PRIOR_MASTER_SHA}
+        item=plan(targets,masters,caps)
+        project=REFINED_PROJECT
     dest=ROOT/"vp05_stage5_s_truncated_union";dest.mkdir(exist_ok=True)
     report=dest/f"report_{time.time_ns()}.json"
     def save(st,detail):
-        payload=dict(status=STATUS,plan=item,source_envelope_audit=audits,evidence=pins,project=str(PROJECT),
+        payload=dict(status=STATUS,plan=item,source_envelope_audit=audits,evidence=pins,project=str(project),prior_trial=prior,
                      state=st,detail=detail,formal_s_retention=0,full_closure_proven=False,promotion_ready=False,
                      synthetic_master_list=False,elapsed_s=time.monotonic()-started)
         atomic_json(report,payload)
         print(STATUS,json.dumps({"path":str(report),"state":st,"detail":detail,"elapsed_s":payload["elapsed_s"]}),flush=True)
-    print("VP05_S_TRUNCATED_PLAN",json.dumps({k:v for k,v in item.items() if k not in ("mandatory","preferred")}|{"mandatory_count":len(targets),"preferred_count":len(masters),"source_envelope_audit":audits}),flush=True)
-    st,detail=state(PROJECT,item,api)
+    print("VP05_S_TRUNCATED_PLAN",json.dumps({k:v for k,v in item.items() if k not in ("mandatory","preferred")}|{"mandatory_count":len(targets),"preferred_count":len(masters),"source_envelope_audit":audits,"prior_trial":prior}),flush=True)
+    st,detail=state(project,item,api)
     if st=="NEW":
         require(shutil.disk_usage(ROOT).free>=50_000_000_000,"SSD reserve")
         spec=api.build_family_spec(F)
-        PROJECT.mkdir(exist_ok=False)
-        api.export_kira_project(spec,PROJECT,seed=api.Seed(8,6,2),solver="masters",
+        project.mkdir(exist_ok=False)
+        api.export_kira_project(spec,project,seed=api.Seed(8,6,2),solver="masters",
                                 mandatory_file="mandatory.txt",preferred_masters_file="preferred.txt",
                                 reduce_sectors=[255],top_level_sectors=[255],clean=False)
-        (PROJECT/"jobs.yaml").write_text(render_jobs(item),encoding="utf-8")
+        (project/"jobs.yaml").write_text(render_jobs(item),encoding="utf-8")
         for f,k in (("mandatory.txt","mandatory"),("preferred.txt","preferred")):
-            (PROJECT/f).write_text("\n".join(item[k])+"\n",encoding="utf-8")
-        atomic_json(PROJECT/INPUT_RECEIPT,{"plan":item,"inputs":{f:digest(PROJECT/f) for f in INPUTS}})
-        st,detail=state(PROJECT,item,api)
+            (project/f).write_text("\n".join(item[k])+"\n",encoding="utf-8")
+        atomic_json(project/INPUT_RECEIPT,{"plan":item,"inputs":{f:digest(project/f) for f in INPUTS}})
+        st,detail=state(project,item,api)
     save(st,detail)
     if st=="PREPARED" and not args.prepare_only:
         g.j.check_host();no_wsl_solver_or_guard()
         code=subprocess.run([sys.executable,"-m","examples.three_loop_master_basis_guard_launch",
-                            "--project",str(PROJECT.resolve()),"--log",LOG,"--seconds",str(args.seconds)],cwd=c.ROOT).returncode
-        st,detail=state(PROJECT,item,api)
+                            "--project",str(project.resolve()),"--log",LOG,"--seconds",str(args.seconds)],cwd=c.ROOT).returncode
+        st,detail=state(project,item,api)
         require(st in ("STOPPED","COMPLETED") and (code==0)==(st=="COMPLETED"),"Unexpected guard exit")
     for path,h in pins.items():require(link.sha(Path(path))==h,"Historical source changed")
     save(st,detail)
@@ -194,6 +244,7 @@ def run(args):
 def main():
     from examples.three_loop_master_basis_batch_controller import _controller_lock
     ap=argparse.ArgumentParser();ap.add_argument("--seconds",type=int,default=7200);ap.add_argument("--prepare-only",action="store_true")
+    ap.add_argument("--refine-l4",action="store_true")
     args=ap.parse_args();require(10<=args.seconds<=43200,"Diagnostic ceiling")
     with _controller_lock():return run(args)
 

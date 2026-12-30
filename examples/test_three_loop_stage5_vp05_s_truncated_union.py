@@ -36,6 +36,16 @@ class TruncatedUnionTests(unittest.TestCase):
         bad=set(targets);bad.remove(next(iter(targets-masters)));bad.add((4,)+(0,)*11)
         with self.assertRaises(RuntimeError):m.plan(bad,masters)
 
+    def test_refinement_caps(self):
+        item={"l":4,"explicit_s_caps":{"90":3,"116":5,"255":6}}
+        def seed(sec,s):
+            a=[int(bool(sec&(1<<i))) for i in range(8)]+[-s,0,0,0]
+            return tuple(a)
+        extras={seed(90,3),seed(90,2),seed(116,3),seed(218,4),seed(255,6)}
+        self.assertEqual(m.refinement_caps(item,extras),{90:4,116:6,218:5,255:6})
+        with self.assertRaises(RuntimeError):m.refinement_caps(item,{seed(90,7)})
+        with self.assertRaises(RuntimeError):m.verified_refinement(item,{"actual_count":971})
+
     def test_refuse_unreceipted_state(self):
         with TemporaryDirectory() as d:
             p=Path(d)/"new";self.assertEqual(m.state(p,{},None),("NEW",None))

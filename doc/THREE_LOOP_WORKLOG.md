@@ -3576,3 +3576,18 @@ git pull --ff-only origin feature/master-basis-initiate-only
 .\\run_three_loop_stage5_vp05_s_truncated_union.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_s_truncated_union.txt
 ```
 Return log and report from output/vp05_stage5_s_truncated_union (latest). Optional --prepare-only checks input with no Kira launch. Next: review actual master set, guard exit, and seed scope; if extras, tune offending sector explicit s caps rather than repeat untruncated explosion. Canonical S gate remains blocked until valid finite-envelope evidence or explicitly justified independently verified replacement procedure.
+
+
+### 2026-12-30 VP05 day80: actual truncated union completed; targeted cap refinement 1
+
+Actual host log `log_three_loop_stage5_vp05_s_truncated_union.txt` SHA256 4f2fd117cc90c66bcf6da61432aeb560f76d97ee669d497b4c7ea30362f3f97b. Tests 3/3 in 0.023s. Guard success, Kira exit0, elapsed390.214s (6m30s), total420.307s (7m00s), mirror failures0. 142 sectors processed, 645803 selected equations; actual master list972, canonical63 all present (missing0), extra909. This is normal solver completion but NOT basis equality or full/standard S closure. Output report `output/vp05_stage5_s_truncated_union/report_1798593306584253400.json`, not uploaded this turn but expected on host; verified host re-read required. Actual master SHA256 1c9a1809443a95a07ffa73d51b6cbe88731ccd0a2688d24f13ca3292d228dd91; guard SHA256 ba261ac5c8f5317868987f48de90468ab73518c71823e58b23d82ccef4ae8e75; raw Kira log SHA256 f369397e9a8b0fb486ffc40d3fe03fba77f14a354239c46490f362a8064d726a.
+
+Extra master distribution by physical sector from actual result: 90:32,116:4,154:47,170:4,178:38,180:34,186:1,198:27,210:8,214:107,218:339,234:1,244:224,248:43. All within r8s6d2. These are a DIFFERENT set of 14 sectors from original standard S gaps (overlap only234), not new physical master conclusions. Most extras r6s4d1 (524). Largest three (218/244/214) 670/909. Refine ONLY these sectors' explicit s caps, using max(previous_cap+1, observed_extra_max_s+1), limited to 6. New caps 90:4,116:4,154:4,170:4,178:4,180:4,186:5,198:3,210:3,214:5,218:5,234:5,244:5,248:4. Existing caps otherwise unchanged, mandatory530 and preferred63 exactly unchanged; 35 explicitly specified sectors total. Conservative combinatorial seed estimate 310664 vs 178994 initial, vs10370528 untruncated, ~97.00% reduction vs full. Not measured runtime or guarantee.
+
+Implemented --refine-l4 on existing BAT/module. Re-read completed baseline actual master file/guard/raw log with uploaded-log-pinned hashes, compare prior report plan and detail exactly, pin input files and prior report and recheck after new run. Separate new project `output/kira_vp05_full_stage5_truncated_union_r8s6d2_l4_refine1`; original baseline untouched, same guards, default7200s, no FireFly. Local unit tests4/4 PASS, actual attached-log parsed and refinement verified with pinned details, actual 530/63 plan and YAML syntax checked. No actual refined Kira host run yet. No formal S retention / promotion changes, still 78/78 exact target reduction, formal S retention0/14, 44/45 and70/72 registered.
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\\run_three_loop_stage5_vp05_s_truncated_union.bat --refine-l4 2>&1 | Tee-Object -FilePath log_three_loop_stage5_vp05_s_truncated_union_refine1.txt
+```
+Return latest report from output/vp05_stage5_s_truncated_union and log. If extras remain, compare actual set and adapt only affected sectors; if exact63, evaluate alternative finite seed evidence and standard gate honestly, do not fabricate canonical receipts.
