@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "catalogue_sha256": "00f78b6a9dda66c01e3299d246a8b0bff8d069a110242e8f2a561ed96cd82a99",
+  "definitions_sha256": "44856f998e182076dad37e23354c616f2e324afab1d6e2db85622889b364c640",
+  "diagram_count": 72,
+  "coefficient_slots": 5999,
+  "registered_diagrams": 1,
+  "registered_slots": 60,
+  "entries": [
+    {
+      "diagram": "Q01",
+      "family": "Q01_full",
+      "basis_id": "Q01_final60",
+      "status": "REGISTERED_EXACT_PROJECTED_SCALAR_COEFFICIENTS",
+      "coefficient_slots": 60,
+      "nonzero": 60,
+      "physical_normalization_reconciled": false,
+      "independent_exact_audit_sha256": "fb276da7fbb4aca3b716851aa84db25c3afc2797905f70ea01480011da0c3915",
+      "files": [
+        {
+          "path": "data/three_loop_master_coefficients/Q01.json",
+          "sha256": "d71768b424f7c76bc798c1e10ccec44bf97203e32ff33c8031b4160a4bff1a0b"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q01.md",
+          "sha256": "29bc8d5db54beaff0773b250375ad67a0a2e5dfa34f85833fc4c03ad991d7b54"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q01_01_10.md",
+          "sha256": "98ecd1633d6da03f7807a7ba16aa47729e7adcd75ef94dbba50d2bb84fed6fba"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q01_11_20.md",
+          "sha256": "764fd6eb2a1707c4e2e5304d2cbb1535baa24e95c8dd76e18b9a0b735ea7369c"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q01_21_30.md",
+          "sha256": "f7a4e76b9816726ebf75cc60137156b3e97319666ebf068d8ce9a42a053252c2"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q01_31_40.md",
+          "sha256": "468710333d1d2144e2e3cf58da8b50577c6f5aa05406f9bc9a6069eb156d0c0b"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q01_41_50.md",
+          "sha256": "f75cb8cb990f263f2441029652e9c832bab50da2cf9ab25bcd0d11b5f006d936"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q01_51_60.md",
+          "sha256": "ec415cc1b796abf5a983301462ec9c84deaf4770878c0bea34fccedbd4885f00"
+        }
+      ]
+    }
+  ]
+}
