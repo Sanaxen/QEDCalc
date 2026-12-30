@@ -3731,3 +3731,17 @@ git pull --ff-only origin feature/master-basis-initiate-only
 ```
 
 Expected VP03_OPERATIONAL_REVIEW_VERIFIED 17/17; 20/20 exact; 3/3 intermediate; 20/20 cross-seed and MASTER_BASIS_REGISTRY_VERIFIED 45/45; 72/72 diagrams; 0 deferred; 0 known open boundary reviews. Return host log and verification artifact. Do not confuse source metadata update with actual host verification until terminal receipt established.
+
+
+### 2026-12-30 — VP03 host verification receipt; legacy evidence re-audit
+
+User reported actual calculation-host terminal receipt after running VP03 review close: `VP03_OPERATIONAL_REVIEW_VERIFIED 17/17; 20/20 exact; 3/3 intermediate; 20/20 cross-seed`, `VP03_REVIEW_REPORT C:\Users\yamato\Desktop\QEDCalc\output\three_loop_integral_family_audit\three_loop_vp03_operational_review_verified.json`, `MASTER_BASIS_REGISTRY_VERIFIED 45/45; 72/72 diagrams; 0 deferred; 0 known open boundary reviews`. VP03 tracked finite S-boundary problem operationally resolved. Receipt text received; report bytes not separately uploaded/hashed on assistant side. All 45 registered IDs unchanged. Global independence/full untruncated closure remain distinct mathematical questions, not required for current operational milestone.
+
+Next: read-only historical evidence review for Q01_final60, Q02_final17, Q05_final13, Q07_final25, Q08_final12, Q09_final17, Q10_final13 (seven legacy Stage4 exceptions). New audit checks actual VP03 host receipt, historical Stage4 family scope, current registry IDs/VP03/VP05 metadata, resolves archived baseline/three-axis raw master sets and historical audits, hashes files, reports missing/extra integral identities rather than only counts; for Q01/Q02 checks mandatory target lists and structural FORM dependency closure. Conservative strict equality checks may flag older subset-only stability or absent/archived files; do not treat a review-required result as mathematical failure, or change basis/registry automatically. No Kira run or solver/ledger edits. No independent IBP replay or global independence claim. Local unit tests 5/5 PASS and py_compile PASS; real host paths and evidence not yet tested. Receipt hashes will be captured by host audit.
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_legacy_evidence_review.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_legacy_evidence_review.txt
+```
+
+Return log and `LEGACY_REVIEW_REPORT` JSON; inspect all seven rows, resolve any mismatches or evidence gaps before closing legacy review. Then resume original analytic plan. No more VP03/VP05 solver work unless actual evidence discrepancy or new physical target requires it.
