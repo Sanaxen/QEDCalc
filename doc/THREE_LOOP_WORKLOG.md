@@ -3871,3 +3871,15 @@ git pull --ff-only origin feature/master-basis-initiate-only
 ```
 
 No registry changes. Return logs and JSON; if FireFly stops or remains unresolved, consider sector-local lower frontiers and future archived export-only workflow after inspecting actual evidence.
+
+
+### 2026-12-31 — Q07 FireFly direct closure passes; Q09 direct FireFly option
+
+Host Q07 FireFly report `three_loop_stage5_legacy_full_master_q07_firefly_1798615840091952100.json` SHA256 663a48d6d976dd587e3a1cf39f16632a23372776ff674dd7cd9e9b1628d865ec; log SHA256 207ea53b70873428dfb86b1c3effeb59b43391b46b1b6c0848d50ef6a180006f. Kira272.1s versus ordinary413.9s, guard275.17s exit0 success mirror failures0. Raw masters30 same exact set and hash as ordinary; masters.final25 exactly old subset, five mandatory direct masters omitted from that file, no extra. 41/41 explicit exact rules all direct to30, zero unresolved/cycles/missing; 10/10 ordinary direct coefficient cross-check additionally reproduced locally from both actual JSONs. FULL_MASTER_CANDIDATE_VERIFIED. Q07_final30 ready as collective operational promotion candidate, not global independence or independent IBP replay. No need to chase ordinary1102 frontier.
+
+Q09 had historical stable raw32 in three FireFly boundaries, old final17. Added optional --q09-firefly to start direct FireFly on original53 mandatory (32+21) r8s3d2, distinct project, same exact terminal audit and guard. No fresh ordinary cross-check required if no ordinary report; if already executed ordinary, request report to assess and compare available rules. Prefer this route if not already begun to avoid repeated ordinary frontier. Local combined19/19 tests and py_compile pass; Q09 host pending. Q01 and broader inventory pending. Registry unchanged.
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_legacy_full_master_review.bat Q09 --q09-firefly 2>&1 | Tee-Object -FilePath log_three_loop_stage5_legacy_full_master_q09_firefly.txt
+```
