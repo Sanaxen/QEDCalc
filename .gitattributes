@@ -3,3 +3,6 @@
 # The operational catalogue is SHA256 pinned across platforms.
 data/three_loop_master_basis_catalog.json text eol=lf
 data/three_loop_master_basis_definitions.json text eol=lf
+# Registered coefficient archive and formula hashes use canonical LF bytes.
+data/three_loop_master_coefficients/*.json text eol=lf
+doc/three_loop_master_coefficients/*.md text eol=lf
