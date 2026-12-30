@@ -10,12 +10,14 @@ import sys
 import time
 
 from examples.three_loop_stage5_legacy_evidence_review import (
-    Evidence, completed_log, compare, key, require, sha, read, closure)
+    Evidence, completed_log, compare, key, require, sha, read, closure, master_file_inventory, reported_masters)
 from three_loop import master_basis_api as api
 from three_loop.kira_form_parser import iter_kira_form_rules
 
 NAME="three_loop_stage5_legacy_evidence_review_1798606576542290300.json"
 SHA="044bab2cb35ec630caafe2a312e4fa1e418433f1ae40a5e695f97287dfa9ab39"
+PILOT_NAME="three_loop_stage5_legacy_residual_q02_1798607543619752000.json"
+PILOT_SHA="56e724863e33b43aaf5d964a1da3befe0fe070bbd3c54a00b855699c60e66ae3"
 INPUTS=("jobs.yaml","config/integralfamilies.yaml","config/kinematics.yaml",
         "mandatory.txt","preferred.txt","qedcalc_master_basis_manifest.json")
 RECEIPT="legacy_residual_input_receipt.json"
@@ -74,6 +76,21 @@ def plan(record, short):
     return {"family":family,"basis_id":row["basis_id"],"seed":seed.tag,"solver":"ordinary",
             "preferred":sorted(base),"residual":sorted(extra),"mandatory":mandatory,
             "reduce_sectors":maximal,"config_source":source}
+
+def full_context_plan(p,pilot,top_sector):
+    require(p["family"]=="Q02_full" and pilot["plan"]==p
+            and pilot["status"]=="LEGACY_RESIDUAL_REVIEW_REQUIRED"
+            and pilot["actual_reduction_proven"] is False and pilot["registry_mutated"] is False,
+            "Prior pilot identity")
+    detail=pilot["detail"];g=detail["guard"];a=detail["audit"]
+    require(g["success"] is True and g["kira_returncode"]==0 and g["reason"]=="kira_exit"
+            and detail["count"]==31 and not detail["missing"]
+            and set(detail["extra"])==set(p["residual"]) and not detail["exact_set_match"]
+            and a["explicit_rules"]==0 and set(a["unresolved"])==set(p["residual"]) and not a["proven"],
+            "Prior pilot result mismatch")
+    require(top_sector>0 and all((x&top_sector)==x for x in p["reduce_sectors"]),"Full sector scope")
+    return {**p,"seed":"r9s4d2","reduce_sectors":[top_sector],
+            "context":"full_historical_envelope","pilot_sha256":PILOT_SHA}
 
 def jobs(spec,p):
     seed=api.Seed(*(int(x) for x in re.fullmatch(r"r(\d+)s(\d+)d(\d+)",p["seed"]).groups()))
@@ -134,8 +151,13 @@ def state(e,project,p,spec):
     g=read(guard);out={"guard":g,"guard_sha256":sha(guard)}
     if not g.get("success"):return "STOPPED",out
     require(g.get("kira_returncode")==0 and g.get("reason")=="kira_exit" and g.get("mirror_failures")==0,"Guard completion")
-    require(completed_log((project/LOG).read_text(encoding="utf-8",errors="replace")),"Log completion")
+    log_text=(project/LOG).read_text(encoding="utf-8",errors="replace")
+    require(completed_log(log_text),"Log completion")
     out["log_sha256"]=sha(project/LOG)
+    if p.get("context")=="full_historical_envelope":
+        out["master_file_inventory"]=master_file_inventory(e,project,p["family"],set(p["preferred"]),set(p["mandatory"]))
+        out["log_reported_noncanonical"]=sorted(reported_masters(log_text,p["family"])-set(p["preferred"]))
+        out["log_master_count_markers"]=[int(x) for x in re.findall(r"Number of master integrals:\s*(\d+)",log_text)]
     try:
         path,raw=api.find_master_list(project,p["family"])
         out.update(compare(set(p["preferred"]),set(raw)),master_source=str(path),master_sha256=sha(path))
@@ -143,7 +165,8 @@ def state(e,project,p,spec):
         require(len(forms)==1,"Expected unique FORM export")
         out.update(form_source=str(forms[0]),form_sha256=sha(forms[0]))
         out["audit"]=export_audit(forms[0],p)
-        require(out["exact_set_match"] and out["audit"]["proven"],"Residual closure required")
+        require(out["exact_set_match"] and out["audit"]["proven"]
+                and not out.get("log_reported_noncanonical"),"Residual closure required")
     except (ValueError,OSError,TypeError,RecursionError) as exc:
         out["review_reason"]=str(exc)
         return "REVIEW_REQUIRED",out
@@ -172,7 +195,27 @@ def run(args):
     require(spec.master_basis_id==p["basis_id"] and len(spec.propagators)==12
             and all((x&spec.top_sector)==x for x in p["reduce_sectors"]),"Canonical family identity")
     no_wsl_solver_or_guard()
-    proj=e.output/("kira_"+p["family"].lower()+"_stage5_legacy_residual_"+p["seed"])
+    inventory={}
+    if args.full_context:
+        require(args.family=="Q02","Full-context follow-up is scoped to Q02")
+        pp=e.pin(e.audit/PILOT_NAME)
+        require(sha(pp)==PILOT_SHA,"Pilot report changed")
+        pilot=read(pp)
+        old_project=e.output/"kira_q02_full_stage5_legacy_residual_r7s3d1"
+        require(Path(pilot["project"]).resolve()==old_project.resolve(),"Prior pilot project")
+        prior_state,prior_detail=state(e,old_project,p,spec)
+        require(prior_state=="REVIEW_REQUIRED" and prior_detail==pilot["detail"]
+                and sha(e.pin(old_project/RECEIPT))==pilot["input_receipt_sha256"],"Pilot actual result changed")
+        for f in (*INPUTS,LOG,"standard_guard_exit.json"):
+            e.pin(old_project/f)
+        for k in ("master_source","form_source"):e.pin(prior_detail[k])
+        p=full_context_plan(p,pilot,spec.top_sector)
+        for name in ("kira_q02_full_firefly_master_union","kira_q02_full_firefly_final17_r10s4d2",
+                     "kira_q02_full_firefly_final17_r9s5d2","kira_q02_full_firefly_final17_r9s4d3"):
+            inventory[name]=master_file_inventory(e,e.output/name,p["family"],set(p["preferred"]),set(p["mandatory"]))
+        print("LEGACY_HISTORICAL_MASTER_INVENTORY",json.dumps(inventory),flush=True)
+    proj=e.output/("kira_"+p["family"].lower()+"_stage5_legacy_residual_"+
+        ("full_" if args.full_context else "")+p["seed"])
     st,detail=state(e,proj,p,spec)
     print("LEGACY_RESIDUAL_PLAN",json.dumps({k:(len(v) if k in ("preferred","mandatory","residual") else v) for k,v in p.items()}),flush=True)
     if st=="NEW":
@@ -194,7 +237,7 @@ def run(args):
     def save():
         e.unchanged()
         atomic_json(report,{"status":"LEGACY_RESIDUAL_"+st,"family":p["family"],"plan":p,"project":str(proj),
-            "detail":detail,"evidence_sha256":e.pins,"input_receipt_sha256":sha(proj/RECEIPT),
+            "detail":detail,"historical_master_inventory":inventory,"evidence_sha256":e.pins,"input_receipt_sha256":sha(proj/RECEIPT),
             "actual_reduction_proven":st=="VERIFIED","registry_mutated":False,
             "global_independence_proven":False,"independent_ibp_replay":False})
         brief={k:v for k,v in (detail or {}).items() if k!="audit"}
@@ -216,6 +259,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("family",choices=SETTINGS)
     p.add_argument("--prepare-only",action="store_true")
+    p.add_argument("--full-context",action="store_true")
     p.add_argument("--seconds",type=int,default=7200)
     args=p.parse_args()
     require(10<=args.seconds<=43200,"Time ceiling")

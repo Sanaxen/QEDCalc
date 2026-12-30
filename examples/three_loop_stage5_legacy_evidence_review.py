@@ -133,6 +133,8 @@ def axis(row, e, family, base, proj, audit, seed, cfg, target=None):
         row["raw_extra_in_mandatory"] = sorted((actual-base)&targetset)
         row["raw_extra_outside_mandatory"] = sorted((actual-base)-targetset)
         if family=="Q02_full":
+            row["master_file_inventory"]=master_file_inventory(e,proj,family,base,targetset)
+            row["log_master_count_markers"]=[int(x) for x in re.findall(r"Number of master integrals:\s*(\d+)",text)]
             require(targetset == e.masters(e.audit / "q02_firefly_master_union_targets.txt",family),"Q02 union target mismatch")
         else:
             require(e.masters(proj.parent / "q01_944_targets",family)<=targetset,"Q01 native target missing")
@@ -150,6 +152,28 @@ def completed_log(text):
 def reported_masters(text,family):
     return {key(family,api.parse_integral(k)[1]) for k in re.findall(
         r"This requested integral is a master integral:\s*("+re.escape(family)+r"\s*\[[^\]]+\])",text)}
+
+def check_legacy_target_scope(a,m,ra,union,base):
+    # Old manifests predate closure_mode. The mode is determined by the
+    # actual declared closure list, not by an assumed default.
+    for obj in (a,m,ra):
+        if "closure_mode" in obj:
+            require(obj["closure_mode"]=="union-plus-candidate","Unexpected historical closure mode")
+    targets=set(m["closure_targets"])
+    require(targets==union|base and len(targets)==len(m["closure_targets"])==a["closure_target_count"]==ra["closure_target_count"],
+            "Closure target scope")
+    return targets
+
+def master_file_inventory(e,proj,family,base,targets):
+    out={}
+    for name in ("masters","master","masters.final"):
+        path=proj/"results"/family/name
+        if path.is_file():
+            raw={key(family,api.parse_integral(v)[1]) for v in api.parse_masters_final(e.pin(path),family)}
+            info=compare(base,raw)
+            info["noncanonical_selected"]=sorted((raw-base)&targets)
+            out[name]=info
+    return out
 
 def candidate_review(e, short, out):
     """Review the actual later FireFly candidate closure, not the initial seed."""
@@ -170,7 +194,6 @@ def candidate_review(e, short, out):
     for k in ("family","solver","baseline_seed","candidate_envelope","candidate_master_file","candidate_master_count",
               "closure_target_count","union_reduction_audit","source_union_target_file","union_target_count"):
         require(m.get(k)==a.get(k)==ra.get(k),"Candidate manifest/re-audit mismatch: "+k)
-    require(m.get("closure_mode")==a.get("closure_mode"),"Candidate closure mode mismatch")
     base=e.masters(a["candidate_master_file"],family)
     out.update(baseline_count=len(base),baseline_masters=sorted(base),baseline_kind="firefly_union_candidate")
     require(len(base)==COUNTS[short]==a["candidate_master_count"] and set(m["candidate_masters"])==base,
@@ -183,9 +206,8 @@ def candidate_review(e, short, out):
     union=e.masters(a["source_union_target_file"],family)
     require(e.pin(u["source_target_file"])==e.pin(a["source_union_target_file"])
             and len(union)==u["mandatory_target_count"]==a["union_target_count"],"Union target identity")
-    targets=set(m["closure_targets"])
-    require(a["closure_mode"]=="union-plus-candidate" and targets==union|base
-            and len(targets)==len(m["closure_targets"])==a["closure_target_count"],"Closure target scope")
+    targets=check_legacy_target_scope(a,m,ra,union,base)
+    out["closure_mode_from_actual_sets"]="union-plus-candidate"
     rawp=Path(u["project"])
     require(rawp.resolve()==(e.output/("kira_"+family.lower()+"_firefly_union_"+baseline)).resolve(),"Union project identity")
     require(e.raw(rawp,family,u.get("masters_final"))==base,"Union raw master mismatch")
@@ -207,6 +229,9 @@ def candidate_review(e, short, out):
             actual=set(raw)
             row.update(compare(base,actual))
             row["master_source_mode"]=mode
+            row["master_file_inventory"]=master_file_inventory(e,proj,family,base,targets)
+            row["initial_selected_noncanonical"]=sorted(set().union(*(set(x["noncanonical_selected"])
+                for x in row["master_file_inventory"].values())))
             row["config_matches_baseline"]=configs(e,proj)==cfg
             require(e.pin(old["mandatory_file"])==e.pin(proj/cc.MANDATORY_NAME),"Historical mandatory path")
             job=e.pin(proj/"jobs.yaml").read_text(encoding="utf-8-sig")
@@ -236,7 +261,8 @@ def candidate_review(e, short, out):
             row["operational_mandatory_selection_evidence"]=True
             row["explicit_symbolic_reduction_replayed"]=False
             passed.append(row["exact_set_match"] and row["config_matches_baseline"]
-                          and row["completion_marker_only"] and not row["log_reported_noncanonical"])
+                          and row["completion_marker_only"] and not row["log_reported_noncanonical"]
+                          and not row["initial_selected_noncanonical"])
         except (ValueError,FileNotFoundError,KeyError,OSError,TypeError) as exc:
             row["error"]=str(exc);passed.append(False)
     require(len(passed)==3 and all(passed),"Candidate closure evidence requires review")
