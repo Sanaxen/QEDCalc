@@ -252,11 +252,96 @@ def discover_reports(root, families):
     return rows
 
 
-def key_file(path, family):
+def key_file(path, family, *, allow_kira_comment=False):
     data = read_bytes(path).decode("utf-8-sig")
-    rows = [parse_key(line, family) for line in data.splitlines() if line.strip()]
+    rows = []
+    for line in data.splitlines():
+        if not line.strip():
+            continue
+        if allow_kira_comment:
+            # Kira masters/masters.final append the sector ID after #.
+            line = line.split("#", 1)[0].strip()
+            if not line:
+                continue
+        rows.append(parse_key(line, family))
     require(len(rows) == len(set(rows)), f"{path.name}: duplicate keys")
     return set(rows)
+
+
+def valid_q01_alt_job(path):
+    # Compare the historical generator contract, not an arbitrary parent's
+    # configuration. Universal newline normalization handles Windows files.
+    expected = f"""jobs:
+  - reduce_sectors:
+      reduce:
+        - {{topologies: [Q01_full], sectors: [511], r: 9, s: 3, d: 1}}
+      select_integrals:
+        select_mandatory_list:
+          - [Q01_full,{Q01_TARGET}]
+      run_symmetries: true
+      run_initiate: true
+      run_triangular: false
+      run_back_substitution: false
+      run_firefly: true
+      alt_dir: exact944_r9s3d1_firefly
+  - kira2form:
+      target:
+        - [Q01_full,{Q01_TARGET}]
+      alt_dir: exact944_r9s3d1_firefly
+"""
+    return path.read_text(encoding="utf-8-sig") == expected
+
+
+def audit_form_graph(path, family, masters, targets):
+    """Check actual saved FORM dependency closure, not rational equality."""
+    from three_loop.kira_form_parser import iter_kira_form_rules
+    rules = {}
+    zeros = set()
+    master_rule_count = 0
+    for rule in iter_kira_form_rules(path, family=family):
+        lhs = tuple12(rule.lhs.indices)
+        require(lhs not in rules and lhs not in zeros, "duplicate FORM rule")
+        if rule.is_zero:
+            require(lhs not in masters, "registered master exported as zero")
+            zeros.add(lhs)
+        elif rule.terms:
+            children = tuple(tuple12(term.integral.indices) for term in rule.terms)
+            if lhs in masters:
+                # A master must not have an alternative dependency.
+                require(children == (lhs,), "registered master has nonidentity dependency")
+                coefficient = "".join(rule.terms[0].coefficient_form.split())
+                require(coefficient in ("1", "+1", "(1)", "+(1)", "1*(1)", "+1*(1)",
+                                        "num(1)*den(1)", "+num(1)*den(1)"),
+                        "registered master identity coefficient requires review")
+                master_rule_count += 1
+            rules[lhs] = children
+        else:
+            raise ValueError("invalid FORM rule without integral or zero")
+    require(rules or zeros, "no FORM rules found")
+    memo, active, missing = {}, set(), set()
+    def resolve(key):
+        if key in masters or key in zeros:
+            return True
+        if key in memo:
+            return memo[key]
+        if key in active:
+            raise ValueError("cycle in FORM reduction graph")
+        if key not in rules:
+            missing.add(key)
+            return False
+        active.add(key)
+        outcomes = [resolve(child) for child in rules[key]]
+        active.remove(key)
+        memo[key] = all(outcomes)
+        return memo[key]
+    unresolved = [key for key in sorted(targets) if not resolve(key)]
+    return {"target_count": len(targets), "master_count": len(masters),
+            "rule_count": len(rules), "zero_rule_count": len(zeros),
+            "master_identity_rules": master_rule_count,
+            "resolved_target_count": len(targets) - len(unresolved),
+            "unresolved_targets": [list(x) for x in unresolved],
+            "missing_dependencies": [list(x) for x in sorted(missing)],
+            "closure": not unresolved, "exact_coefficients_replayed": False}
 
 
 def q01_inventory(root, catalogue, definitions):
@@ -277,6 +362,19 @@ def q01_inventory(root, catalogue, definitions):
         "kinematics": result.parent.parent / "config/kinematics.yaml",
         "form": result / f"kira_{Q01_TARGET}.inc",
     }
+    # Kira alt_dir redirects runtime outputs, not the parent project config.
+    # Only fall back when BOTH child config files are absent and the exact
+    # historical generated job ties the parent, target and alt_dir together.
+    paths["boundary_job"] = project / "jobs_q01_exact944_r9s3d1_firefly_boundary.yaml"
+    config_origin = "ALT_PROJECT"
+    if not paths["config"].exists() and not paths["kinematics"].exists():
+        job = paths["boundary_job"]
+        if job.is_file() and valid_q01_alt_job(job):
+            paths["config"] = project / "config/integralfamilies.yaml"
+            paths["kinematics"] = project / "config/kinematics.yaml"
+            config_origin = "PARENT_PROJECT_VALIDATED_ALT_DIR_JOB"
+        else:
+            config_origin = "ALT_DIR_BINDING_NOT_VERIFIED"
     records = {k: pinned_record(root, p) for k, p in paths.items() if k != "form"}
     # FORM may be enormous; discover exact preferred file and alternatives
     # without reading or selecting a fallback by modification time.
@@ -305,7 +403,7 @@ def q01_inventory(root, catalogue, definitions):
         require(len(keys) == count, f"expected {count} targets, got {len(keys)}")
         return keys
     def master_list(path):
-        keys = key_file(path, f)
+        keys = key_file(path, f, allow_kira_comment=True)
         require(keys == masters, "master set differs from registered final60")
         return len(keys)
     def coefficients(path):
@@ -348,7 +446,7 @@ def q01_inventory(root, catalogue, definitions):
     review("coefficient_json", coefficients)
     review("api_validation", api_report)
     if "mandatory971" in parsed and "targets944" in parsed:
-        if not (parsed["targets944"] | masters) <= parsed["mandatory971"]:
+        if (parsed["targets944"] | masters) != parsed["mandatory971"]:
             errors.append("mandatory971 does not contain original944 and registered masters")
     if records["config"]["exists"]:
         if records["config"].get("sha256") == definitions["families"][f]["source_config_sha256"]:
@@ -367,10 +465,24 @@ def q01_inventory(root, catalogue, definitions):
     else:
         checks["kinematics"] = "REVIEW_REQUIRED"
         errors.append("kinematics YAML differs from registered rendering; compare semantics before reuse")
+    form_graph = None
+    if not errors and not missing and records["form"]["exists"]:
+        try:
+            form_graph = audit_form_graph(paths["form"], f, masters, parsed["mandatory971"])
+            records["form"] = pinned_record(root, paths["form"])
+            if not form_graph["closure"]:
+                errors.append("saved FORM target dependency closure incomplete")
+            checks["form_graph"] = "STRUCTURE_MATCH" if form_graph["closure"] else "REVIEW_REQUIRED"
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
+            errors.append(f"form_graph: {exc}")
+            checks["form_graph"] = "REVIEW_REQUIRED"
+    elif not records["form"]["exists"]:
+        missing.append("exact_preferred_form")
     # Never call historical metadata an exact independently replayed proof.
     state = ("REVIEW_REQUIRED" if errors else "HISTORICAL_ARTIFACTS_INCOMPLETE" if missing
              else "HISTORICAL_STRUCTURE_MATCH_EXACT_REPLAY_PENDING")
     return {"status": state, "files": records, "form_candidates": form_candidates,
+            "config_origin": config_origin, "form_graph": form_graph,
             "checks": checks, "missing": missing, "errors": errors,
             "native_index_count": parsed.get("native"),
             "canonical_target_count": len(parsed["targets944"]) if "targets944" in parsed else None,
@@ -441,7 +553,7 @@ def build_inventory(root=ROOT):
             "catalogue_sha256": CATALOGUE_SHA, "definitions_sha256": DEFINITIONS_SHA,
             "input_manifest_sha256": sha(read_bytes(root / INPUT_MANIFEST)),
             "topologies_sha256": sha(read_bytes(root / TOPOLOGIES)),
-            "scope_note": "Expected named diagram artifacts; shallow project/report discovery only; no exact rule coverage, routing proof, or coefficient replay. Missing means not found at inspected paths.",
+            "scope_note": "Expected named diagram artifacts; shallow project/report discovery only; Q01 saved FORM dependency closure checked when prerequisites match; no other exact rule coverage, routing proof, or coefficient replay. Missing means not found at inspected paths.",
             "solver_executed": False, "existing_artifacts_modified": False,
             "summary": summary, "q01_reference": q01,
             "diagrams": diagrams, "families": list(families.values())}

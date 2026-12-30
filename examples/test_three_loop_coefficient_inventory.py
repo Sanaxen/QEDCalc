@@ -94,8 +94,13 @@ class InventoryTests(unittest.TestCase):
         mandatory = targets + master_strings[33:]
         (project / "q01_944_targets").write_text("\n".join(targets))
         (project / inv.Q01_TARGET).write_text("\n".join(mandatory))
-        (result / "masters.final").write_text("\n".join(master_strings))
-        (result / f"kira_{inv.Q01_TARGET}.inc").write_text("synthetic FORM")
+        (result / "masters.final").write_text("\n".join(x + "   # 56" for x in master_strings))
+        (result / "masters").write_text("\n".join(x + "   # 56" for x in master_strings))
+        def form_key(k):
+            return k.replace("[", "(").replace("]", ")")
+        (result / f"kira_{inv.Q01_TARGET}.inc").write_text("\n".join(
+            "id " + form_key(key(i)) + " = " + form_key(master_strings[0]) + "*(1);"
+            for i in range(911)))
         cfg = result.parent.parent / "config"
         cfg.mkdir()
         (cfg / "integralfamilies.yaml").write_bytes(b"synthetic config")
@@ -125,9 +130,60 @@ class InventoryTests(unittest.TestCase):
             self.assertEqual((out["native_index_count"], out["canonical_target_count"],
                               out["boundary_target_count"], out["historical_coefficient_rows_matching_basis"]),
                              (910, 944, 971, 60))
+            self.assertTrue(out["form_graph"]["closure"])
+            self.assertEqual(out["form_graph"]["resolved_target_count"], 971)
             self.assertFalse(out["archive_registered"])
             self.assertFalse(out["exact_replay_performed"])
             self.assertEqual(path.read_bytes(), before)
+
+    def test_q01_alt_dir_parent_config_binding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            defs, _, _ = self.fixture_q01(root)
+            project = root / inv.Q01_PROJECT
+            (project / "exact944_r9s3d1_firefly/config").rename(project / "config")
+            job = project / "jobs_q01_exact944_r9s3d1_firefly_boundary.yaml"
+            job.write_text(f"""jobs:
+  - reduce_sectors:
+      reduce:
+        - {{topologies: [Q01_full], sectors: [511], r: 9, s: 3, d: 1}}
+      select_integrals:
+        select_mandatory_list:
+          - [Q01_full,{inv.Q01_TARGET}]
+      run_symmetries: true
+      run_initiate: true
+      run_triangular: false
+      run_back_substitution: false
+      run_firefly: true
+      alt_dir: exact944_r9s3d1_firefly
+  - kira2form:
+      target:
+        - [Q01_full,{inv.Q01_TARGET}]
+      alt_dir: exact944_r9s3d1_firefly
+""")
+            out = inv.q01_inventory(root, self.catalogue, defs)
+            self.assertEqual(out["config_origin"], "PARENT_PROJECT_VALIDATED_ALT_DIR_JOB")
+            self.assertEqual(out["status"], "HISTORICAL_STRUCTURE_MATCH_EXACT_REPLAY_PENDING")
+            job.write_text(job.read_text().replace("d: 1", "d: 2"))
+            out = inv.q01_inventory(root, self.catalogue, defs)
+            self.assertEqual(out["config_origin"], "ALT_DIR_BINDING_NOT_VERIFIED")
+            self.assertIn("config", out["missing"])
+
+    def test_q01_form_missing_and_cycle_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            defs, _, _ = self.fixture_q01(root)
+            form = root / inv.Q01_RESULT / f"kira_{inv.Q01_TARGET}.inc"
+            lines = form.read_text().splitlines()
+            form.write_text("\n".join(lines[1:]))
+            out = inv.q01_inventory(root, self.catalogue, defs)
+            self.assertEqual(out["status"], "REVIEW_REQUIRED")
+            self.assertEqual(out["form_graph"]["resolved_target_count"], 970)
+            lhs = lines[0].split(" = ")[0].removeprefix("id ")
+            form.write_text("\n".join([f"id {lhs} = {lhs};"] + lines[1:]))
+            out = inv.q01_inventory(root, self.catalogue, defs)
+            self.assertEqual(out["status"], "REVIEW_REQUIRED")
+            self.assertTrue(any("cycle" in e for e in out["errors"]))
 
     def test_q01_duplicate_basis_and_false_pass_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
