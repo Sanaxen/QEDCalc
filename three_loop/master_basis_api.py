@@ -218,15 +218,22 @@ def _raw_specs_and_auxiliaries(
 
 
 def build_family_spec(family_id: str) -> FamilySpec:
-    """Build a Kira-ready family spec from the exact canonical registry."""
+    """Build a solver-ready FamilySpec in the registered integral coordinates."""
+    from three_loop.registered_basis_definition import bind_topology_spec, load_definitions
     rows, audit = _global_registry()
-    return _build_family_spec_from_snapshot(family_id, rows, audit)
+    return bind_topology_spec(_build_family_spec_from_snapshot(family_id, rows, audit),
+                              load_definitions())
 
 
 def build_family_specs() -> dict[str, FamilySpec]:
-    """Build every canonical family from one validated registry snapshot."""
+    """Build all registered FamilySpecs from one validated topology snapshot."""
+    from three_loop.registered_basis_definition import bind_topology_spec, load_definitions
     rows, audit = _global_registry()
-    return {family_id: _build_family_spec_from_snapshot(family_id, rows, audit)
+    definitions = load_definitions()
+    if set(audit["canonical_registry"]) != set(definitions["families"]):
+        raise ValueError("Registered family scope mismatch")
+    return {family_id: bind_topology_spec(
+                _build_family_spec_from_snapshot(family_id, rows, audit), definitions)
             for family_id in audit["canonical_registry"]}
 
 
@@ -408,6 +415,9 @@ def export_kira_project(
     preferred_masters_file: str | None = None,
     clean: bool = True,
 ) -> Path:
+    # Validate before creating, cleaning or writing any project.
+    from three_loop.registered_basis_definition import validate_spec, validate_project
+    definition_sha = validate_spec(spec)
     root = Path(root)
     seed = seed or spec.baseline_seed
     # Standard guarded BATs opt in to fail-closed preservation. Do not
@@ -417,6 +427,10 @@ def export_kira_project(
             print("STANDARD_PROTECTED_PROJECT:", root, flush=True)
             raise SystemExit(126)
         clean = False
+    # Never overwrite an incompatible existing coordinate system.
+    config = root / "config"
+    if (config / "integralfamilies.yaml").exists() or (config / "kinematics.yaml").exists():
+        validate_project(root, spec)
     root.mkdir(parents=True, exist_ok=True)
     if clean:
         clean_runtime_outputs(root)
@@ -445,6 +459,7 @@ def export_kira_project(
         "schema_version": 1,
         "stage": "master_basis_identification",
         "family": spec.to_dict(),
+        "registered_definition_sha256": definition_sha,
         "seed": asdict(seed),
         "solver": solver,
         "mandatory_file": mandatory_file,
@@ -674,14 +689,38 @@ def required_envelope(targets: Iterable[str], *, floor: Seed | None = None) -> S
 
 
 
-def load_registered_master_basis(family_id: str) -> tuple[str, ...]:
+@dataclass(frozen=True)
+class RegisteredMasterBasis:
+    """Integral keys inseparably associated with their registered coordinates."""
+    spec: FamilySpec
+    masters: tuple[str, ...]
+    definition_sha256: str
+
+
+def load_registered_basis(family_id: str) -> RegisteredMasterBasis:
+    """Preferred downstream interface: validated spec, masters and fingerprint."""
+    from three_loop.registered_basis_definition import validate_spec
+    spec = build_family_spec(family_id)
+    return RegisteredMasterBasis(spec, load_registered_master_basis(family_id, spec=spec),
+                                 validate_spec(spec))
+
+
+def load_registered_master_basis(family_id: str, *, spec: FamilySpec | None = None) -> tuple[str, ...]:
     """Return the exact committed operational integral set for a canonical family.
 
-    Checks catalogue hash and registry ID, not global mathematical independence.
+    The returned keys use the authoritative registered coordinates. A supplied
+    solver spec must match those coordinates exactly; use explicit
+    convert_integral for any external coordinate conversion.
     """
     from three_loop.master_basis_correction_policy import load_catalogue
     from three_loop.canonical_family_registry import _master_basis_id
+    from three_loop.registered_basis_definition import load_definitions, validate_spec
+    definitions = load_definitions()
     row=load_catalogue()[family_id]
+    if spec is not None:
+        if spec.family_id != family_id:
+            raise ValueError("Registered master basis family mismatch")
+        validate_spec(spec, definitions)
     if row["basis_id"] != _master_basis_id(family_id):
         raise ValueError("Registered master basis catalogue mismatch: "+family_id)
     return tuple(row["masters"])

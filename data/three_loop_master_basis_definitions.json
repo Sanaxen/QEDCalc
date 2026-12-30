@@ -1,0 +1,2579 @@
+{
+  "schema_version": 1,
+  "status": "REGISTERED_OPERATIONAL_INTEGRAL_DEFINITIONS",
+  "catalogue_sha256": "00f78b6a9dda66c01e3299d246a8b0bff8d069a110242e8f2a561ed96cd82a99",
+  "loop_momenta": [
+    "k",
+    "l",
+    "r"
+  ],
+  "inverse_propagator_convention": "Q^2-m^2",
+  "kinematics_yaml": "kinematics:\n  outgoing_momenta: [p, q]\n  kinematic_invariants:\n    - [m2, 2]\n    - [z, 0]\n  scalarproduct_rules:\n    - [[p,p], \"m2\"]\n    - [[q,q], \"z*m2\"]\n    - [[p,q], \"-z*m2/2\"]\n  symbol_to_replace_by_one: m2\n",
+  "families": {
+    "LBL01_full": {
+      "basis_id": "LBL01_final124",
+      "normalized_set_sha256": "c601e7674159ceacea47823f4bc875c8914c160823ffa8bde9afe183a934484e",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k+l-q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k+p",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+p",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "LBL02_full": {
+      "basis_id": "LBL02_final204",
+      "normalized_set_sha256": "6ef5363249652dd4c4957fee20ead7aa2755a931b8ba6be14f78af3eaf568a47",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k+l-q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-r-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+p",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "LBL03_full": {
+      "basis_id": "LBL03_final204",
+      "normalized_set_sha256": "5bdaf81518fa8ca266fa0b89924947e6ccaae1c25d30942634e3667985e423e3",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k+l-q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k+p",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+p",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "LBL04_full": {
+      "basis_id": "LBL04_final204",
+      "normalized_set_sha256": "0012947153cfe96de46f143f0ded363510b55a001d3be2007b99115604fd349d",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k+l-q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-r-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+p",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "LBL05_full": {
+      "basis_id": "LBL05_final204",
+      "normalized_set_sha256": "6025707ae061396bf1776c9c6eb51004f3ae1ecf12f881574fc5deb206545be3",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k+l-q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-r-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-r-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+p",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "LBL06_full": {
+      "basis_id": "LBL06_final124",
+      "normalized_set_sha256": "28aa9745d6cbb0d478c599d30dee02e5043c9cb8c5022a0e5193cbbdfe1fe95c",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k+l-q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-r-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-r-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+p",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "Q01_full": {
+      "basis_id": "Q01_final60",
+      "normalized_set_sha256": "523348cbca460236e2ecb7e889c1e91f564b857d27b353064169ee0c2db70984",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": "253433b318dd5c3ebe78d915cc489078803af7720969ef97d7e683199fd974c6"
+    },
+    "Q02_full": {
+      "basis_id": "Q02_final31",
+      "normalized_set_sha256": "2e4e8b3f42015aa042151ff3fb33887294417177b74aea8899fb71e401c05b12",
+      "physical_count": 8,
+      "top_sector": 255,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": "0958931d9f729571b4047c0f596ecf8a45f271ceee62d8e8cac625b89770b29a"
+    },
+    "Q03_full": {
+      "basis_id": "Q03_final136",
+      "normalized_set_sha256": "92482842e2585dde974ec10ca34f3c2144e788d8e44afa6b0223d5f717456670",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "Q04_full": {
+      "basis_id": "Q04_final92",
+      "normalized_set_sha256": "80ba52e47d14d31343d1cb64464202949fc16e36342cac640926ba53a05a016b",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "Q05_full": {
+      "basis_id": "Q05_final31",
+      "normalized_set_sha256": "185fee9efbd2ef16aa376eece9a6338f6eee645f2de1c4806d76d60a862f02bb",
+      "physical_count": 8,
+      "top_sector": 255,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": "fff0edd3d1e9953ee7dfb5815338ca837be02cfe5ef780d2c33f01f240dc4301"
+    },
+    "Q06_full": {
+      "basis_id": "Q06_final91",
+      "normalized_set_sha256": "c4408bd7f74bad95c4994cb5a5c5f6aafd77a9bbe29488becab7f6bece51c0bc",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "Q07_full": {
+      "basis_id": "Q07_final30",
+      "normalized_set_sha256": "22b632182d8a5e6d4bbf5e31e78e246474cbf82dadb64322d3ecc9f4d473a8ea",
+      "physical_count": 8,
+      "top_sector": 255,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": "a5dbb5b7d3429d4a12c85d7de69f008313fb74f86084b9f9091290e7da125b7f"
+    },
+    "Q08_full": {
+      "basis_id": "Q08_final12",
+      "normalized_set_sha256": "b7314bb17ac403810fce5616796008a0625a9d647d22c8cf99cb4d0dbba497e6",
+      "physical_count": 7,
+      "top_sector": 127,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": "df03f0c85b17e2220acf77efaea35a6c1e08aa1c092b3e4b2e65065fff378651"
+    },
+    "Q09_full": {
+      "basis_id": "Q09_final32",
+      "normalized_set_sha256": "ec5a5c288e768cd3619d42ffe4cd83f6ab1ba64589d9d6580e3070fd74d90579",
+      "physical_count": 8,
+      "top_sector": 255,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": "5af3bac9eef968d5debffa7a4853084c51289391bcd416b0fd94463c650e25e7"
+    },
+    "Q10_full": {
+      "basis_id": "Q10_final13",
+      "normalized_set_sha256": "0161f57536c8c23281fb623052a8889c013fa1aee5fd70e41a779d12e2569212",
+      "physical_count": 7,
+      "top_sector": 127,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": "fd5c0e42b6dee6030656c8e210eb5d985d37046dcb3536e1009bfe25c0f52bed"
+    },
+    "Q11_full": {
+      "basis_id": "Q11_final129",
+      "normalized_set_sha256": "7c08897a2182f822eccfe2ac7029f9205771dc6de64fb7478677d1a739b83c5d",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "Q12_full": {
+      "basis_id": "Q12_final63",
+      "normalized_set_sha256": "9cffe50f5ad6580cdb2d06fd204b08d30997e84b69451a01fb8693f4a8c64951",
+      "physical_count": 8,
+      "top_sector": 255,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": "545d04261889249c5c4ee5103e0bf85c518d8923d1234bafb5c6226282226f97"
+    },
+    "Q13_full": {
+      "basis_id": "Q13_final229",
+      "normalized_set_sha256": "f86f7099e7626b567df01194a6d90493461491d2c1375bb4eb6f3ebbccd56319",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "Q14_full": {
+      "basis_id": "Q14_final202",
+      "normalized_set_sha256": "13bb47626a1ab2ed1af5b211ded52c1bc543fe1fd6a82b670c13792bd23f4cd5",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "Q15_full": {
+      "basis_id": "Q15_final86",
+      "normalized_set_sha256": "b399ec78b2e3d6d7d51c1daaec2db94d90166f0c923bc9c5751339d5aa8fb948",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "Q16_full": {
+      "basis_id": "Q16_final203",
+      "normalized_set_sha256": "d1ca2474197fa901cb7f66eaf43cee94a8882387b40539e6b42ed287cb364861",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "Q17_full": {
+      "basis_id": "Q17_final61",
+      "normalized_set_sha256": "9983b1504ab765879808acebd0a2642b4eee2bd0174009879b434bb06b4f5f23",
+      "physical_count": 8,
+      "top_sector": 255,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": "00ef64ea94b60b3581277d690c90e0b1acd6346bfa5aa082f4835774a967ab9d"
+    },
+    "Q18_full": {
+      "basis_id": "Q18_final36",
+      "normalized_set_sha256": "547a7699cdc9f2a4adb0b27d8c7e55645535e20e4e5f26e32574d157de0709f4",
+      "physical_count": 8,
+      "top_sector": 255,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": "cbeeda012b07f6a89af115f921b8d6d111e2034efdf1e1254a5679c355a1e41f"
+    },
+    "Q19_full": {
+      "basis_id": "Q19_final121",
+      "normalized_set_sha256": "9c816d8997835cfe15b00e6114343357721a7172c7160216e746e7b3a4267fd1",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "Q20_full": {
+      "basis_id": "Q20_final38",
+      "normalized_set_sha256": "93201ef2b18b105e20a97c18651845f5a6817b105c0863f8c47eb5cd5d2ee0b9",
+      "physical_count": 8,
+      "top_sector": 255,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": "d032b46c9e8b89a0af8fcdb61e9496563f720a77a5c2be62b18a9406d00c9063"
+    },
+    "Q21_full": {
+      "basis_id": "Q21_final43",
+      "normalized_set_sha256": "b169538e294224c38ffbf836f4a26a414d2babeb09614e5e023dccce127782fa",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "Q22_full": {
+      "basis_id": "Q22_final30",
+      "normalized_set_sha256": "52ed63a2620431f55ec5bf00344e66e9306ba6cea5b9a5734031c834e27260a7",
+      "physical_count": 8,
+      "top_sector": 255,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": "29625fe4433bde0582390ea3d9a21e346404730f035fd46adbed318a0768b189"
+    },
+    "Q23_full": {
+      "basis_id": "Q23_final159",
+      "normalized_set_sha256": "e0b9218628dc049eeb5e1db1a779c8305fbb487048b87fe8e9ab57211233c04d",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "Q24_full": {
+      "basis_id": "Q24_final271",
+      "normalized_set_sha256": "62575cb98ab3d11a7b2ede13d3d3f1c5807537ec0265fa72d6b72bba31fcef07",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "Q27_full": {
+      "basis_id": "Q27_final121",
+      "normalized_set_sha256": "cf142f45d079c574a97b6f425525f509d2e4bf37754133b1c1bfe48bce0d88c4",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "Q28_full": {
+      "basis_id": "Q28_final12",
+      "normalized_set_sha256": "0517665806161241132261b89e9813f7bf97b877d1ebe42592991aaef5603f90",
+      "physical_count": 7,
+      "top_sector": 127,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "Q29_full": {
+      "basis_id": "Q29_final133",
+      "normalized_set_sha256": "e625b6fb3ea188f317c13f72863eba7550a6ad9af26f31f681fdb3f5d08df9df",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "Q30_full": {
+      "basis_id": "Q30_final63",
+      "normalized_set_sha256": "a1f58d5ba33439771043b0009aefaef0677e3f2485302729026c54929386f974",
+      "physical_count": 9,
+      "top_sector": 511,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "VP01_full": {
+      "basis_id": "VP01_final28",
+      "normalized_set_sha256": "107ad7f9ef06dda6ec412984a03e1b92570011a0102a0e79b789d9b851425174",
+      "physical_count": 8,
+      "top_sector": 255,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+p",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "VP02_full": {
+      "basis_id": "VP02_final30",
+      "normalized_set_sha256": "6ce88ace5e476d638bb169844218cc75b46690b07c1416688b085afc1c1ee9fc",
+      "physical_count": 8,
+      "top_sector": 255,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+p",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "VP03_full": {
+      "basis_id": "VP03_final17",
+      "normalized_set_sha256": "d0a50173af8c1e7128ec193af2985268ca5172d28230deb481aa000705b32188",
+      "physical_count": 7,
+      "top_sector": 127,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+p",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "VP04_full": {
+      "basis_id": "VP04_final15",
+      "normalized_set_sha256": "af8a6f619e0823c3cbba4ca8f6c432defc980de6555417b34d81977fd53a2a72",
+      "physical_count": 7,
+      "top_sector": 127,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+p",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "VP05_full": {
+      "basis_id": "VP05_final63",
+      "normalized_set_sha256": "a4dc5651c2712ce2c6f474350032a455784b6e955efab2d88c3d1caf7d9e5a99",
+      "physical_count": 8,
+      "top_sector": 255,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+p",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "VP07_full": {
+      "basis_id": "VP07_final32",
+      "normalized_set_sha256": "32581c034bbe33aaae8ed4e8747697bb6b1e4abec6ea43315c3e13a71fedc293",
+      "physical_count": 8,
+      "top_sector": 255,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+p",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "VP08_full": {
+      "basis_id": "VP08_final29",
+      "normalized_set_sha256": "d58262fc6baebd4b135906388fa2879b90a55e9114a680f152fe6cfd4c6ffdc3",
+      "physical_count": 8,
+      "top_sector": 255,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "l",
+          "mass": "0"
+        },
+        {
+          "momentum": "r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-l",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+p",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "VP22_full": {
+      "basis_id": "VP22_final9",
+      "normalized_set_sha256": "0f89d339d1740a8e238eaf1e6742c8cc9d6944442b0c787c967124cc809c2ee1",
+      "physical_count": 7,
+      "top_sector": 127,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "k+l",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+p",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+p",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "VP4A_full": {
+      "basis_id": "VP4A_final10",
+      "normalized_set_sha256": "e0fc5fed437cbf324b65ac44e588026d51f4f32b763d62abcb5132642839ba2c",
+      "physical_count": 7,
+      "top_sector": 127,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "k+l",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+p",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+p",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "VP4B_full": {
+      "basis_id": "VP4B_final14",
+      "normalized_set_sha256": "82b5e13957f4758da29e76ddc01b2545e05f609258d185d4179ad4a0a5e24a10",
+      "physical_count": 8,
+      "top_sector": 255,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "k+l",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k+l+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+p",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+p",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    },
+    "VP4C_full": {
+      "basis_id": "VP4C_final10",
+      "normalized_set_sha256": "1704d96f056e62c5c2146915f948765ae3de18291d4c40bf35c5c2c1c90d6ceb",
+      "physical_count": 7,
+      "top_sector": 127,
+      "propagators": [
+        {
+          "momentum": "k-p-q",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k-p",
+          "mass": "m2"
+        },
+        {
+          "momentum": "k",
+          "mass": "0"
+        },
+        {
+          "momentum": "k+l",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l",
+          "mass": "m2"
+        },
+        {
+          "momentum": "l+r",
+          "mass": "m2"
+        },
+        {
+          "momentum": "r",
+          "mass": "0"
+        },
+        {
+          "momentum": "k-r",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+p",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+p",
+          "mass": "0"
+        },
+        {
+          "momentum": "l+q",
+          "mass": "0"
+        },
+        {
+          "momentum": "r+q",
+          "mass": "0"
+        }
+      ],
+      "source_config_sha256": null
+    }
+  }
+}

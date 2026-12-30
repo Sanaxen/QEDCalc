@@ -48,16 +48,13 @@ $$
 となる。分子・射影・符号・対称因子などの差は係数に反映される。
 係数はゼロでもよく、実際の係数の算出と検証は別工程である。
 
-## 定義の出典と照合範囲
+## 正準積分座標と基底データ
 
-全45ファミリーの指数は登録カタログから生成。逆伝播関数は正準FamilySpecを使用するが、
-Q01だけは登録原証跡に一致する旧順序を使用する。Q01の指数を現行汎用FamilySpecの順序で
-解釈してはならない。12ファミリーの定義は実機報告の設定ファイルSHA256に一致済み。
-残り33ファミリーはソース定義から生成し、原設定との最終照合は実機で
-python -m examples.three_loop_master_basis_formula_document --check --verify-host
-を実行して行う（新規ソルバー実行なし）。照合対象は
-[formula sources](../data/three_loop_master_basis_formula_sources.json) に記載。
-設定照合は登録済み指数集合の変更やClosure再計算ではない。
+本資料では、すべてのファミリーについて各節に記した $P_1,\ldots,P_{12}$ の順序を
+登録基底の正準積分座標として定義する。同じ順序を計算プログラムでも使用する。
+指数列と基底IDは [マスター積分基底カタログ](../data/three_loop_master_basis_catalog.json)、
+順序付き逆伝播関数と運動学は [積分定義データ](../data/three_loop_master_basis_definitions.json) に収録し、
+両者を一体として管理する。定義の検証記録は [作業記録](THREE_LOOP_WORKLOG.md) を参照。
 
 ## ファミリー索引
 
@@ -140,8 +137,6 @@ P_{12}&=(r+q)^2
 $$
 
 ### マスター積分
-
-登録原証跡の旧順序。現行の汎用FamilySpecとは $P_2$〜$P_6$ の順序が異なる。
 
 $$
 \begin{aligned}

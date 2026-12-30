@@ -14,7 +14,7 @@ class FormulaDocumentTests(unittest.TestCase):
         doc.verify_roundtrip(text, catalogue)
         index = (doc.ROOT / "doc/THREE_LOOP_MASTER_BASIS_REGISTER.md").read_text(encoding="utf-8")
         anchors = re.findall(r"THREE_LOOP_MASTER_BASIS_FORMULAS.md#(\w+_final\d+)", index)
-        self.assertEqual(len(anchors), 126)
+        self.assertEqual(len(anchors), 117)
         self.assertEqual(set(anchors), {r["basis_id"].lower() for r in catalogue.values()})
 
     def test_modified_integral_rejected(self):

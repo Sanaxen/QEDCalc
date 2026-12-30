@@ -1,6 +1,5 @@
 """Render the registered integral identities, not a new IBP calculation."""
 import argparse
-from dataclasses import replace
 import hashlib
 import json
 from pathlib import Path
@@ -8,6 +7,7 @@ import re
 
 from three_loop import master_basis_api as api
 from three_loop import master_basis_correction_policy as policy
+from three_loop import registered_basis_definition as definitions
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "doc/THREE_LOOP_MASTER_BASIS_FORMULAS.md"
@@ -19,23 +19,27 @@ def digest(text):
 
 
 def registered_specs():
-    specs = api.build_family_specs()
-    # The registered Q01_full demand basis has the older ordering.
-    # This permutation reproduces the pinned demand YAML byte for byte.
-    old = specs["Q01_full"]
-    order = (0, 2, 4, 5, 1, 3, 6, 7, 8, 9, 10, 11)
-    specs["Q01_full"] = replace(old, propagators=tuple(old.propagators[i] for i in order))
-    return specs
+    return api.build_family_specs()
 
 
 def validate_specs(catalogue, specs, sources):
-    policy.require(set(catalogue) == set(specs) == set(sources), "Family scope")
+    data = definitions.load_definitions()
+    policy.require(set(catalogue) == set(specs) == set(sources) == set(data["families"]), "Family scope")
+    paths = [p for row in sources.values() for p in row["config_paths"]]
+    policy.require(len(paths) == len(set(paths)) == 148
+                   and all(row["config_paths"] for row in sources.values()), "Host configuration scope")
+    for path in paths:
+        policy.require(path.startswith("output/") and path.endswith("/config/integralfamilies.yaml")
+                       and ".." not in Path(path).parts, "Unscoped configuration path")
     for f, row in catalogue.items():
         s = specs[f]
         policy.require(s.master_basis_id == row["basis_id"] and
                        set(s.diagrams) == set(row["diagram_ids"]) and
                        len(s.propagators) == 12, f + ": registry identity")
+        definitions.validate_spec(s, data)
         pin = sources[f]["evidence_sha256"]
+        policy.require(pin == data["families"][f]["source_config_sha256"],
+                       f + ": source definition pin mismatch")
         if pin:
             policy.require(digest(api.render_integralfamilies_yaml(s)) == pin,
                            f + ": archived configuration hash mismatch")
@@ -108,16 +112,13 @@ $$
 となる。分子・射影・符号・対称因子などの差は係数に反映される。
 係数はゼロでもよく、実際の係数の算出と検証は別工程である。
 
-## 定義の出典と照合範囲
+## 正準積分座標と基底データ
 
-全45ファミリーの指数は登録カタログから生成。逆伝播関数は正準FamilySpecを使用するが、
-Q01だけは登録原証跡に一致する旧順序を使用する。Q01の指数を現行汎用FamilySpecの順序で
-解釈してはならない。12ファミリーの定義は実機報告の設定ファイルSHA256に一致済み。
-残り33ファミリーはソース定義から生成し、原設定との最終照合は実機で
-python -m examples.three_loop_master_basis_formula_document --check --verify-host
-を実行して行う（新規ソルバー実行なし）。照合対象は
-[formula sources](../data/three_loop_master_basis_formula_sources.json) に記載。
-設定照合は登録済み指数集合の変更やClosure再計算ではない。
+本資料では、すべてのファミリーについて各節に記した $P_1,\ldots,P_{12}$ の順序を
+登録基底の正準積分座標として定義する。同じ順序を計算プログラムでも使用する。
+指数列と基底IDは [マスター積分基底カタログ](../data/three_loop_master_basis_catalog.json)、
+順序付き逆伝播関数と運動学は [積分定義データ](../data/three_loop_master_basis_definitions.json) に収録し、
+両者を一体として管理する。定義の検証記録は [作業記録](THREE_LOOP_WORKLOG.md) を参照。
 
 ## ファミリー索引
 
@@ -139,8 +140,6 @@ python -m examples.three_loop_master_basis_formula_document --check --verify-hos
                     "", "### 逆伝播関数の定義", "",
                     align([rf"P_{{{i}}}&={formula(p)}" for i,p in enumerate(s.propagators,1)],6),
                     "### マスター積分", ""])
-        if f == "Q01_full":
-            out.extend(["登録原証跡の旧順序。現行の汎用FamilySpecとは $P_2$〜$P_6$ の順序が異なる。", ""])
         lines = []
         for j, key in enumerate(row["masters"],1):
             family, indices = api.parse_integral(key)
@@ -172,21 +171,14 @@ def verify_roundtrip(document, catalogue):
 
 def verify_host(specs, sources):
     import yaml
-    expected_kin = yaml.safe_load(api.render_kinematics_yaml())
+    data = definitions.load_definitions()
     count = 0
     errors = []
     for f, s in specs.items():
-        expected = [[p.momentum, p.mass] for p in s.propagators]
         for relative in sources[f]["config_paths"]:
             path = ROOT / relative
             try:
-                config = yaml.safe_load(path.read_text(encoding="utf-8"))
-                family, = [r for r in config["integralfamilies"] if r["name"] == f]
-                actual = [[str(a),str(b)] for a,b in family["propagators"]]
-                policy.require(actual == expected and family["loop_momenta"] == ["k","l","r"],
-                               "ordered propagators differ")
-                kin = yaml.safe_load(path.with_name("kinematics.yaml").read_text(encoding="utf-8"))
-                policy.require(kin == expected_kin, "kinematics differ")
+                definitions.validate_project(path.parent.parent, s, data)
                 count += 1
             except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as exc:
                 errors.append(f"{f}: {relative}: {exc}")
