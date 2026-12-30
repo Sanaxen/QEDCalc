@@ -83,7 +83,10 @@ class RegistrationTests(unittest.TestCase):
         self.assertEqual(schedule["complete_diagram_coverage"] +
                          schedule["pending_diagram_coverage"], len(rows))
         self.assertEqual(len(rows), 72)
-        self.assertEqual(schedule["open_mathematical_reviews"], ["VP03_full"])
+        self.assertEqual(schedule["open_mathematical_reviews"], [])
+        from three_loop import vp03_operational_review_policy as vp03
+        vp03_entry=next(r for r in schedule["completed"] if r["canonical_family_id"]==vp03.FAMILY)
+        self.assertEqual(vp03_entry["master_basis_certification"],vp03.metadata())
         vp05=next(r for r in schedule["completed"] if r["canonical_family_id"]=="VP05_full")
         self.assertFalse(vp05["master_basis_certification"]["full_closure_proven"])
 

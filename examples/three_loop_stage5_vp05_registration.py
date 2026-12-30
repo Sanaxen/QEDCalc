@@ -2,6 +2,7 @@
 from datetime import datetime
 from pathlib import Path
 from three_loop import vp05_registration_policy as p
+from three_loop import vp03_operational_review_policy as vp03
 
 def write_new_json(path,payload):
     from three_loop.master_basis_batch import atomic_json
@@ -44,13 +45,13 @@ def main():
                   and schedule["master_basis_complete_family_count"]==45
                   and schedule["master_basis_pending_family_count"]==0 and not schedule["schedule"]
                   and schedule["complete_diagram_coverage"]==72 and schedule["pending_diagram_coverage"]==0
-                  and schedule["open_mathematical_reviews"]==["VP03_full"],
+                  and not schedule["open_mathematical_reviews"],
                   "Registry schedule mismatch")
         p.require(set(completed[p.FAMILY]["confirmed_diagrams"])=={"VP05","VP06"}
                   and completed["VP03_full"]["master_basis_id"]=="VP03_final17","Diagram/review scope")
         _,audit=api._global_registry();registry=audit["canonical_registry"]
         p.require(registry[p.FAMILY]["master_basis_certification"]==p.metadata()
-                  and registry["VP03_full"]["master_basis_mathematical_review"]=="OPEN_S_BOUNDARY_20_EXTRA",
+                  and registry["VP03_full"]["master_basis_certification"]==vp03.metadata(),
                   "Registry evidence/review metadata")
         ready=c._promotion_ready_path(p.FAMILY)
         write_new_json(ready,p.ready_payload(root,source))
@@ -83,7 +84,7 @@ def main():
                  **p.LIMITATIONS}
         write_new_json(artifact,payload)
         print("VP05_REGISTERED_EVIDENCE_MATCH",p.FAMILY,p.BASIS,p.MODE,flush=True)
-        print("VP03_MATHEMATICAL_REVIEW_REQUIRED VP03_final17; S boundary 37, 20 extra, 0 missing",flush=True)
+        print("VP03_HISTORICAL_REVIEW_NOTE S boundary 37, 20 extra; current operational review resolved separately",flush=True)
         print("VP05_REGISTRATION_REPORT",str(artifact),flush=True)
         print("VP05_REGISTRATION_VERIFIED 45/45; 72/72 diagrams; 0 deferred",flush=True)
 

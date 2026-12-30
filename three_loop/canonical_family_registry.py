@@ -110,6 +110,7 @@ LBL02_MASTER_BASIS = "LBL02_final204"
 LBL02_CANONICAL_FAMILY = "LBL02_full"
 
 from three_loop import vp05_registration_policy as vp05_policy
+from three_loop import vp03_operational_review_policy as vp03_policy
 VP05_MASTER_BASIS = vp05_policy.BASIS
 VP05_CANONICAL_FAMILY = vp05_policy.FAMILY
 
@@ -212,7 +213,7 @@ def _basis_review(family_id: str) -> dict[str, Any]:
     if family_id == VP05_CANONICAL_FAMILY:
         return {"master_basis_certification": vp05_policy.metadata()}
     if family_id == VP03_CANONICAL_FAMILY:
-        return {"master_basis_mathematical_review": "OPEN_S_BOUNDARY_20_EXTRA"}
+        return {"master_basis_certification": vp03_policy.metadata()}
     return {}
 
 

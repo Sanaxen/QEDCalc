@@ -25,7 +25,8 @@ class RegistrationTests(unittest.TestCase):
     def test_scope(self):
         self.assertEqual(_master_basis_id(p.FAMILY),p.BASIS)
         self.assertEqual(_master_basis_id("VP03_full"),"VP03_final17")
-        self.assertEqual(_basis_review("VP03_full")["master_basis_mathematical_review"],"OPEN_S_BOUNDARY_20_EXTRA")
+        from three_loop import vp03_operational_review_policy as vp03
+        self.assertEqual(_basis_review("VP03_full")["master_basis_certification"],vp03.metadata())
         self.assertFalse(_basis_review(p.FAMILY)["master_basis_certification"]["full_closure_proven"])
         self.assertEqual(_basis_review("Q01_full"),{})
         self.assertIsNone(_master_basis_id("unknown_full"))

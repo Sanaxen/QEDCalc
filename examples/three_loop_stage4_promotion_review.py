@@ -39,6 +39,9 @@ def verify_ready(family,ready):
     if r.get("proof_mode")==vp05.MODE:
         require(family==vp05.FAMILY,"Alternative proof mode restricted to VP05")
         return vp05.verify_ready(c.ROOT,ready,r)
+    if family=="VP03_full":
+        from three_loop import vp03_operational_review_policy as vp03
+        return vp03.verify_ready(c.ROOT,ready,r)
     spec=api.build_family_spec(family)
     baseline=spec.baseline_seed
     require(r.get("baseline_seed")==baseline.tag,"Baseline mismatch")
