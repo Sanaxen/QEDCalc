@@ -1,0 +1,378 @@
+{
+  "schema_version": 1,
+  "families": {
+    "LBL01_full": {
+      "config_paths": [
+        "output/kira_lbl01_full_masters_candidate_closure_r9s3d0_r10s4d2/config/integralfamilies.yaml",
+        "output/kira_lbl01_full_masters_candidate_closure_r9s3d0_r9s4d3/config/integralfamilies.yaml",
+        "output/kira_lbl01_full_masters_candidate_closure_r9s3d0_r9s5d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "LBL02_full": {
+      "config_paths": [
+        "output/kira_lbl02_full_masters_candidate_closure_r9s3d0_r10s4d3/config/integralfamilies.yaml",
+        "output/kira_lbl02_full_masters_candidate_closure_r9s3d0_r10s5d2/config/integralfamilies.yaml",
+        "output/kira_lbl02_full_masters_candidate_closure_r9s3d0_r11s4d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "LBL03_full": {
+      "config_paths": [
+        "output/kira_lbl03_full_masters_candidate_closure_r9s3d0_r10s4d3/config/integralfamilies.yaml",
+        "output/kira_lbl03_full_masters_candidate_closure_r9s3d0_r10s5d2/config/integralfamilies.yaml",
+        "output/kira_lbl03_full_masters_candidate_closure_r9s3d0_r11s4d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "LBL04_full": {
+      "config_paths": [
+        "output/kira_lbl04_full_masters_candidate_closure_r9s3d0_r10s4d3/config/integralfamilies.yaml",
+        "output/kira_lbl04_full_masters_candidate_closure_r9s3d0_r10s5d2/config/integralfamilies.yaml",
+        "output/kira_lbl04_full_masters_candidate_closure_r9s3d0_r11s4d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "LBL05_full": {
+      "config_paths": [
+        "output/kira_lbl05_full_masters_candidate_closure_r9s3d0_r10s4d3/config/integralfamilies.yaml",
+        "output/kira_lbl05_full_masters_candidate_closure_r9s3d0_r10s5d2/config/integralfamilies.yaml",
+        "output/kira_lbl05_full_masters_candidate_closure_r9s3d0_r11s4d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "LBL06_full": {
+      "config_paths": [
+        "output/kira_lbl06_full_masters_candidate_closure_r9s3d0_r10s4d2/config/integralfamilies.yaml",
+        "output/kira_lbl06_full_masters_candidate_closure_r9s3d0_r9s4d3/config/integralfamilies.yaml",
+        "output/kira_lbl06_full_masters_candidate_closure_r9s3d0_r9s5d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "Q01_full": {
+      "config_paths": [
+        "output/kira_q01_full_demand_r9s3d0/config/integralfamilies.yaml",
+        "output/kira_q01_full_stage5_legacy_residual_firefly_r9s3d1/config/integralfamilies.yaml",
+        "output/kira_q01_full_stage5_legacy_residual_r9s3d1/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": "253433b318dd5c3ebe78d915cc489078803af7720969ef97d7e683199fd974c6"
+    },
+    "Q02_full": {
+      "config_paths": [
+        "output/kira_q02_full_firefly_final17_r10s4d2/config/integralfamilies.yaml",
+        "output/kira_q02_full_firefly_final17_r9s4d3/config/integralfamilies.yaml",
+        "output/kira_q02_full_firefly_final17_r9s5d2/config/integralfamilies.yaml",
+        "output/kira_q02_full_firefly_master_union/config/integralfamilies.yaml",
+        "output/kira_q02_full_stage5_legacy_residual_r7s3d1/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": "0958931d9f729571b4047c0f596ecf8a45f271ceee62d8e8cac625b89770b29a"
+    },
+    "Q03_full": {
+      "config_paths": [
+        "output/kira_q03_full_masters_candidate_closure_r9s3d0_r10s4d2/config/integralfamilies.yaml",
+        "output/kira_q03_full_masters_candidate_closure_r9s3d0_r9s4d3/config/integralfamilies.yaml",
+        "output/kira_q03_full_masters_candidate_closure_r9s3d0_r9s5d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "Q04_full": {
+      "config_paths": [
+        "output/kira_q04_full_masters_candidate_closure_r9s3d0_r10s4d2/config/integralfamilies.yaml",
+        "output/kira_q04_full_masters_candidate_closure_r9s3d0_r9s4d3/config/integralfamilies.yaml",
+        "output/kira_q04_full_masters_candidate_closure_r9s3d0_r9s5d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "Q05_full": {
+      "config_paths": [
+        "output/kira_q05_full_firefly_candidate_closure_r8s3d0_r8s3d3/config/integralfamilies.yaml",
+        "output/kira_q05_full_firefly_candidate_closure_r8s3d0_r8s4d2/config/integralfamilies.yaml",
+        "output/kira_q05_full_firefly_candidate_closure_r8s3d0_r9s3d2/config/integralfamilies.yaml",
+        "output/kira_q05_full_firefly_union_r8s3d0/config/integralfamilies.yaml",
+        "output/kira_q05_full_stage5_full_master_candidate_expanded_r8s3d3/config/integralfamilies.yaml",
+        "output/kira_q05_full_stage5_full_master_candidate_r8s3d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": "fff0edd3d1e9953ee7dfb5815338ca837be02cfe5ef780d2c33f01f240dc4301"
+    },
+    "Q06_full": {
+      "config_paths": [
+        "output/kira_q06_full_masters_candidate_closure_r9s3d0_r10s4d2/config/integralfamilies.yaml",
+        "output/kira_q06_full_masters_candidate_closure_r9s3d0_r9s4d3/config/integralfamilies.yaml",
+        "output/kira_q06_full_masters_candidate_closure_r9s3d0_r9s5d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "Q07_full": {
+      "config_paths": [
+        "output/kira_q07_full_firefly_candidate_closure_r8s3d0_r8s4d3/config/integralfamilies.yaml",
+        "output/kira_q07_full_firefly_candidate_closure_r8s3d0_r8s5d2/config/integralfamilies.yaml",
+        "output/kira_q07_full_firefly_candidate_closure_r8s3d0_r9s4d2/config/integralfamilies.yaml",
+        "output/kira_q07_full_firefly_union_r8s3d0/config/integralfamilies.yaml",
+        "output/kira_q07_full_stage5_full_master_candidate_firefly_r8s4d2/config/integralfamilies.yaml",
+        "output/kira_q07_full_stage5_full_master_candidate_r8s4d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": "a5dbb5b7d3429d4a12c85d7de69f008313fb74f86084b9f9091290e7da125b7f"
+    },
+    "Q08_full": {
+      "config_paths": [
+        "output/kira_q08_full_r7s3d0/config/integralfamilies.yaml",
+        "output/kira_q08_full_r7s3d1/config/integralfamilies.yaml",
+        "output/kira_q08_full_r7s4d0/config/integralfamilies.yaml",
+        "output/kira_q08_full_r8s3d0/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": "df03f0c85b17e2220acf77efaea35a6c1e08aa1c092b3e4b2e65065fff378651"
+    },
+    "Q09_full": {
+      "config_paths": [
+        "output/kira_q09_full_firefly_candidate_closure_r8s3d0_r8s3d3/config/integralfamilies.yaml",
+        "output/kira_q09_full_firefly_candidate_closure_r8s3d0_r8s4d2/config/integralfamilies.yaml",
+        "output/kira_q09_full_firefly_candidate_closure_r8s3d0_r9s3d2/config/integralfamilies.yaml",
+        "output/kira_q09_full_firefly_union_r8s3d0/config/integralfamilies.yaml",
+        "output/kira_q09_full_stage5_full_master_candidate_firefly_r8s3d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": "5af3bac9eef968d5debffa7a4853084c51289391bcd416b0fd94463c650e25e7"
+    },
+    "Q10_full": {
+      "config_paths": [
+        "output/kira_q10_full_r7s3d0/config/integralfamilies.yaml",
+        "output/kira_q10_full_r7s3d1/config/integralfamilies.yaml",
+        "output/kira_q10_full_r7s4d0/config/integralfamilies.yaml",
+        "output/kira_q10_full_r8s3d0/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": "fd5c0e42b6dee6030656c8e210eb5d985d37046dcb3536e1009bfe25c0f52bed"
+    },
+    "Q11_full": {
+      "config_paths": [
+        "output/kira_q11_full_masters_candidate_closure_r9s3d0_r10s4d2/config/integralfamilies.yaml",
+        "output/kira_q11_full_masters_candidate_closure_r9s3d0_r9s4d3/config/integralfamilies.yaml",
+        "output/kira_q11_full_masters_candidate_closure_r9s3d0_r9s5d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "Q12_full": {
+      "config_paths": [
+        "output/kira_q12_full_firefly_candidate_closure_r8s3d0_r8s3d3/config/integralfamilies.yaml",
+        "output/kira_q12_full_firefly_candidate_closure_r8s3d0_r8s4d2/config/integralfamilies.yaml",
+        "output/kira_q12_full_firefly_candidate_closure_r8s3d0_r9s3d2/config/integralfamilies.yaml",
+        "output/kira_q12_full_stage5_full_master_candidate_firefly_r8s3d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": "545d04261889249c5c4ee5103e0bf85c518d8923d1234bafb5c6226282226f97"
+    },
+    "Q13_full": {
+      "config_paths": [
+        "output/kira_q13_full_masters_candidate_closure_r9s3d0_r10s4d3/config/integralfamilies.yaml",
+        "output/kira_q13_full_masters_candidate_closure_r9s3d0_r10s5d2/config/integralfamilies.yaml",
+        "output/kira_q13_full_masters_candidate_closure_r9s3d0_r11s4d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "Q14_full": {
+      "config_paths": [
+        "output/kira_q14_full_masters_candidate_closure_r9s3d0_r10s4d2/config/integralfamilies.yaml",
+        "output/kira_q14_full_masters_candidate_closure_r9s3d0_r9s4d3/config/integralfamilies.yaml",
+        "output/kira_q14_full_masters_candidate_closure_r9s3d0_r9s5d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "Q15_full": {
+      "config_paths": [
+        "output/kira_q15_full_masters_candidate_closure_r9s3d0_r10s4d2/config/integralfamilies.yaml",
+        "output/kira_q15_full_masters_candidate_closure_r9s3d0_r9s4d3/config/integralfamilies.yaml",
+        "output/kira_q15_full_masters_candidate_closure_r9s3d0_r9s5d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "Q16_full": {
+      "config_paths": [
+        "output/kira_q16_full_masters_candidate_closure_r9s3d0_r10s4d3/config/integralfamilies.yaml",
+        "output/kira_q16_full_masters_candidate_closure_r9s3d0_r10s5d2/config/integralfamilies.yaml",
+        "output/kira_q16_full_masters_candidate_closure_r9s3d0_r11s4d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "Q17_full": {
+      "config_paths": [
+        "output/kira_q17_full_firefly_candidate_closure_r8s3d0_r8s3d3/config/integralfamilies.yaml",
+        "output/kira_q17_full_firefly_candidate_closure_r8s3d0_r8s4d2/config/integralfamilies.yaml",
+        "output/kira_q17_full_firefly_candidate_closure_r8s3d0_r9s3d2/config/integralfamilies.yaml",
+        "output/kira_q17_full_stage5_full_master_candidate_firefly_r8s3d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": "00ef64ea94b60b3581277d690c90e0b1acd6346bfa5aa082f4835774a967ab9d"
+    },
+    "Q18_full": {
+      "config_paths": [
+        "output/kira_q18_full_firefly_candidate_closure_r8s3d0_r8s3d2/config/integralfamilies.yaml",
+        "output/kira_q18_full_firefly_candidate_closure_r8s3d0_r8s4d1/config/integralfamilies.yaml",
+        "output/kira_q18_full_firefly_candidate_closure_r8s3d0_r9s3d1/config/integralfamilies.yaml",
+        "output/kira_q18_full_stage5_full_master_candidate_firefly_r8s3d1/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": "cbeeda012b07f6a89af115f921b8d6d111e2034efdf1e1254a5679c355a1e41f"
+    },
+    "Q19_full": {
+      "config_paths": [
+        "output/kira_q19_full_masters_candidate_closure_r9s3d0_r10s4d2/config/integralfamilies.yaml",
+        "output/kira_q19_full_masters_candidate_closure_r9s3d0_r9s4d3/config/integralfamilies.yaml",
+        "output/kira_q19_full_masters_candidate_closure_r9s3d0_r9s5d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "Q20_full": {
+      "config_paths": [
+        "output/kira_q20_full_firefly_candidate_closure_r8s3d0_r8s3d2/config/integralfamilies.yaml",
+        "output/kira_q20_full_firefly_candidate_closure_r8s3d0_r8s4d1/config/integralfamilies.yaml",
+        "output/kira_q20_full_firefly_candidate_closure_r8s3d0_r9s3d1/config/integralfamilies.yaml",
+        "output/kira_q20_full_stage5_full_master_candidate_firefly_r8s3d1/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": "d032b46c9e8b89a0af8fcdb61e9496563f720a77a5c2be62b18a9406d00c9063"
+    },
+    "Q21_full": {
+      "config_paths": [
+        "output/kira_q21_full_masters_candidate_closure_r9s3d0_r10s4d2/config/integralfamilies.yaml",
+        "output/kira_q21_full_masters_candidate_closure_r9s3d0_r9s4d3/config/integralfamilies.yaml",
+        "output/kira_q21_full_masters_candidate_closure_r9s3d0_r9s5d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "Q22_full": {
+      "config_paths": [
+        "output/kira_q22_full_firefly_candidate_closure_r8s3d0_r8s3d3/config/integralfamilies.yaml",
+        "output/kira_q22_full_firefly_candidate_closure_r8s3d0_r8s4d2/config/integralfamilies.yaml",
+        "output/kira_q22_full_firefly_candidate_closure_r8s3d0_r9s3d2/config/integralfamilies.yaml",
+        "output/kira_q22_full_stage5_full_master_candidate_firefly_r8s3d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": "29625fe4433bde0582390ea3d9a21e346404730f035fd46adbed318a0768b189"
+    },
+    "Q23_full": {
+      "config_paths": [
+        "output/kira_q23_full_masters_candidate_closure_r9s3d0_r10s4d3/config/integralfamilies.yaml",
+        "output/kira_q23_full_masters_candidate_closure_r9s3d0_r10s5d2/config/integralfamilies.yaml",
+        "output/kira_q23_full_masters_candidate_closure_r9s3d0_r11s4d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "Q24_full": {
+      "config_paths": [
+        "output/kira_q24_full_masters_candidate_closure_r9s3d0_r10s4d3/config/integralfamilies.yaml",
+        "output/kira_q24_full_masters_candidate_closure_r9s3d0_r10s5d2/config/integralfamilies.yaml",
+        "output/kira_q24_full_masters_candidate_closure_r9s3d0_r11s4d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "Q27_full": {
+      "config_paths": [
+        "output/kira_q27_full_masters_candidate_closure_r9s3d0_r10s4d2/config/integralfamilies.yaml",
+        "output/kira_q27_full_masters_candidate_closure_r9s3d0_r9s4d3/config/integralfamilies.yaml",
+        "output/kira_q27_full_masters_candidate_closure_r9s3d0_r9s5d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "Q28_full": {
+      "config_paths": [
+        "output/kira_q28_full_masters_candidate_closure_r7s3d0_r7s3d2/config/integralfamilies.yaml",
+        "output/kira_q28_full_masters_candidate_closure_r7s3d0_r7s4d1/config/integralfamilies.yaml",
+        "output/kira_q28_full_masters_candidate_closure_r7s3d0_r8s3d1/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "Q29_full": {
+      "config_paths": [
+        "output/kira_q29_full_masters_candidate_closure_r9s3d0_r10s4d2/config/integralfamilies.yaml",
+        "output/kira_q29_full_masters_candidate_closure_r9s3d0_r9s4d3/config/integralfamilies.yaml",
+        "output/kira_q29_full_masters_candidate_closure_r9s3d0_r9s5d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "Q30_full": {
+      "config_paths": [
+        "output/kira_q30_full_masters_candidate_closure_r9s3d0_r10s4d3/config/integralfamilies.yaml",
+        "output/kira_q30_full_masters_candidate_closure_r9s3d0_r10s5d2/config/integralfamilies.yaml",
+        "output/kira_q30_full_masters_candidate_closure_r9s3d0_r11s4d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "VP01_full": {
+      "config_paths": [
+        "output/kira_vp01_full_masters_candidate_closure_r8s3d0_r8s4d3/config/integralfamilies.yaml",
+        "output/kira_vp01_full_masters_candidate_closure_r8s3d0_r8s5d2/config/integralfamilies.yaml",
+        "output/kira_vp01_full_masters_candidate_closure_r8s3d0_r9s4d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "VP02_full": {
+      "config_paths": [
+        "output/kira_vp02_full_masters_candidate_closure_r8s3d0_r8s4d3/config/integralfamilies.yaml",
+        "output/kira_vp02_full_masters_candidate_closure_r8s3d0_r8s5d2/config/integralfamilies.yaml",
+        "output/kira_vp02_full_masters_candidate_closure_r8s3d0_r9s4d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "VP03_full": {
+      "config_paths": [
+        "output/kira_vp03_full_stage5_residual_union_r9s4d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "VP04_full": {
+      "config_paths": [
+        "output/kira_vp04_full_masters_r7s3d1/config/integralfamilies.yaml",
+        "output/kira_vp04_full_masters_r7s4d0/config/integralfamilies.yaml",
+        "output/kira_vp04_full_masters_r8s3d0/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "VP05_full": {
+      "config_paths": [
+        "output/kira_vp05_full_stage5_truncated_union_r8s6d2_l2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "VP07_full": {
+      "config_paths": [
+        "output/kira_vp07_full_masters_candidate_closure_r8s3d0_r8s4d2/config/integralfamilies.yaml",
+        "output/kira_vp07_full_masters_candidate_closure_r8s3d0_r8s5d1/config/integralfamilies.yaml",
+        "output/kira_vp07_full_masters_candidate_closure_r8s3d0_r9s4d1/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "VP08_full": {
+      "config_paths": [
+        "output/kira_vp08_full_masters_candidate_closure_r8s3d0_r8s4d2/config/integralfamilies.yaml",
+        "output/kira_vp08_full_masters_candidate_closure_r8s3d0_r8s5d1/config/integralfamilies.yaml",
+        "output/kira_vp08_full_masters_candidate_closure_r8s3d0_r9s4d1/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "VP22_full": {
+      "config_paths": [
+        "output/kira_vp22_full_masters_candidate_closure_r7s3d0_r7s4d2/config/integralfamilies.yaml",
+        "output/kira_vp22_full_masters_candidate_closure_r7s3d0_r7s5d1/config/integralfamilies.yaml",
+        "output/kira_vp22_full_masters_candidate_closure_r7s3d0_r8s4d1/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "VP4A_full": {
+      "config_paths": [
+        "output/kira_vp4a_full_masters_candidate_closure_r7s3d0_r7s4d2/config/integralfamilies.yaml",
+        "output/kira_vp4a_full_masters_candidate_closure_r7s3d0_r7s5d1/config/integralfamilies.yaml",
+        "output/kira_vp4a_full_masters_candidate_closure_r7s3d0_r8s4d1/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "VP4B_full": {
+      "config_paths": [
+        "output/kira_vp4b_full_masters_candidate_closure_r8s3d0_r8s4d3/config/integralfamilies.yaml",
+        "output/kira_vp4b_full_masters_candidate_closure_r8s3d0_r8s5d2/config/integralfamilies.yaml",
+        "output/kira_vp4b_full_masters_candidate_closure_r8s3d0_r9s4d2/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    },
+    "VP4C_full": {
+      "config_paths": [
+        "output/kira_vp4c_full_masters_candidate_closure_r7s3d0_r7s3d2/config/integralfamilies.yaml",
+        "output/kira_vp4c_full_masters_candidate_closure_r7s3d0_r7s4d1/config/integralfamilies.yaml",
+        "output/kira_vp4c_full_masters_candidate_closure_r7s3d0_r8s3d1/config/integralfamilies.yaml"
+      ],
+      "evidence_sha256": null
+    }
+  }
+}

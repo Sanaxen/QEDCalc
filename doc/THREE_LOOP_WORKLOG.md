@@ -3971,3 +3971,21 @@ git pull --ff-only origin feature/master-basis-initiate-only
 ```
 
 Expect MASTER_CORRECTION_REGISTRATION_VERIFIED 9/9 corrections; 45/45 families; 72/72 diagrams; 3849 family-summed masters; 0 deferred; 0 known open boundary reviews. Return log/registration receipt. This completes master-basis identification under the agreed operational criterion after host verification; subsequent physical reduction/evaluation work is distinct from global mathematical independence.
+
+
+### Master basis phase finish — user-confirmed host registration and human-readable formulas
+
+User reported `MASTER_CORRECTION_REGISTRATION_VERIFIED` after cd9b1bc. This closes source/actual-host registration under the agreed finite operational criterion (45 families, 72 diagrams, 3849 family-summed masters, 0 deferred, 0 known open boundary reviews); registration report itself was not separately uploaded in this turn. No new Kira calculation or registry change. Cross-family uniqueness and mathematical global independence remain distinct issues.
+
+Added `doc/THREE_LOOP_MASTER_BASIS_FORMULAS.md` (SHA256 4168ff185d1219b81785f2e1e2f76037c14b40f170b3b2485c8c0ecd6d64b0e3), with common dimensionally regulated integral notation, Kira kinematics, physical/auxiliary inverse propagators in index order, all 3849 numbered integrals, and 45 family sections. Register Markdown links each current ID (126 links including correction history); CSV and committed catalogue unchanged. Same family shares basis after canonical mapping, coefficients differ (possibly zero); eventual amplitude coefficient reduction and mathematical global independence remain separate.
+
+Important ordering discovery: Q01_full registered demand YAML SHA256 253433b318dd5c3ebe78d915cc489078803af7720969ef97d7e683199fd974c6 reproduces exactly with historic order (k-p-q, k+l-p, l+r-p, r-p, k-p, l-p, k, l, r, k-r, l+q, r+q). Current generic API order differs in positions 2–6; do not interpret registered Q01 indices with the generic order. No change made to historical data or generic solver configuration. When implementing physical reduction validate/apply appropriate Q01 index mapping; do not blindly feed these basis indices to the generic family ordering. Document adopts pinned original order. 12/45 configs matched exact archived SHA256 (44 preflight config pins + 8 Q08/Q10 legacy pins; 12 unique family definitions). Remaining 33 use executable canonical definitions and require read-only original-host config check. `data/three_loop_master_basis_formula_sources.json` records 148 actual config paths drawn from preflight, legacy and bound inventory result paths, plus registered raw source projects. `--check --verify-host` compares ordered propagators and kinematics directly on actual host (sector selection not part of integral definition). Missing file/mismatched ordering fails and is not an IBP failure. No solver fired, no output overwritten.
+
+Generator `examples/three_loop_master_basis_formula_document.py` builds registry once, verifies exact pinned definition hashes, catalogue identity, roundtrip of all 3849 entries and all 540 inverse propagator positions. Local full generator PASS; all 126 index links target the current 45 IDs; 12 existing registration/preflight/stage4 regression tests plus 3 formula tests PASS. Historical registered masters and evidence unchanged; measurement normalization is explicitly document notation, not an amplitude prefactor decision. Source-doc check complete; original host config check pending. Run from repository root:
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+python -m examples.three_loop_master_basis_formula_document --check --verify-host
+```
+
+Expect `MASTER_BASIS_FORMULA_HOST_VERIFIED 45/45 families; 148 configurations` and `MASTER_BASIS_FORMULA_DOCUMENT_VERIFIED 45/45 families; 72/72 diagrams; 3849/3849 masters; 540/540 propagators`. If a historical config differs, reconcile formula identification before downstream physical reduction; do not reopen closure solely from documentation comparison.

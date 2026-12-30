@@ -220,6 +220,17 @@ def _raw_specs_and_auxiliaries(
 def build_family_spec(family_id: str) -> FamilySpec:
     """Build a Kira-ready family spec from the exact canonical registry."""
     rows, audit = _global_registry()
+    return _build_family_spec_from_snapshot(family_id, rows, audit)
+
+
+def build_family_specs() -> dict[str, FamilySpec]:
+    """Build every canonical family from one validated registry snapshot."""
+    rows, audit = _global_registry()
+    return {family_id: _build_family_spec_from_snapshot(family_id, rows, audit)
+            for family_id in audit["canonical_registry"]}
+
+
+def _build_family_spec_from_snapshot(family_id: str, rows, audit) -> FamilySpec:
     by_id = {str(row["id"]): row for row in rows}
     family = audit.get("canonical_registry", {}).get(family_id)
     if family is None:
