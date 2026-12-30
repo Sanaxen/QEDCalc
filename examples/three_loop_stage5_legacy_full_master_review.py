@@ -23,6 +23,8 @@ Q02_NAME="three_loop_stage5_legacy_residual_q02_1798608283989840400.json"
 Q02_SHA="8bb7e122d25f6375c895905186ca0f229431ec62ad2f386a747838d0d7ef0fb4"
 Q05_NAME="three_loop_stage5_legacy_full_master_q05_1798609291877413800.json"
 Q05_SHA="aa94a4bc3e4fa4f0bded359fb142bee486a4d954c3f221e5d4b8002e4bfe42c9"
+Q05_EXP_NAME="three_loop_stage5_legacy_full_master_q05_expanded_1798609845471676800.json"
+Q05_EXP_SHA="d9da4dab5c48c23fd3f04af329654a51d3fce3bfd0b17f6a00330df37b943298"
 SETTINGS={"Q02":(17,31,110,"r9s4d2","kira_q02_full_firefly_master_union"),
           "Q05":(13,31,78,"r8s3d2","kira_q05_full_firefly_union_r8s3d0"),
           "Q07":(25,30,71,"r8s4d2","kira_q07_full_firefly_union_r8s3d0"),
@@ -167,6 +169,46 @@ def verify_q05_composition(prior_a,new_a,base):
         matches.append(k)
     return matches
 
+def composite_q05(old_a,new_a,base):
+    """Use the old original rules and new frontier rules, not alternate unresolved routes."""
+    from functools import lru_cache
+    from sympy import QQ, sympify
+    from sympy.polys.fields import field
+    F,_,_=field("d,z",QQ)
+    old=old_a["rules"];new=new_a["rules"];front=set(old_a["unresolved"])
+    require(not (set(old)&front or (set(old)|front)&base)
+            and set(new)==set(old)|front
+            and not old_a["cycles"] and not new_a["cycles"]
+            and not old_a["missing_requested_rules"] and not new_a["missing_requested_rules"],
+            "Composite rule scope")
+    require(set().union(*(set(r["terms"]) for r in old.values()))-base==front,
+            "Old frontier identity")
+    require(all(set(new[k]["terms"])<=base for k in front),"Frontier not directly closed")
+    @lru_cache(None)
+    def conv(v):return F.from_expr(sympify(v))
+    rules={k:{t:str(conv(c).as_expr()) for t,c in sorted(new[k]["terms"].items())}
+           for k in sorted(front)}
+    matches=[];alternate=[]
+    for k,r in sorted(old.items()):
+        out={}
+        for t,v in r["terms"].items():
+            sub={t:"1"} if t in base else new[t]["terms"]
+            for u,w in sub.items():
+                out[u]=out.get(u,F.zero)+conv(v)*conv(w)
+        out={u:c for u,c in out.items() if c}
+        require(set(out)<=base,"Composite terminal closure")
+        if set(new[k]["terms"])<=base:
+            y=new[k]["terms"]
+            require(all(out.get(t,F.zero)==conv(y.get(t,"0")) for t in out.keys()|y.keys()),
+                    "Composite coefficient mismatch: "+k)
+            matches.append(k)
+        else:alternate.append(k)
+        rules[k]={u:str(c.as_expr()) for u,c in sorted(out.items())}
+    return {"rules":rules,"original_closed":len(old),"frontier_closed":len(front),
+            "direct_cross_matches":matches,"unused_alternate_rules":alternate,
+            "unused_alternate_frontier":new_a["unresolved"],"terminal_basis_count":len(base)}
+
+
 def run(args):
     from examples import three_loop_master_basis_batch_controller as c
     from examples.three_loop_stage5_vp05_s_local_candidate_check import no_wsl_solver_or_guard
@@ -184,7 +226,7 @@ def run(args):
     p=load_plan(e,args.family,read(source),spec)
     no_wsl_solver_or_guard()
     prior_q05=None
-    if args.q05_expanded:
+    if args.q05_expanded or args.q05_composite:
         require(args.family=="Q05","Expanded frontier is scoped to Q05")
         f=e.pin(e.audit/Q05_NAME);require(sha(f)==Q05_SHA,"Q05 prior report pin")
         prior_q05=read(f)
@@ -197,6 +239,34 @@ def run(args):
             e.pin(oldproj/f)
         for f in ("master_source","form_source"):e.pin(old_detail[f])
         p=expand_q05_plan(p,prior_q05)
+    if args.q05_composite:
+        f=e.pin(e.audit/Q05_EXP_NAME);require(sha(f)==Q05_EXP_SHA,"Q05 expanded report pin")
+        expanded=read(f)
+        proj=e.output/"kira_q05_full_stage5_full_master_candidate_expanded_r8s3d3"
+        require(expanded["plan"]==p and expanded["family"]=="Q05_full"
+                and expanded["status"]=="FULL_MASTER_CANDIDATE_REVIEW_REQUIRED"
+                and not expanded["registry_mutated"] and Path(expanded["project"]).resolve()==proj.resolve(),
+                "Q05 expanded project identity")
+        st,detail=residual.state(e,proj,p,spec)
+        require(st=="REVIEW_REQUIRED" and detail==expanded["detail"] and detail["exact_set_match"]
+                and detail["guard"]["success"] and not detail["log_reported_noncanonical"],
+                "Q05 actual expanded audit changed")
+        for f,h in expanded["evidence_sha256"].items():require(sha(e.pin(f))==h,"Expanded evidence changed: "+f)
+        for f in (*residual.INPUTS,residual.RECEIPT,residual.LOG,"standard_guard_exit.json"):e.pin(proj/f)
+        for f in ("master_source","form_source"):e.pin(detail[f])
+        proof=composite_q05(prior_q05["detail"]["audit"],detail["audit"],set(p["preferred"]))
+        require(proof["original_closed"]==47 and proof["frontier_closed"]==57
+                and len(proof["direct_cross_matches"])==41 and len(proof["unused_alternate_rules"])==6
+                and set(proof["rules"])==set(p["residual"]),"Composite proof scope")
+        e.unchanged()
+        report=e.audit/f"three_loop_stage5_legacy_full_master_q05_composite_{time.time_ns()}.json"
+        atomic_json(report,{"status":"FULL_MASTER_CANDIDATE_COMPOSITE_VERIFIED","family":"Q05_full",
+            "plan":p,"detail":proof,"source_reports":[Q05_SHA,Q05_EXP_SHA],"evidence_sha256":e.pins,
+            "actual_reduction_proven":True,"registry_mutated":False,"global_independence_proven":False,
+            "independent_ibp_replay":False,"solver_executed":False})
+        print("FULL_MASTER_CANDIDATE_REPORT",str(report),flush=True)
+        print("FULL_MASTER_CANDIDATE_COMPOSITE_VERIFIED 47/47 original; 57/57 frontier; 41/41 direct cross-check; 31 terminal",flush=True)
+        return 0
     print("FULL_MASTER_CANDIDATE_PLAN",json.dumps({k:len(v) if k in ("preferred","residual","mandatory","historical_registered_masters") else v
           for k,v in p.items() if k!="historical_boundaries"}),flush=True)
     report=e.audit/f"three_loop_stage5_legacy_full_master_{args.family.lower()}_{'expanded_' if args.q05_expanded else ''}{time.time_ns()}.json"
@@ -254,7 +324,9 @@ def main():
     from examples.three_loop_master_basis_batch_controller import _controller_lock
     p=argparse.ArgumentParser()
     p.add_argument("family",choices=SETTINGS)
-    p.add_argument("--q05-expanded",action="store_true")
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument("--q05-expanded",action="store_true")
+    mode.add_argument("--q05-composite",action="store_true")
     p.add_argument("--prepare-only",action="store_true")
     p.add_argument("--seconds",type=int,default=7200)
     args=p.parse_args()

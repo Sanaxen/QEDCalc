@@ -3838,3 +3838,17 @@ git pull --ff-only origin feature/master-basis-initiate-only
 ```
 
 Return log and report. Then Q07/Q09, Q01 and broader inventory. Do not promote automatically. Operational finite closure only.
+
+
+### 2026-12-30 — Q05 expanded frontier and exact composite closure
+
+Host expanded JSON `three_loop_stage5_legacy_full_master_q05_expanded_1798609845471676800.json` SHA256 d9da4dab5c48c23fd3f04af329654a51d3fce3bfd0b17f6a00330df37b943298; host log SHA256 ea6751e1c851ae18e124fbd03e804ff8b4665cbe01b473c7af9642cd7ff7cfa8. Kira204.4s guard205.11s exit0 mirror failures0. Raw masters/final31 exact identity including same raw SHA as prior. All104 nonmaster explicit rules; 98 direct terminal, including all57 previous frontier; original 47 now 41 direct and 6 with new108 distinct out-of-scope RHS terms. Expanded route as a whole fails closure, no missing requested rules or cycles.
+
+Do not chase the new108: use the original47 exact rules (r8s3d2) and all57 new frontier direct rules (r8s3d3), both same full31 candidate. Exact QQ(d,z) sparse composition on the two actual uploaded reports succeeds 47/47 originals +57/57 frontier =104/104, no noncandidate terminal. All41 directly comparable original rules from expanded run agree exactly; 6 alternative expanded rules are not used, hence their108 dependencies are not required for this certificate. This does not prove all alternate exports closed, independent IBP replay, or mathematical global independence. It establishes finite closure for original78 plus57 frontier from observed Kira evidence. Local actual-data composite proof and18/18 tests pass. Added --q05-composite read-only host audit: revalidate both reports and actual original FORM/project hashes and exact parsed rules, verify composition and41 direct comparisons, write separate report, no solver or registry mutation. Host audit pending. Existing expanded and prior run preserved.
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_legacy_full_master_review.bat Q05 --q05-composite 2>&1 | Tee-Object -FilePath log_three_loop_stage5_legacy_full_master_q05_composite.txt
+```
+
+After COMPOSITE_VERIFIED continue Q07 and Q09 independently, Q01 residual review, then broader registry provenance inventory and promotion. Return report and log. No need to repeat Q05 Kira.

@@ -1,5 +1,5 @@
 import unittest
-from examples.three_loop_stage5_legacy_full_master_review import candidate_sets,compare_exports,verify_q05_composition
+from examples.three_loop_stage5_legacy_full_master_review import candidate_sets,compare_exports,verify_q05_composition,composite_q05
 
 class FullMasterReviewTests(unittest.TestCase):
     def example(self):
@@ -40,3 +40,17 @@ class FullMasterReviewTests(unittest.TestCase):
                       "t":{"terms":{"m":"1"}}}}
         with self.assertRaises(ValueError):
             verify_q05_composition(old,new,{"m"})
+
+    def test_composite_ignores_unused_alternate(self):
+        old={"rules":{"t":{"terms":{"a":"d","m":"1"}},"u":{"terms":{"m":"2"}}},
+             "unresolved":["a"],"cycles":[],"missing_requested_rules":[]}
+        new={"rules":{"a":{"terms":{"m":"1/d"}},"t":{"terms":{"x":"1"}},
+                      "u":{"terms":{"m":"2"}}},"unresolved":["x"],"cycles":[],"missing_requested_rules":[]}
+        r=composite_q05(old,new,{"m"})
+        self.assertEqual(r["rules"]["t"],{"m":"2"})
+        self.assertEqual(r["direct_cross_matches"],["u"])
+        self.assertEqual(r["unused_alternate_rules"],["t"])
+        new["rules"]["u"]["terms"]["m"]="3"
+        with self.assertRaises(ValueError):composite_q05(old,new,{"m"})
+        new["rules"]["a"]["terms"]={"x":"1"}
+        with self.assertRaises(ValueError):composite_q05(old,new,{"m"})
