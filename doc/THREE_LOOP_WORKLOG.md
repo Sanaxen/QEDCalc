@@ -3852,3 +3852,10 @@ git pull --ff-only origin feature/master-basis-initiate-only
 ```
 
 After COMPOSITE_VERIFIED continue Q07 and Q09 independently, Q01 residual review, then broader registry provenance inventory and promotion. Return report and log. No need to repeat Q05 Kira.
+
+
+### 2026-12-31 — Q05 host composite candidate passes
+
+Host log `log_three_loop_stage5_legacy_full_master_q05_composite.txt` SHA256 6b30895281918567cde227ef5945d3b141577040c3324040f1180fe37c92137f; report `three_loop_stage5_legacy_full_master_q05_composite_1798614256932231900.json` SHA256 632eff478b93a87846c213874b838dd68dabb686f917dfa6fc3b749aa3d2ce6f. Host6/6 tests pass, FULL_MASTER_CANDIDATE_COMPOSITE_VERIFIED 47/47 original, 57/57 frontier, 41/41 direct cross-check, 31 terminal. Actual uploaded host detail exactly matches local QQ(d,z) composition independently recomputed from the two previous uploaded reports; all104 exact rules have only31 terminals, zero unclosed in chosen composite route. Source SHA pins verified; no new solver. Candidate Q05_final31 ready for later collective operational promotion, old registry13 unchanged. Six expanded alternate rules and their108 dependencies not relied upon; no claim of global mathematical independence or independent IBP replay.
+
+Next Q07 and Q09 existing guarded union candidate runs (one at a time, preserve each report); if review required inspect detailed JSON and reuse evidence/composite route where applicable. Q01 residual and broader all45 provenance inventory remain pending. No registry or provisional table changes.
