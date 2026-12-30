@@ -3936,3 +3936,24 @@ git pull --ff-only origin feature/master-basis-initiate-only
 ```
 
 Send log and final per-family JSONs (if interrupted, send completed and stopped/review reports). If any frontier remains, inspect exact export for alternative direct/composite closure, do not chase unrelated intermediates blindly. After all five operational closures pass, collective registry corrections (nine families if candidates remain unchanged), full registry verification and final 72-diagram basis table.
+
+
+### 2026-12-31 — five remaining corrected candidates exact closure pass; collective preflight
+
+Batch console SHA256 d75c1f97b3aed529a99b5afd321d95f2e8246a40d970c19c3d659556df4d5e9a, all five FULL_MASTER_CANDIDATE_VERIFIED, success exit0 mirror failures0, raw set exact (old masters.final subset), 0 missing/cycles/unresolved, original union extra0 in each:
+- Q20 38 preferred/39 mandatory/1 exact, guard25.04s, `three_loop_stage5_legacy_full_master_q20_firefly_1798622506381700000.json` SHA256 db021f51fad5005d1e4960c2375b09e8a2a72dd1c9e742f8319b79380071a535.
+- Q18 36/38/2 exact, guard20.03s, `three_loop_stage5_legacy_full_master_q18_firefly_1798622558989581300.json` SHA256 4486350ee3e9ade98028a694aac9911f55d680667d3afdd1271971290973760c.
+- Q12 63/85/22 exact, guard95.06s, `three_loop_stage5_legacy_full_master_q12_firefly_1798622606616487700.json` SHA256 02d406c445ed2b33f9181f414246ee9087d6917d25b5093edf108feb74701d19.
+- Q17 61/90/29 exact, guard100.08s, `three_loop_stage5_legacy_full_master_q17_firefly_1798622731531917400.json` SHA256 8eddbce0d3c2ea649910c0dd8f4eeb3349ae440cbc4b98aca8e77b4b78635f2c.
+- Q22 30/68/38 exact, guard45.03s, `three_loop_stage5_legacy_full_master_q22_firefly_1798622861737059800.json` SHA256 1463860a9c22ac1239f4d4dba03279ae0c89485e8119978a6008e9af15854fd6.
+
+92/92 newly disputed original nonmasters exact. Nine correction candidates Q02 17->31, Q05 13->31, Q07 25->30, Q09 17->32, Q12 24->63, Q17 23->61, Q18 3->36, Q20 1->38, Q22 14->30. 137->352 (+215); 3634->3849 proposed family-summed masters (not cross-family independent count). Local actual uploaded all9 receipt hashes/summary/terminal rational coefficients verified (337 original+frontier rules, of which 280 original plus57 Q05 intermediates; Q02 three exports checked). Under current operational criterion no further known missing candidates. Do not equate initiate-only set stability or finite operational closure with mathematical global proof.
+
+Added read-only `run_three_loop_stage5_master_correction_preflight.bat` to bind all45 inventory evidence hashes, all9 pinned exact reports, replay individual original plan and actual FORM/log/guard/master evidence (Q02 three exports, Q05 composite original/expanded, Q07 ordinary crosscheck, six direct FireFly cases) without new solver. Collect actual proposed master indices and diagrams for all45, exact normalized set hashes, source pins, check 72 unique diagrams and family sum3849. Registry and historical artifacts remain unchanged until receipt verified on actual host. Local38/38 combined tests, compile pass. Actual host replay and inventory source binding pending. This staged preflight avoids changing authoritative registry IDs before original evidence can be matched; next commit will preserve historical receipts, add explicit correction policy, update executable registry/tests and final list, and verify actual host registration.
+
+```powershell
+git pull --ff-only origin feature/master-basis-initiate-only
+.\run_three_loop_stage5_master_correction_preflight.bat 2>&1 | Tee-Object -FilePath log_three_loop_stage5_master_correction_preflight.txt
+```
+
+Return log and `three_loop_stage5_master_correction_preflight_<timestamp>.json`. No Kira execution. On pass finalize nine corrected IDs and all45 actual master lists, update 72 diagram list once, verify current registry and unchanged VP03/VP05 policy links.
