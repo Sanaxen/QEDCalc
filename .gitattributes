@@ -6,3 +6,7 @@ data/three_loop_master_basis_definitions.json text eol=lf
 # Registered coefficient archive and formula hashes use canonical LF bytes.
 data/three_loop_master_coefficients/*.json text eol=lf
 doc/three_loop_master_coefficients/*.md text eol=lf
+
+# Pre-IBP projected amplitude archive files use canonical LF bytes.
+data/three_loop_projected_amplitudes/*.json text eol=lf
+doc/three_loop_projected_amplitudes/*.md text eol=lf

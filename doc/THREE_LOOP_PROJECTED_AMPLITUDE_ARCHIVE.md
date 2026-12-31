@@ -1,0 +1,70 @@
+# 3ループ・射影済みスカラー振幅の厳密係数資料
+
+2026年12月31日。72図に対する還元前の振幅を、マスター基底・IBP還元・還元後の係数とは別の研究成果として保存する。登録簿は [index.json](../data/three_loop_projected_amplitudes/index.json)。
+
+## 数学的な対象
+
+図 $G$ の元の頂点振幅から有限 $q$ の磁気射影、$d$ 次元ガンマ行列演算、オンシェル条件、スカラー積分展開を経て、登録ファミリー $F$ の座標に変換する。
+
+$$
+\mathcal A_G=K_G\widetilde{\mathcal A}_G,
+\qquad
+\widetilde{\mathcal A}_G=\sum_{i=1}^{T_G} A_{G,i}(d,m,z)I_F(\boldsymbol a_i).
+$$
+
+$$
+I_F(\boldsymbol a_i)=\sum_{j=1}^{N_F}R_{F,ij}(d,z)M_{F,j},
+\qquad
+C_{G,j}=\sum_{i=1}^{T_G}A_{G,i}R_{F,ij}.
+$$
+
+本資料の対象は $\boldsymbol a_i$ と $A_{G,i}$。$R_{F,ij}$ はIBP還元の記録、$M_{F,j}$ は登録済みマスター基底、$C_{G,j}$ は別の exact master-coefficient archive の対象である。$T_G$ は図ごとの必要積分数であり、基底数 $N_F$ と異なる。$m$ を残した既存係数を保存し、質量次元の整理や $K_G$（結合定数、測度、規格化、物理的符号・対称因子を含む）の確定までは主張しない。既存のゲージ規約の係数を記録するものであり、一般のゲージパラメータ $\alpha$ の全依存性を復元するものではない。
+
+Q01/Q41はネイティブ積分座標も保持する。
+
+$$
+\widetilde{\mathcal A}_G^{\rm native}
+=\sum_i A^N_{G,i}J(\boldsymbol a_i),\qquad
+J(\boldsymbol a_i)=\sum_h B_{ih} I_F(\boldsymbol a_h).
+$$
+
+$$
+A_{G,h}=\sum_i A^N_{G,i}B_{ih}.
+$$
+
+歴史的ブリッジの $m^2=1$ 規約と係数に残る $m$ を区別して記録する。これは物理規格化の証明ではない。ネイティブ種指数 $\boldsymbol s$ と各項の $\boldsymbol b_i=\boldsymbol s-\boldsymbol a_i$ から分母座標の分子多項式も厳密に再構成する。これはガンマ縮約直後の未変換式を独立に再現したという意味ではない。Q08は保存したオンシェル・外部運動量置換後のスカラー積 $S_v$ による多項式を記録し、登録座標に再変換する。有限 $q$ の結果であり $z=0$ を各項に直接代入しない。
+
+## 保存内容と判定
+
+- 元の正式入力、トポロジー、基底ID、順序付き伝播関数、射影係数、運動学、ソースのハッシュと保存元バイト列。
+- ネイティブ係数または保存済みスカラー多項式、正準積分指数、厳密有理式、座標変換、ゼロを含む集約結果。Q01/Q41は個々のブリッジ因子も記録する。
+- JSONの疎多項式対を数式Markdownへ出力する。指数組別の多項式群に分割して、表示を逆読みし厳密一致を確認する。未記載の多項式項はゼロ。
+- 候補は `output/three_loop_projected_amplitude_archive_candidates/<G>/<fingerprint>/` に保存する。JSON、定義・索引Markdown、100項ごとの係数Markdown、SHA256付きmanifestを生成。既存の同じ候補と内容が異なる場合は停止し、上書きしない。
+- `EXACT_PROJECTED_AMPLITUDE_ARCHIVE_CANDIDATE` は候補の整合検証であり、正式登録ではない。実機ログ・候補JSON・manifestを審査し、登録版は `data/three_loop_projected_amplitudes/` と `doc/three_loop_projected_amplitudes/` へ登録する。既存のマスター係数登録は変更しない。
+
+## 初期適用
+
+| 図 | 既存資料 | 今回の処理 | 正式登録 |
+|---|---|---|---|
+| Q01 | ネイティブ910項、正準対象944本、ブリッジ2,566展開 | 保存済みネイティブ積分を読み、正準係数を再集約 | 実機候補待ち |
+| Q41 | 自図のネイティブ910項、正準対象944本、ブリッジ2,566展開 | 保存済みQ41射影を別個に読み、正準係数を再集約 | 実機候補待ち |
+| Q08 | 自図のスカラー・正準チェックポイント生成中 | 完了後のスカラー多項式から厳密な座標再変換を照合 | 実機候補待ち |
+| その他69図 | 個別準備・調査が必要 | 各図の射影結果を共通形式へ接続 | 未登録 |
+
+確定済み基底45ファミリー・72図・3,849本と、登録済みマスター係数Q01/Q41の120枠は変更しない。還元前の係数の正式登録は現時点で0/72図。Q01/Q41の944は正準需要数で、集約後の非ゼロ数と同一とは限らない。
+
+## 実行
+
+Windows実機で、Q01/Q41の保存済み成果から候補を作る（新規ガンマ行列演算・IBPなし）。
+
+```powershell
+.\run_three_loop_projected_amplitude_archive.bat 2>&1 | Tee-Object -FilePath log_three_loop_projected_amplitude_archive.txt
+```
+
+Q08の既存準備が完了した場合：
+
+```powershell
+.\run_three_loop_projected_amplitude_archive.bat --diagram Q08 2>&1 | Tee-Object -FilePath log_three_loop_projected_amplitude_archive_q08.txt
+```
+
+以後のQ08準備バッチは正常終了後に同じアーカイブ処理を呼ぶ。Python準備本体の指紋は変えない。候補生成の成功は `PROJECTED_AMPLITUDE_ARCHIVE_CANDIDATE`。標準時間上限なし、既存資源監視あり。中断時に元の準備成果を失わず再実行可能（本候補生成途中の項別チェックポイントは未実装）。将来の図は射影ソース・座標変換アダプターを追加し、同じ候補生成・数式照合・審査を適用する。

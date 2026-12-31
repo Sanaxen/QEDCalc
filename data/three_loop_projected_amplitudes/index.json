@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "quantity": "exact projected scalar coefficients before IBP",
+  "catalogue_sha256": "00f78b6a9dda66c01e3299d246a8b0bff8d069a110242e8f2a561ed96cd82a99",
+  "definitions_sha256": "44856f998e182076dad37e23354c616f2e324afab1d6e2db85622889b364c640",
+  "diagram_count": 72,
+  "registered_diagrams": 0,
+  "entries": []
+}
