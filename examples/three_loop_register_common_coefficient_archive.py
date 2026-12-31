@@ -1,0 +1,108 @@
+"""Explicit reviewed promotion of common exact coefficient archive candidates.
+
+Produces a staging tree for repository review, never mutates official paths.
+Review pins the original report and the independently regenerated manifest.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import tempfile
+
+from examples import three_loop_exact_coefficients as batch
+from three_loop import exact_coefficient_archive as archive
+
+require=archive.require
+STATUS="REGISTERED_EXACT_PROJECTED_SCALAR_COEFFICIENTS"
+# Explicit reviewed host receipts, not an automatic promotion of any report.
+APPROVED={"Q41":("f035a89e07ca3db44dcfbaeff0d10ab6c1b067467881e8863e5843c27934f40f",
+                 "36b275fa2e247f0cfc12514fb074c60127596eb9284be405c1c38510cd6f6ecc")}
+
+
+def promotion_files(candidate,manifest,index,report_raw,manifest_raw):
+    g=manifest["diagram"]
+    report=json.loads(report_raw)
+    require(archive.compact(manifest)==manifest_raw and manifest["report_sha256"]==archive.sha(report_raw),
+            "manifest/report binding mismatch")
+    require(manifest["status"]=="AUDITED_EXACT_COEFFICIENT_ARCHIVE_CANDIDATE"
+            and report["status"]=="COMMON_EXACT_COEFFICIENT_AUDITED_PENDING_ARCHIVE"
+            and manifest["registry_promoted"] is False and report["registry_promoted"] is False
+            and manifest["coefficient_count"]==manifest["exact_matches"]==manifest["formula_roundtrip_matches"],
+            "candidate not eligible for promotion")
+    require(index["registered_diagrams"]==len(index["entries"])
+            and index["registered_slots"]==sum(x["coefficient_slots"] for x in index["entries"])
+            and g not in {x["diagram"] for x in index["entries"]},"registry conflict")
+    require(set(candidate)=={x["path"] for x in manifest["files"]},"candidate file set mismatch")
+    for f in manifest["files"]:
+        require(archive.sha(candidate[f["path"]])==f["sha256"],"candidate file mismatch")
+    obj=json.loads(candidate[f"{g}.json"])
+    require(obj["diagram_id"]==g==report["diagram"] and obj["basis"]["family"]==manifest["family"]
+            and archive.compact(obj["common_report"])==report_raw and obj["registry_promoted"] is False,
+            "candidate JSON scope mismatch")
+    obj.update(status=STATUS,registry_promoted=True,
+               promotion={"candidate_manifest_sha256":archive.sha(manifest_raw),"candidate_manifest":manifest,
+                          "scope":"reviewed host audited source-sum coefficient archive; physical normalization pending"})
+    files={f"data/three_loop_master_coefficients/{g}.json":archive.compact(obj)}
+    for name,raw in candidate.items():
+        if name.endswith(".md"):
+            if name==f"{g}.md":
+                text=raw.decode("utf-8")
+                text=text.replace("exact master coefficient candidate","registered exact master coefficients",1)
+                text=text.replace("Not an official registration, independent IBP derivation, or physical normalization proof.",
+                                  "Registered projected scalar coefficients; not an independent IBP derivation or physical normalization proof.",1)
+                text=text.replace(f"[Machine-readable candidate]({g}.json)",
+                                  f"[Machine-readable registered data](../../data/three_loop_master_coefficients/{g}.json)",1)
+                require("registered exact master coefficients" in text and "Machine-readable registered data" in text,
+                        "unexpected candidate index format")
+                text+=f"\nReviewed candidate manifest SHA256: `{archive.sha(manifest_raw)}`.\n"
+                raw=text.encode("utf-8")
+            files[f"doc/three_loop_master_coefficients/{name}"]=raw
+    entry={"diagram":g,"family":manifest["family"],"basis_id":manifest["basis_id"],"status":STATUS,
+           "coefficient_slots":manifest["coefficient_count"],"nonzero":report["nonzero_count"],
+           "physical_normalization_reconciled":False,
+           "independent_exact_audit_sha256":archive.sha(archive.compact(report["independent_audits"])),
+           "independent_exact_audit_format":"common_report.independent_audits compact UTF-8 JSON",
+           "common_report_sha256":archive.sha(report_raw),
+           "candidate_manifest_sha256":archive.sha(manifest_raw),
+           "files":[{"path":path,"sha256":archive.sha(raw)} for path,raw in sorted(files.items())]}
+    new={**index,"registered_diagrams":index["registered_diagrams"]+1,
+         "registered_slots":index["registered_slots"]+entry["coefficient_slots"],
+         "entries":sorted(index["entries"]+[entry],key=lambda x:x["diagram"])}
+    require(new["registered_slots"]<=new["coefficient_slots"] and new["registered_diagrams"]<=new["diagram_count"],
+            "registry exceeds scope")
+    files[batch.REGISTRY.as_posix()]=(json.dumps(new,ensure_ascii=False,indent=2)+"\n").encode("utf-8")
+    return files
+
+
+def stage(root,report_raw,manifest_raw,output):
+    report=json.loads(report_raw);g=report["diagram"]
+    require(APPROVED.get(g)==(archive.sha(report_raw),archive.sha(manifest_raw)),
+            "report/manifest pair not explicitly reviewed")
+    dest,m=batch.archive_report(root,report_raw,archive.sha(report_raw))
+    require((dest/"manifest.json").read_bytes()==manifest_raw,"regenerated candidate manifest differs")
+    candidate={x["path"]:(dest/x["path"]).read_bytes() for x in m["files"]}
+    batch.registry(root)
+    index=batch.inv.read_json(root/batch.REGISTRY)
+    files=promotion_files(candidate,m,index,report_raw,manifest_raw)
+    require(not output.exists(),"promotion staging destination exists")
+    output.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent,prefix=".promotion-") as tmp:
+        tree=Path(tmp)/"tree";tree.mkdir()
+        for path,data in files.items():
+            target=tree/path
+            target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_bytes(data)
+        for path,data in files.items():
+            require((tree/path).read_bytes()==data,"promotion staging write mismatch")
+        tree.rename(output)
+    return files
+
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("report",type=Path);p.add_argument("manifest",type=Path)
+    p.add_argument("output",type=Path)
+    args=p.parse_args()
+    files=stage(batch.ROOT,args.report.read_bytes(),args.manifest.read_bytes(),args.output)
+    print("COMMON_ARCHIVE_PROMOTION_STAGED",json.dumps({"files":len(files),"output":str(args.output)}))
