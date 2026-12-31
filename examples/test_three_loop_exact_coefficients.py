@@ -13,7 +13,9 @@ class CommonBatchTests(unittest.TestCase):
         self.assertEqual(sum(r["slots"] for r in rows),5999)
         self.assertEqual(rows[0]["diagram"],"Q01")
         self.assertEqual(rows[0]["status"],"ALREADY_REGISTERED")
-        self.assertEqual(batch.plan(batch.ROOT,"Q41")[0]["status"],"BLOCKED_DIAGRAM_ADAPTER_NOT_IMPLEMENTED")
+        self.assertIn(batch.plan(batch.ROOT,"Q41")[0]["status"],
+                      ("BLOCKED_MISSING_INPUT","READY_PREFLIGHT_ONLY","BLOCKED_INPUT_RECEIPT_INVALID"))
+        self.assertIsNotNone(batch.ADAPTERS["Q41"].build)
         self.assertIsNotNone(batch.ADAPTERS["Q01"].build)
 
     def test_actual_registered_reference_all60(self):

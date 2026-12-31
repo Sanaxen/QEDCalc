@@ -185,6 +185,8 @@ def verify_q01(root,job):
 
 
 ADAPTERS["Q01"]=DiagramAdapter(preflight_q01,build_q01,verify_q01)
+from examples import three_loop_q41_coefficient_adapter as q41
+ADAPTERS["Q41"]=DiagramAdapter(q41.preflight,q41.build,q41.verify)
 
 
 def archive_report(root,raw,expected_sha):
@@ -253,11 +255,11 @@ if __name__=="__main__":
     parser.add_argument("--plan-only",action="store_true")
     parser.add_argument("--regression",action="store_true")
     parser.add_argument("--guard",action="store_true")
-    parser.add_argument("--hours",choices=(2,12,24),type=int,default=2)
+    parser.add_argument("--hours",choices=(2,12,24),type=int,default=None)
     args=parser.parse_args()
     if args.guard:
         from examples.three_loop_stage5_vp05_native_resource_guard import supervise
         cmd=[sys.executable,"-u","-m","examples.three_loop_exact_coefficients",
              *[v for v in sys.argv[1:] if v!="--guard"]]
-        sys.exit(supervise(cmd,args.hours*3600,ROOT))
+        sys.exit(supervise(cmd,None if args.hours is None else args.hours*3600,ROOT))
     sys.exit(main(args))

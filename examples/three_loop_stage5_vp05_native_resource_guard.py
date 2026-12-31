@@ -14,7 +14,7 @@ def sample():
 def reason(v,free,elapsed,seconds):
     if free<50_000_000_000:return "disk_reserve"
     if v["commit_available"]<2*1024**3:return "commit_reserve"
-    if elapsed>=seconds:return "time_ceiling"
+    if seconds is not None and elapsed>=seconds:return "time_ceiling"
     return None
 def supervise(command,seconds,root):
     st=time.monotonic()

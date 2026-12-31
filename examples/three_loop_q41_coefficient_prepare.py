@@ -127,6 +127,17 @@ def native_rows(root,sig,out):
 
 
 def main(root=ROOT):
+    # The accepted host receipt is independent of later wrapper/policy edits.
+    # Do not accidentally repeat the expensive completed trace when re-invoked.
+    from examples import three_loop_q41_coefficient_adapter as approved
+    if (root/approved.REPORT).exists():
+        obj=approved.receipt(inv.read_bytes(root/approved.REPORT))
+        approved.verify_sources(root,obj["signature"])
+        print("Q41_APPROVED_PREPARATION_REUSED",json.dumps({
+            "status":obj["status"],"native_count":obj["native_count"],
+            "canonical_target_count":obj["canonical_target_count"],
+            "report":str(root/approved.REPORT),"sha256":approved.REPORT_SHA}),flush=True)
+        return 0
     from three_loop.kira_isp_bridge import expand_qedcalc_integral_to_kira
     sig,keys=context(root)
     fp=core.digest(sig)
@@ -165,10 +176,10 @@ def main(root=ROOT):
 if __name__=="__main__":
     p=argparse.ArgumentParser()
     p.add_argument("--guard",action="store_true")
-    p.add_argument("--hours",choices=(2,12,24),type=int,default=2)
+    p.add_argument("--hours",choices=(2,12,24),type=int,default=None)
     args=p.parse_args()
     if args.guard:
         from examples.three_loop_stage5_vp05_native_resource_guard import supervise
         sys.exit(supervise([sys.executable,"-u","-m","examples.three_loop_q41_coefficient_prepare"],
-                          args.hours*3600,ROOT))
+                          None if args.hours is None else args.hours*3600,ROOT))
     sys.exit(main())
