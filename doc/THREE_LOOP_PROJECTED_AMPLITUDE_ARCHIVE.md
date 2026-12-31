@@ -81,3 +81,7 @@ Q01/Q41は各ネイティブ910項、正準944積分（919非ゼロ・25ゼロ�
 ### 3図の正式登録（2026-12-31）
 
 保存済み候補JSONとmanifestを原本照合し、51候補ファイルを全て再生成してバイトSHA256一致。Q01/Q41は元ネイティブ係数910/910と保存需要944/944に対し再集約・厳密照合、Q08は保存準備・スカラー・正準係数のハッシュおよび行一致を確認。全4,107の係数行を数式逆読み照合した。正準積分は合計2,095本（非ゼロ2,045、ゼロ50）。[正式登録インデックス](../data/three_loop_projected_amplitudes/index.json) および数式資料：[Q01](three_loop_projected_amplitudes/Q01.md)、[Q41](three_loop_projected_amplitudes/Q41.md)、[Q08](three_loop_projected_amplitudes/Q08.md)。共通審査登録プログラムは `examples/three_loop_register_projected_amplitude_archive.py`。正式JSONは元候補の指紋・manifest・バイトSHA256を保持し、元の候補を損失なく復元可能。物理共通因子の確定・ガンマ演算の独立再計算・独立IBP証明を主張しない。登録3/72図。元の候補生成プログラムと既存C係数登録は変更しない。
+
+### Q48以降のdirect-family共通バッチ
+
+Q48はQ08の反転・ループラベル交換により登録基底を再利用するが、係数は自図の射影から求める。`run_three_loop_direct_family_batch.bat --diagram Q48` は保存済み射影の再開、厳密座標変換、還元前資料生成、承認済みQ08 FORMでの需要閉包検証と、閉包が成立した場合の共通厳密係数合成・還元後候補資料生成まで行う。新規IBPを自動起動しない。`--prepare-only` で還元前まで。正式登録は別途実機成果の照合後に行う。Q48の実機結果は未取得。
