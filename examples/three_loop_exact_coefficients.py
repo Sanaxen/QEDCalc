@@ -187,6 +187,8 @@ def verify_q01(root,job):
 ADAPTERS["Q01"]=DiagramAdapter(preflight_q01,build_q01,verify_q01)
 from examples import three_loop_q41_coefficient_adapter as q41
 ADAPTERS["Q41"]=DiagramAdapter(q41.preflight,q41.build,q41.verify)
+from examples import three_loop_q08_coefficient_adapter as q08
+ADAPTERS["Q08"]=DiagramAdapter(q08.preflight,q08.build,q08.verify)
 
 
 def archive_report(root,raw,expected_sha):
