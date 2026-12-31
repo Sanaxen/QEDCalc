@@ -41,6 +41,40 @@ class FamilyReuseTests(unittest.TestCase):
         self.assertIn(b"select_mandatory_list",files["jobs.yaml"])
         self.assertIn(b"kira2form",files["jobs.yaml"])
 
+    def test_q10_gap_job_registered_scope(self):
+        _,_,defs,cat,_=f.inv.load_scope(f.inv.ROOT)
+        family="Q10_full";definition=defs["families"][family]
+        keys={f.inv.parse_key(k,family) for k in next(c for c in cat["families"] if c["family"]==family)["masters"]}
+        missing={(1,2,2,1,1,1,1,0,0,0,0,0)}
+        self.assertEqual(len(keys),13)
+        files,seed=f.gap_files(family,definition,defs["kinematics_yaml"],keys,missing)
+        self.assertEqual(seed,{"r":9,"s":4,"d":2})
+        self.assertEqual(f.inv.sha(files["config/integralfamilies.yaml"]),definition["source_config_sha256"])
+        with TemporaryDirectory() as tmp:
+            p=Path(tmp)/f.TARGET;p.write_bytes(files[f.TARGET])
+            self.assertEqual(f.inv.key_file(p,family),keys|missing)
+        self.assertIn(b"topologies: [Q10_full], sectors: [127]",files["jobs.yaml"])
+        self.assertIn(b"select_mandatory_list",files["jobs.yaml"])
+        self.assertIn(b"kira2form",files["jobs.yaml"])
+        # A growing real demand expands the seed and does not change the basis.
+        higher={(1,2,2,1,1,1,1,-5,0,0,0,0)}
+        _,larger=f.gap_files(family,definition,defs["kinematics_yaml"],keys,higher)
+        self.assertEqual(larger,{"r":9,"s":5,"d":2})
+
+    def test_q10_family_orchestration(self):
+        sig={"symbols":["d","m","z"],"points":[[101,3,5,7],[103,7,11,13],[107,13,17,19]]}
+        def prepared(g,k):return {"signature":sig,"fingerprint":g},{"rows":[{"indices":list(k)}]},None
+        pair=batch.FAMILY_GROUPS["Q10_full"]
+        self.assertEqual(pair,("Q10","Q50"))
+        reuse={"coverage":{"closure":True},"individual_coverage":{g:{"closure":True} for g in pair},"source_files":{}}
+        rules={self.a:((1,self.master),),self.b:((2,self.master),)}
+        with patch.object(batch.batch,"registry",return_value={}),patch.object(batch,"prepare",side_effect=[prepared("Q10",self.a),prepared("Q50",self.b)]) as prep, \
+             patch.object(f,"review_family",return_value=(reuse,(self.master,),rules,set())) as review, \
+             patch.object(batch,"synthesize",return_value=0) as synthesis:
+            self.assertEqual(batch.run_family(batch.ROOT,pair),0)
+            self.assertEqual(prep.call_count,2);review.assert_called_once();self.assertEqual(synthesis.call_count,2)
+            self.assertEqual(review.call_args.args[1:3],("Q10_full",{"Q10":{self.a},"Q50":{self.b}}))
+
     def test_q02_pair_mapping(self):
         for g,mapping in [("Q02",[1,2,3,4,5,4,6,7,8]),("Q45",[4,5,4,3,2,1,7,8,6])]:
             sig,definition,topo,atoms,raw,reg,rules,mapped=batch.context(batch.ROOT,g)

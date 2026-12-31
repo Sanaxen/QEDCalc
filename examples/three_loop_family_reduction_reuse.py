@@ -17,8 +17,10 @@ from three_loop import exact_master_coefficient_api as core
 require=inv.require
 TARGET="exact_family_missing_plus_registered_targets.txt"
 OUT=Path("output/three_loop_family_coefficient_reduction")
-# Historical exact Q02 boundary envelope; increase only when actual demand requires.
-FLOORS={"Q02_full":(9,4,2)}
+# Q02 historical envelope; Q10 raw propagator powers have r=9,d=2,
+# and the historical Q10 numerator boundary used s=4. Actual demand may
+# increase any component. These are initial gap seeds, not closure proofs.
+FLOORS={"Q02_full":(9,4,2),"Q10_full":(9,4,2)}
 
 
 def config_bytes(family,definition):

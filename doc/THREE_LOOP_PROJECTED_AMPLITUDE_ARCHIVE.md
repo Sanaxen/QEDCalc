@@ -101,3 +101,7 @@ Q48はQ08の反転・ループラベル交換により登録基底を再利用�
 ### Q02/Q45正式登録（2026-12-31）
 
 実機受領した独立射影のA候補JSON・manifestを検証。Q02 330スカラー項、Q45 407スカラー項、各390正準係数（全件非ゼロ・全件厳密一致）、1,517係数行の数式往復照合、21候補ファイル再生成一致。正式資料：[Q02](three_loop_projected_amplitudes/Q02.md)・[JSON](../data/three_loop_projected_amplitudes/Q02.json)、[Q45](three_loop_projected_amplitudes/Q45.md)・[JSON](../data/three_loop_projected_amplitudes/Q45.json)。A登録6/72、C登録4/72。既存還元が不足する場合でも承認済みA単独登録可能。両図共通の追加還元377本と登録31アンカーのジョブを分離し、`run_three_loop_family_gap_solve.bat --family Q02_full` で実行する（初回Kiraの中断時は状態を保全して個別再開審査、射影チェックポイントは再利用）。物理共通因子は未照合。
+
+### Q10/Q50共通ファミリー（実機実行待ち）
+
+Q10_fullの登録13マスター基底に対してQ10・Q50を各自の射影から正準座標へ変換する。7頂点反転と恒等ループ写像、7物理逆伝播関数への符号付き写像（重複次数2,2）を確認済み。`run_three_loop_direct_family_batch.bat --family Q10_full` が各A候補、共通需要・既存FORM閉包監査、閉包時C候補を生成する。正式登録は候補原本審査後。未閉包時のみ追加還元候補を生成し停止する。射影結果・正準係数一致は実機未確認。
