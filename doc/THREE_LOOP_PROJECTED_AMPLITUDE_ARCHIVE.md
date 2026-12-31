@@ -97,3 +97,7 @@ Q48はQ08の反転・ループラベル交換により登録基底を再利用�
 ### ファミリー単位の共通バッチ（Q02/Q45）
 
 `run_three_loop_direct_family_batch.bat --family Q02_full` は両図の自図射影、正準変換、各A候補、必要積分和集合に対する既存FORM監査、閉包した各図のC候補生成まで連続実行する。不足する終端依存積分だけを基底アンカーとともに追加ジョブ候補へ保存。既存Kira成果は読み取り専用、ソルバーは自動起動しない。実機のA候補・C候補・必要な場合のgap reviewを照合した後、正式登録を行う。
+
+### Q02/Q45正式登録（2026-12-31）
+
+実機受領した独立射影のA候補JSON・manifestを検証。Q02 330スカラー項、Q45 407スカラー項、各390正準係数（全件非ゼロ・全件厳密一致）、1,517係数行の数式往復照合、21候補ファイル再生成一致。正式資料：[Q02](three_loop_projected_amplitudes/Q02.md)・[JSON](../data/three_loop_projected_amplitudes/Q02.json)、[Q45](three_loop_projected_amplitudes/Q45.md)・[JSON](../data/three_loop_projected_amplitudes/Q45.json)。A登録6/72、C登録4/72。既存還元が不足する場合でも承認済みA単独登録可能。両図共通の追加還元377本と登録31アンカーのジョブを分離し、`run_three_loop_family_gap_solve.bat --family Q02_full` で実行する（初回Kiraの中断時は状態を保全して個別再開審査、射影チェックポイントは再利用）。物理共通因子は未照合。

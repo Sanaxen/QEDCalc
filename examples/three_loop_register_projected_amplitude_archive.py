@@ -18,6 +18,10 @@ DATA=Path("data/three_loop_projected_amplitudes")
 DOC=Path("doc/three_loop_projected_amplitudes")
 # Reviewed original payload/manifest byte receipts, not a general auto-approval.
 APPROVED={
+    "Q02":("c660b25c2066c7179bafad9ede58b1c27792fd5bb767dbd2020f75af052416c8",
+           "b24b10131d2b2e7b360a009b772ec2cb4f839f48c1b1e4a9b16b2bb2790a3cd5"),
+    "Q45":("d96fb10a52eb78e5a7ea8ca91eebdd0339ec3ade05d1a3ea26a6a57ca79decd9",
+           "70a255078f5cb6bb2936b9db91afec9ea9753d6e80eb68cb5481b3008c8506a5"),
     "Q48":("6ae3e2ff809c29ae8d243a05d3e4035ad4525cb911e85a7058d2d58c843822fb",
            "92217b408b71efb33dc794509cc1bc5028381302ab9cef3a85b1a08ad2105677"),
     "Q01":("7d84f2f614735d3ccac6ebb575a3e9abaa98cfd01c901fe20da31ef39efff308",
@@ -83,7 +87,7 @@ def source_review(root,obj):
         actual_native=[{k:v for k,v in r.items() if k!="numerator_powers"} for r in obj["sections"]["native"]["rows"]]
         require(a.rows_from_pairs(field,pairs)==actual_native and canonical_keys==targets,
                 "native source coefficient/target replay mismatch")
-    elif g=="Q48":
+    elif g in ("Q48","Q02","Q45"):
         review_direct_partner(root,obj,raw,field,definitions,topo)
     else:
         require(g=="Q08" and len(sources)==4,"Q08 source count")
@@ -106,36 +110,47 @@ def source_review(root,obj):
 def review_direct_partner(root,obj,raw,field,definitions,topo):
     """Replay an independently prepared partner's scalar-to-canonical map.
 
-    The already registered C archive pins the exact host A source checkpoints.
+    Use a registered C receipt when available, otherwise the approved A receipt.
     No gamma trace, FORM evaluation or IBP solver is invoked during promotion.
     """
     from examples import three_loop_direct_family_batch as direct
     g=obj["diagram"];basis=obj["basis"];sources=obj["sources"]
     require(g in direct.PROFILES and len(raw)==4,"unsupported direct partner receipt")
-    entry=batch.registry(root)[g]
-    path=batch.REGISTRY.parent/(g+".json")
-    rb=(root/path).read_bytes()
-    expected=next(f["sha256"] for f in entry["files"] if f["path"]==path.as_posix())
-    require(inv.sha(rb)==expected and entry["status"]=="REGISTERED_EXACT_PROJECTED_SCALAR_COEFFICIENTS",
-            "registered C archive hash/status differs")
-    ref=json.loads(rb);cr=ref["common_report"];binding=cr["signature"]["bindings"]
-    require(ref["diagram_id"]==g and ref["basis"]==basis and ref["registry_promoted"] is True
-            and inv.sha(formula.compact(cr))==entry["common_report_sha256"]==ref["common_report_sha256"],
-            "registered direct partner C receipt mismatch")
-    for rec in sources[1:]:
-        require(binding["source_files"][rec["path"]]["sha256"]==rec["sha256"],"A/C checkpoint binding mismatch")
     prep,cp,sc=map(json.loads,raw[1:]);sig=prep["signature"];fp=core.digest(sig)
+    entry=batch.registry(root).get(g)
+    if entry is not None:
+        path=batch.REGISTRY.parent/(g+".json")
+        rb=(root/path).read_bytes()
+        expected=next(f["sha256"] for f in entry["files"] if f["path"]==path.as_posix())
+        require(inv.sha(rb)==expected and entry["status"]=="REGISTERED_EXACT_PROJECTED_SCALAR_COEFFICIENTS",
+                "registered C archive hash/status differs")
+        ref=json.loads(rb);cr=ref["common_report"];binding=cr["signature"]["bindings"]
+        require(ref["diagram_id"]==g and ref["basis"]==basis and ref["registry_promoted"] is True
+                and inv.sha(formula.compact(cr))==entry["common_report_sha256"]==ref["common_report_sha256"],
+                "registered direct partner C receipt mismatch")
+        for rec in sources[1:]:
+            require(binding["source_files"][rec["path"]]["sha256"]==rec["sha256"],"A/C checkpoint binding mismatch")
+        require(fp==binding["preparation_fingerprint"] and sig==binding["preparation_signature"]
+                and prep["scalar_term_count"]==binding["source_scalar_term_count"]
+                and prep["canonical_target_count"]==binding["reuse_review"]["target_count"],"A/C source scope mismatch")
+    else:
+        # Approved A archives can be registered before C if reduction gaps
+        # remain. Pin the reviewed payload and actual preparation code.
+        require(g in ("Q02","Q45"),"missing expected registered C archive")
+        for p in ("examples/three_loop_direct_family_batch.py","examples/three_loop_family_reduction_reuse.py"):
+            raw_code=(root/p).read_bytes().replace(b"\r\n",b"\n")
+            require(sig["code"][p] in (inv.sha(raw_code),inv.sha(raw_code.replace(b"\n",b"\r\n"))),
+                    "unreviewed direct partner preparation code")
     require(prep["status"]=="DIRECT_FAMILY_DEMAND_READY" and prep["registry_promoted"] is False
             and prep["diagram"]==cp["diagram"]==sc["diagram"]==sig["diagram"]==g
             and cp["family"]==basis["family"] and fp==prep["fingerprint"]==cp["fingerprint"]==sc["fingerprint"]
-            ==binding["preparation_fingerprint"]==obj["provenance"]["preparation_fingerprint"]
-            and sig==binding["preparation_signature"] and sig["basis"]==basis
+            ==obj["provenance"]["preparation_fingerprint"] and sig["basis"]==basis
             and sig["formal_input"]==obj["formal_input"] and sig["symbols"]==obj["symbols"] and sig["points"]==obj["points"]
             and prep["canonical_projection_sha256"]==inv.sha(raw[2])
             and prep["scalar_projection_sha256"]==cp["scalar_sha256"]==inv.sha(raw[3])
             and core.digest(cp["rows"])==cp["rows_sha256"] and core.digest(sc["rows"])==sc["rows_sha256"]
-            and prep["scalar_term_count"]==len(sc["rows"])==binding["source_scalar_term_count"]
-            and prep["canonical_target_count"]==len(cp["rows"])==binding["reuse_review"]["target_count"],
+            and prep["scalar_term_count"]==len(sc["rows"])
+            and prep["canonical_target_count"]==len(cp["rows"]),
             "direct partner source scope mismatch")
     canonical=obj["sections"]["canonical"]["rows"]
     require([{"indices":r["indices"],"rational":r["rational"]} for r in canonical]==cp["rows"]
