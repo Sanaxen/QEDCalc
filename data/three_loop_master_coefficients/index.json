@@ -4,8 +4,8 @@
   "definitions_sha256": "44856f998e182076dad37e23354c616f2e324afab1d6e2db85622889b364c640",
   "diagram_count": 72,
   "coefficient_slots": 5999,
-  "registered_diagrams": 5,
-  "registered_slots": 175,
+  "registered_diagrams": 6,
+  "registered_slots": 206,
   "entries": [
     {
       "diagram": "Q01",
@@ -48,6 +48,45 @@
         {
           "path": "doc/three_loop_master_coefficients/Q01_51_60.md",
           "sha256": "ec415cc1b796abf5a983301462ec9c84deaf4770878c0bea34fccedbd4885f00"
+        }
+      ]
+    },
+    {
+      "diagram": "Q02",
+      "family": "Q02_full",
+      "basis_id": "Q02_final31",
+      "status": "REGISTERED_EXACT_PROJECTED_SCALAR_COEFFICIENTS",
+      "coefficient_slots": 31,
+      "nonzero": 31,
+      "physical_normalization_reconciled": false,
+      "independent_exact_audit_sha256": "1a2178aa0b69a7955e5385dca601424fb8e312d20427082b913088d98f7f7331",
+      "independent_exact_audit_format": "common_report.independent_audits compact UTF-8 JSON",
+      "common_report_sha256": "58d7b0426da597e0740f8ec9c06285cbe824cbf9d5b3a07c3dccbe22a4a6ae8c",
+      "candidate_manifest_sha256": "2149e429fe1770e7e96222a4d3f71094944280a453926c89324ed3321a07b8c5",
+      "files": [
+        {
+          "path": "data/three_loop_master_coefficients/Q02.json",
+          "sha256": "859376d6f06fa60a8f04f971764c0f4163b5827e5dee548b06abb32dc4451fa6"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q02.md",
+          "sha256": "1a1eb885c50c8d7b525d5993c2ec80e2d8e5ef6cf62d6b5491b393cb4cb9c10d"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q02_0001_0010.md",
+          "sha256": "7a5641693b9c8dd58249ed471cc3fd52b8447a8815bc24a8501734461cd34f1f"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q02_0011_0020.md",
+          "sha256": "5bcddaa59ff40c76f007694fd10a4b9400f09e7fc07cc410672200ca01ce2224"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q02_0021_0030.md",
+          "sha256": "b11dde8bf4123be0a51c49c309bd26d72bc9872eed2bdb0a5d9ed89a001e2a16"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q02_0031_0031.md",
+          "sha256": "d51b2f287da6a8fc2d5c7f240215e02649f19e5b1876ec62af0fd91873ce29df"
         }
       ]
     },
