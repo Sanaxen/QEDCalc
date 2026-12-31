@@ -20,7 +20,10 @@ from examples import three_loop_exact_coefficients as batch
 
 inv,core,require=direct.inv,direct.core,direct.require
 ROOT=inv.ROOT
-PROFILES={"Q48":{"family":"Q08_full","representative":"Q08","loop_map":{"k":"k","l":"r","r":"l"},"reflection":True}}
+PROFILES={"Q48":{"family":"Q08_full","representative":"Q08","loop_map":{"k":"k","l":"r","r":"l"},"reflection":True},
+          "Q02":{"family":"Q02_full","representative":"Q02","loop_map":{"k":"k","l":"l","r":"r"},"reflection":False},
+          "Q45":{"family":"Q02_full","representative":"Q02","loop_map":{"k":"l","l":"r","r":"k"},"reflection":True}}
+FAMILY_GROUPS={"Q02_full":("Q02","Q45")}
 
 
 def raw_denominators(topo):
@@ -77,6 +80,8 @@ def context(root,g):
               "examples/three_loop_exact_coefficients.py","examples/three_loop_q08_coefficient_adapter.py",
               "examples/three_loop_q08_reduction_review.py","examples/three_loop_q08_exact_reduction.py"):
         code[p]=inv.sha((root/p).read_bytes())
+    if profile["family"] in FAMILY_GROUPS:
+        p="examples/three_loop_family_reduction_reuse.py";code[p]=inv.sha((root/p).read_bytes())
     sig={"diagram":g,"basis":basis,"formal_input":rec,"topology_sha256":inv.sha(inv.read_bytes(root/inv.TOPOLOGIES)),
          "profile":profile,"scalar_atoms":[str(x) for x in atoms],"scalar_transform":{str(k):str(v) for k,v in rules.items()},
          "raw_to_registered":list(mapping),"seed":list(seed),"physical_sign":(-1)**len(raw),
@@ -187,17 +192,8 @@ def reuse_report(root,report,canonical,out):
     return result,keys
 
 
-def main(root,g,prepare_only=False):
-    if g in batch.registry(root):
-        print("DIRECT_FAMILY_ALREADY_REGISTERED",g,flush=True);return 0
-    report,canonical,out=prepare(root,g)
-    if prepare_only:return 0
-    reuse,keys=reuse_report(root,report,canonical,out)
-    if reuse["status"]!="SAVED_FORM_CLOSURE_PASS":return 2
-    from three_loop.master_coefficient_api import load_reduction_graph
+def synthesize(root,g,report,canonical,out,reuse,keys,rules,zeros):
     sig=report["signature"];family=sig["basis"]["family"];field=core.ExactField(sig["symbols"],sig["points"])
-    masters,rules,zeros=load_reduction_graph(root/q08.FORM,root/q08.FORM.parent/"masters.final",family)
-    require(masters==set(keys) and len(rules)==129 and len(zeros)==74,"approved graph differs")
     raw={tuple(r["indices"]):[(field.decode(r["rational"]).as_expr(),1)] for r in canonical["rows"]}
     files=dict(reuse["source_files"])
     for name in ("prepare_report.json","scalar_projection.json","canonical_projection.json"):
@@ -218,12 +214,60 @@ def main(root,g,prepare_only=False):
     return 0
 
 
+def run_family(root,diagrams,prepare_only=False):
+    from examples import three_loop_family_reduction_reuse as family_reuse
+    diagrams=tuple(diagrams);require(bool(diagrams),"no diagrams selected")
+    family=PROFILES[diagrams[0]]["family"]
+    require(all(PROFILES[g]["family"]==family for g in diagrams),"mixed family batch")
+    registered=batch.registry(root);prepared={}
+    for g in diagrams:
+        if g in registered:
+            print("DIRECT_FAMILY_ALREADY_REGISTERED",g,flush=True)
+        else:
+            prepared[g]=prepare(root,g)
+    if not prepared or prepare_only:return 0
+    report0=next(iter(prepared.values()))[0];sig=report0["signature"]
+    field=core.ExactField(sig["symbols"],sig["points"])
+    require(all(p[0]["signature"]["symbols"]==sig["symbols"] and p[0]["signature"]["points"]==sig["points"]
+                for p in prepared.values()),"different coefficient fields")
+    targets={g:{tuple(r["indices"]) for r in p[1]["rows"]} for g,p in prepared.items()}
+    reuse,keys,rules,zeros=family_reuse.review_family(root,family,targets,field)
+    for g,(report,canonical,out) in prepared.items():
+        covered=reuse["individual_coverage"][g]
+        if not covered["closure"]:
+            print("DIRECT_FAMILY_UNRESOLVED",g,len(covered["unresolved_targets"]),flush=True)
+            continue
+        rr,zz=family_reuse.reachable_graph(set(keys),rules,zeros,targets[g])
+        individual={**reuse,"status":"SAVED_FORM_CLOSURE_PASS","target_count":len(targets[g]),
+                    "diagram":g,"preparation_fingerprint":report["fingerprint"],"diagram_coverage":covered}
+        synthesize(root,g,report,canonical,out,individual,keys,rr,zz)
+    return 0 if reuse["coverage"]["closure"] else 2
+
+
+def main(root,g,prepare_only=False):
+    if PROFILES[g]["family"] in FAMILY_GROUPS:
+        return run_family(root,(g,),prepare_only)
+    if g in batch.registry(root):
+        print("DIRECT_FAMILY_ALREADY_REGISTERED",g,flush=True);return 0
+    report,canonical,out=prepare(root,g)
+    if prepare_only:return 0
+    reuse,keys=reuse_report(root,report,canonical,out)
+    if reuse["status"]!="SAVED_FORM_CLOSURE_PASS":return 2
+    from three_loop.master_coefficient_api import load_reduction_graph
+    family=report["signature"]["basis"]["family"]
+    masters,rules,zeros=load_reduction_graph(root/q08.FORM,root/q08.FORM.parent/"masters.final",family)
+    require(masters==set(keys) and len(rules)==129 and len(zeros)==74,"approved graph differs")
+    return synthesize(root,g,report,canonical,out,reuse,keys,rules,zeros)
+
+
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--diagram",choices=PROFILES,required=True);p.add_argument("--prepare-only",action="store_true")
+    p=argparse.ArgumentParser();group=p.add_mutually_exclusive_group(required=True)
+    group.add_argument("--diagram",choices=PROFILES);group.add_argument("--family",choices=FAMILY_GROUPS)
+    p.add_argument("--prepare-only",action="store_true")
     p.add_argument("--guard",action="store_true");p.add_argument("--hours",type=int,choices=(2,12,24))
     args=p.parse_args()
     if args.guard:
         from examples.three_loop_stage5_vp05_native_resource_guard import supervise
         sys.exit(supervise([sys.executable,"-u","-m","examples.three_loop_direct_family_batch",*[x for x in sys.argv[1:] if x!="--guard"]],
                            None if args.hours is None else args.hours*3600,ROOT))
-    sys.exit(main(ROOT,args.diagram,args.prepare_only))
+    sys.exit(run_family(ROOT,FAMILY_GROUPS[args.family],args.prepare_only) if args.family else main(ROOT,args.diagram,args.prepare_only))
