@@ -187,7 +187,38 @@ def verify_q01(root,job):
 ADAPTERS["Q01"]=DiagramAdapter(preflight_q01,build_q01,verify_q01)
 
 
+def archive_report(root,raw,expected_sha):
+    from three_loop import exact_coefficient_archive as archive_api
+    obj=json.loads(raw)
+    families,diagrams,definitions,catalogue,_=inv.load_scope(root)
+    g=obj["diagram"]
+    require(g in diagrams,"unknown diagram for candidate archive")
+    basis=diagrams[g]
+    family=basis["family"]
+    c=next(c for c in catalogue["families"] if c["family"]==family)
+    keys=tuple(inv.parse_key(x,family) for x in c["masters"])
+    reference=None
+    if obj["status"]=="COMMON_EXACT_COEFFICIENT_REGRESSION_PASS":
+        require(g=="Q01","registered reference adapter not implemented")
+        reference=reference_q01(root,basis,keys,registry(root))["replay"]["coefficients"]
+    dest,manifest=archive_api.materialize(raw,expected_sha,basis,keys,definitions["families"][family],
+                         root/"output/three_loop_coefficient_archive_candidates",reference=reference)
+    print("COMMON_EXACT_COEFFICIENT_ARCHIVE_CANDIDATE",json.dumps({
+        "diagram":g,"coefficient_count":manifest["coefficient_count"],
+        "exact_matches":manifest["exact_matches"],"formula_roundtrip_matches":manifest["formula_roundtrip_matches"],
+        "polynomial_terms":manifest["polynomial_terms"],"registry_promoted":False,
+        "manifest":str(dest/"manifest.json"),
+        "sha256":inv.sha((dest/"manifest.json").read_bytes())}),flush=True)
+    return dest,manifest
+
+
 def main(args):
+    if args.archive_report:
+        require(args.report_sha256 and not args.regression and not args.plan_only,
+                "archive-only requires --report-sha256 and no plan/regression flag")
+        archive_report(ROOT,inv.read_bytes(args.archive_report),args.report_sha256)
+        return 0
+    require(args.report_sha256 is None,"--report-sha256 requires --archive-report")
     rows=plan(ROOT,args.diagram,args.regression)
     counts={}
     for row in rows:
@@ -204,8 +235,11 @@ def main(args):
         job,reference=adapter.build(ROOT,args.regression)
         require(job.diagram==row["diagram"] and job.family==row["family"]
                 and len(job.masters)==row["slots"],"adapter job scope differs from plan")
-        core.run(job,ROOT/"output/three_loop_exact_coefficients",reference=reference,
+        report=core.run(job,ROOT/"output/three_loop_exact_coefficients",reference=reference,
                  progress=lambda s:print(s,flush=True),verify_inputs=lambda:adapter.verify(ROOT,job))
+        path=ROOT/"output/three_loop_exact_coefficients"/job.diagram/report["fingerprint"]/"coefficient_report.json"
+        raw=inv.read_bytes(path)
+        archive_report(ROOT,raw,inv.sha(raw))
     return 0
 
 
@@ -214,6 +248,8 @@ if __name__=="__main__":
     group=parser.add_mutually_exclusive_group()
     group.add_argument("--diagram",choices=inv.EXPECTED_IDS)
     group.add_argument("--all-ready",action="store_true")
+    group.add_argument("--archive-report",type=Path)
+    parser.add_argument("--report-sha256")
     parser.add_argument("--plan-only",action="store_true")
     parser.add_argument("--regression",action="store_true")
     parser.add_argument("--guard",action="store_true")
