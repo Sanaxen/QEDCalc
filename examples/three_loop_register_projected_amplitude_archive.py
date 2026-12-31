@@ -18,6 +18,10 @@ DATA=Path("data/three_loop_projected_amplitudes")
 DOC=Path("doc/three_loop_projected_amplitudes")
 # Reviewed original payload/manifest byte receipts, not a general auto-approval.
 APPROVED={
+    "Q10":("5c0e22c356b7d87b45763fb01d3c5f26bfcf4ed7f5fb9235fae10110eb685bff",
+           "a1f01a5ed5e67b32b59ea48615485074d912a6534ac3c5f1296101c8dd035038"),
+    "Q50":("d68c027cc0be1350f7473f4caafbcef2da5feb62daf5689196b14a4ab5c72808",
+           "03e8fad4195a155a180d916e130ab20a620a7d5d676c2d5f7a6f5f71464aa7b4"),
     "Q02":("c660b25c2066c7179bafad9ede58b1c27792fd5bb767dbd2020f75af052416c8",
            "b24b10131d2b2e7b360a009b772ec2cb4f839f48c1b1e4a9b16b2bb2790a3cd5"),
     "Q45":("d96fb10a52eb78e5a7ea8ca91eebdd0339ec3ade05d1a3ea26a6a57ca79decd9",
@@ -87,7 +91,7 @@ def source_review(root,obj):
         actual_native=[{k:v for k,v in r.items() if k!="numerator_powers"} for r in obj["sections"]["native"]["rows"]]
         require(a.rows_from_pairs(field,pairs)==actual_native and canonical_keys==targets,
                 "native source coefficient/target replay mismatch")
-    elif g in ("Q48","Q02","Q45"):
+    elif g in ("Q48","Q02","Q45","Q10","Q50"):
         review_direct_partner(root,obj,raw,field,definitions,topo)
     else:
         require(g=="Q08" and len(sources)==4,"Q08 source count")
@@ -136,7 +140,7 @@ def review_direct_partner(root,obj,raw,field,definitions,topo):
     else:
         # Approved A archives can be registered before C if reduction gaps
         # remain. Pin the reviewed payload and actual preparation code.
-        require(g in ("Q02","Q45"),"missing expected registered C archive")
+        require(g in ("Q02","Q45","Q10","Q50"),"missing expected registered C archive")
         for p in ("examples/three_loop_direct_family_batch.py","examples/three_loop_family_reduction_reuse.py"):
             raw_code=(root/p).read_bytes().replace(b"\r\n",b"\n")
             require(sig["code"][p] in (inv.sha(raw_code),inv.sha(raw_code.replace(b"\n",b"\r\n"))),

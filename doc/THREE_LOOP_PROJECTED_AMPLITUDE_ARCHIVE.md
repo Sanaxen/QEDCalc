@@ -105,3 +105,7 @@ Q48はQ08の反転・ループラベル交換により登録基底を再利用�
 ### Q10/Q50共通ファミリー（実機実行待ち）
 
 Q10_fullの登録13マスター基底に対してQ10・Q50を各自の射影から正準座標へ変換する。7頂点反転と恒等ループ写像、7物理逆伝播関数への符号付き写像（重複次数2,2）を確認済み。`run_three_loop_direct_family_batch.bat --family Q10_full` が各A候補、共通需要・既存FORM閉包監査、閉包時C候補を生成する。正式登録は候補原本審査後。未閉包時のみ追加還元候補を生成し停止する。射影結果・正準係数一致は実機未確認。
+
+### Q10/Q50射影正式登録（2027-01-01）
+
+実機独立射影の候補原本、元チェックポイントと正準座標を厳密照合。Q10 276スカラー項、Q50 330スカラー項、各154正準係数（全件非ゼロ・全件厳密一致）。914数式往復照合・15候補ファイル再生成一致。正式資料：[Q10](three_loop_projected_amplitudes/Q10.md)・[JSON](../data/three_loop_projected_amplitudes/Q10.json)、[Q50](three_loop_projected_amplitudes/Q50.md)・[JSON](../data/three_loop_projected_amplitudes/Q50.json)。A8/72、C6/72。共通需要152本の追加還元（13基底アンカーを含むmandatory165）を `run_three_loop_family_gap_solve.bat --family Q10_full` で実行、射影は再計算しない。物理規格化未照合。

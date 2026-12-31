@@ -17,7 +17,11 @@ from examples import three_loop_projected_amplitude_archive as pa
 from examples import three_loop_direct_family_batch as batch
 
 inv,core,require=reuse.inv,reuse.core,reuse.require
-APPROVED={"Q02_full":{
+APPROVED={"Q10_full":{
+    "review_sha256":"2c6b71135b1da0072acbc65a1c74c917a0edb3b079fcfc74dd223c7967201ba8",
+    "review_digest":"8dbee482e350362c44ab993de6a62f96773c2ee8c0d162ab86e50f2c714addb7",
+    "candidate":"output/three_loop_family_coefficient_reduction/Q10_full/c819164d2dacacef7484941e84222c2d7752ae806a88e5043464de507590da9d/fresh_candidate"},
+    "Q02_full":{
     "review_sha256":"b1caa26b7ad2f2738bee3569b33699a917c8f26f1c9b7833b6f3c65862d8b3b8",
     "review_digest":"7418f9503e484b93bcce5b6211e20705d761ea73028779b5b5ef584dcdba3ccf",
     "candidate":"output/three_loop_family_coefficient_reduction/Q02_full/b5c5fdd0a47421527506eda23f59d81f80eba07c40f547c3fe719eddc22f7469/fresh_candidate"}}
@@ -46,6 +50,11 @@ def reviewed(root,family,raw,targets,masters,definition,kinematics):
         require(targets["Q02"]==targets["Q45"] and len(target_union)==390
                 and len(target_union&masters)==13 and missing==unresolved==target_union-masters,
                 "Q02 reviewed gap membership differs")
+    if family=="Q10_full":
+        require(targets["Q10"]==targets["Q50"] and len(target_union)==154
+                and len(target_union&masters)==2 and missing==unresolved==target_union-masters
+                and cov["rule_count"]==cov["zero_rule_count"]==0 and not r["source_files"] and not r["exports"],
+                "Q10 reviewed gap membership differs")
     files,seed=reuse.gap_files(family,definition,kinematics,masters,missing)
     require(seed==r["gap_seed"] and len(missing|masters)==r["gap_mandatory_count"]
             and [{"path":p,"sha256":inv.sha(b)} for p,b in sorted(files.items())]==r["gap_files"],
