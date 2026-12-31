@@ -4,8 +4,8 @@
   "definitions_sha256": "44856f998e182076dad37e23354c616f2e324afab1d6e2db85622889b364c640",
   "diagram_count": 72,
   "coefficient_slots": 5999,
-  "registered_diagrams": 6,
-  "registered_slots": 206,
+  "registered_diagrams": 8,
+  "registered_slots": 232,
   "entries": [
     {
       "diagram": "Q01",
@@ -118,6 +118,37 @@
         {
           "path": "doc/three_loop_master_coefficients/Q08_0011_0012.md",
           "sha256": "903b2671986e72aee6dbfd6ee26d2bf6c146581661905f12fd9086b2cc00aa63"
+        }
+      ]
+    },
+    {
+      "diagram": "Q10",
+      "family": "Q10_full",
+      "basis_id": "Q10_final13",
+      "status": "REGISTERED_EXACT_PROJECTED_SCALAR_COEFFICIENTS",
+      "coefficient_slots": 13,
+      "nonzero": 13,
+      "physical_normalization_reconciled": false,
+      "independent_exact_audit_sha256": "67e930d45d0f1744ea4eaeed73e7b9c9aa22c5b6a6fd667e1198def39c8ac0ba",
+      "independent_exact_audit_format": "common_report.independent_audits compact UTF-8 JSON",
+      "common_report_sha256": "57bbe5ca39236a5f9bbd933e526da310aefa5e9d5bd6e1b556afc28a6e38e4fd",
+      "candidate_manifest_sha256": "798e69285c1bfd4485ad17f342d728e9c62e5350a6271a920628ab23f86336f9",
+      "files": [
+        {
+          "path": "data/three_loop_master_coefficients/Q10.json",
+          "sha256": "560824f7d91afbabb3a77fb4b4b46608b95ad70e1cb9b8f33e8498396f5a4517"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q10.md",
+          "sha256": "b91e3d5a4415bf2d4ec2adb02e685b47da40c4c789c6e50d73b00739bbf2db7b"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q10_0001_0010.md",
+          "sha256": "2c7340c6d0f6571bfd7b5a8a6fbd7bdc89bfba0565e5ec758098a8a68e4fd818"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q10_0011_0013.md",
+          "sha256": "cfd4a92038b530b19bd43e3310188fdf4e46a1b1bce61285cd4fe98f46dd8dea"
         }
       ]
     },
@@ -235,6 +266,37 @@
         {
           "path": "doc/three_loop_master_coefficients/Q48_0011_0012.md",
           "sha256": "af80351f8f8fc7c888c48f1bc45b7827fd422779a4c7c24601edb02d90c125cb"
+        }
+      ]
+    },
+    {
+      "diagram": "Q50",
+      "family": "Q10_full",
+      "basis_id": "Q10_final13",
+      "status": "REGISTERED_EXACT_PROJECTED_SCALAR_COEFFICIENTS",
+      "coefficient_slots": 13,
+      "nonzero": 13,
+      "physical_normalization_reconciled": false,
+      "independent_exact_audit_sha256": "ff871d369d93567c2c135ac9d01222621a0e4b66bd148ac6dd9731a79ee3282e",
+      "independent_exact_audit_format": "common_report.independent_audits compact UTF-8 JSON",
+      "common_report_sha256": "461df80f14cd8289eccc5c82874d95ec1b05af0030ed332a851fc12555277692",
+      "candidate_manifest_sha256": "f48bfeac6e26dec7f913472c9976d30a041194b7ae5a63b7ba7f386c0d81f241",
+      "files": [
+        {
+          "path": "data/three_loop_master_coefficients/Q50.json",
+          "sha256": "21d69992e06bb46284e645c5e06a2f59c4c120a0a9cbe47c0e2dd2b79d58d56b"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q50.md",
+          "sha256": "ec7627bdc921cbbfbf2858f07204690bb19b417d7665b508b12863eba2451e97"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q50_0001_0010.md",
+          "sha256": "b332ebe66c4e0fb0a2d58435950a55cd072bb5099b4f3413bc6ffa8e256b4df4"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q50_0011_0013.md",
+          "sha256": "6db3603f8be8076ea7470b014915479576412eea80559b8367e5d796a8f21602"
         }
       ]
     }
