@@ -47,7 +47,7 @@ class ProjectedAmplitudeArchiveTest(unittest.TestCase):
             self.assertEqual(manifest["formula_roundtrip_matches"],4)
             self.assertEqual(json.loads((dest/"Q01.json").read_bytes()),obj)
             self.assertEqual(a.materialize(obj,root/"out",1),(dest,manifest))
-            (dest/"Q01.md").write_text("conflict")
+            (dest/"Q01.md").write_text("conflict",encoding="utf-8")
             with self.assertRaises(ValueError):
                 a.materialize(obj,root/"out",1)
 
@@ -82,7 +82,7 @@ class ProjectedAmplitudeArchiveTest(unittest.TestCase):
             obj["fingerprint"]=core.digest({k:v for k,v in obj.items() if k!="fingerprint"})
             dest,m=a.materialize(obj,root/"out")
             self.assertEqual(m["counts"],{"canonical":2,"scalar":1})
-            self.assertIn("Saved scalar polynomial",(dest/"Q08.md").read_text())
+            self.assertIn("Saved scalar polynomial",(dest/"Q08.md").read_text(encoding="utf-8"))
 
 
 if __name__=="__main__":
