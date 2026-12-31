@@ -83,26 +83,26 @@ def config_yaml(definition):
     return "\n".join(lines)+"\n"
 
 
+def normalized_yaml_bytes(raw):
+    """Only tolerate LF/CRLF checkout differences, not YAML semantic variants."""
+    return raw.replace(b"\r\n",b"\n")
+
+
 def compare_config(project,definition,kinematics):
-    # YAML semantic comparison also tolerates harmless line ending/quoting differences.
-    import yaml
+    # The generated Q08 configuration is byte-identical to the registered
+    # source configuration. Match those authoritative bytes rather than add
+    # a third-party YAML parser or silently accept unknown YAML structures.
     cfg=project/"config/integralfamilies.yaml";kin=project/"config/kinematics.yaml"
-    def normalize(obj):
-        obj=json.loads(json.dumps(obj))
-        for f in obj["integralfamilies"]:
-            for p in f["propagators"]:
-                p[1]=str(p[1])
-        return obj
-    try:
-        return (normalize(yaml.safe_load(inv.read_bytes(cfg)))==normalize(yaml.safe_load(config_yaml(definition)))
-                and yaml.safe_load(inv.read_bytes(kin))==yaml.safe_load(kinematics))
-    except yaml.YAMLError as exc:
-        raise ValueError("invalid YAML") from exc
+    expected=config_yaml(definition).encode("utf-8")
+    require(inv.sha(expected)==definition["source_config_sha256"],
+            "generated Q08 configuration differs from registered source pin")
+    return (normalized_yaml_bytes(inv.read_bytes(cfg))==expected
+            and normalized_yaml_bytes(inv.read_bytes(kin))==kinematics.encode("utf-8"))
 
 
 def inspect_project(root,record,definition,kinematics,keys,masters):
     project=root/record["project"];result=root/record["result_dir"]
-    out={"project":record["project"],"exists":project.is_dir(),"config_match":False,
+    out={"project":record["project"],"exists":project.is_dir(),"config_match":False,"config_match_mode":"REGISTERED_BYTES_LF_NORMALIZED",
          "runtime_files":[],"runtime_scan_truncated":False,"master_lists":[],"form_reviews":[]}
     if not project.is_dir():
         return out

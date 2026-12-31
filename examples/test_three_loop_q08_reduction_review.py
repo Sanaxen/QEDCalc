@@ -38,6 +38,24 @@ class Q08ReductionReviewTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 q.write_immutable(project,files)
 
+    def test_registered_config_pin_and_crlf_without_yaml(self):
+        files,_=q.staged_files(self.definition,self.kin,self.keys,self.masters)
+        self.assertEqual(q.inv.sha(files["config/integralfamilies.yaml"]),
+                         self.definition["source_config_sha256"])
+        with TemporaryDirectory() as tmp:
+            project=Path(tmp)/"project"
+            q.write_immutable(project,files)
+            for name in ("config/integralfamilies.yaml","config/kinematics.yaml"):
+                p=project/name
+                p.write_bytes(p.read_bytes().replace(b"\n",b"\r\n"))
+            self.assertTrue(q.compare_config(project,self.definition,self.kin))
+            p=project/"config/kinematics.yaml"
+            p.write_bytes(p.read_bytes().replace(b"-z*m2/2",b"z*m2/2"))
+            self.assertFalse(q.compare_config(project,self.definition,self.kin))
+            bad=dict(self.definition,source_config_sha256="0"*64)
+            with self.assertRaises(ValueError):
+                q.compare_config(project,bad,self.kin)
+
     def test_missing_project_and_master_inventory(self):
         with TemporaryDirectory() as tmp:
             root=Path(tmp);project=root/"project";result=project/"results/Q08_full"
