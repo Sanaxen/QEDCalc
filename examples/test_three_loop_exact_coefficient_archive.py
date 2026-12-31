@@ -31,9 +31,9 @@ class CommonArchiveTests(unittest.TestCase):
             self.assertFalse(manifest["registry_promoted"])
             self.assertEqual(manifest["coefficient_count"],2)
             self.assertEqual(archive.compact(json.loads((dest/"T01.json").read_bytes())["common_report"]),raw)
-            self.assertIn("N_{2}=0",(dest/"T01_0002_0002.md").read_text())
+            self.assertIn("N_{2}=0",(dest/"T01_0002_0002.md").read_text(encoding="utf-8"))
             self.assertEqual(archive.materialize(*args,volume_size=1),(dest,manifest))
-            (dest/"T01.md").write_text("changed")
+            (dest/"T01.md").write_text("changed",encoding="utf-8")
             with self.assertRaises(ValueError):
                 archive.materialize(*args,volume_size=1)
 
