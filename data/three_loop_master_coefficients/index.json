@@ -4,8 +4,8 @@
   "definitions_sha256": "44856f998e182076dad37e23354c616f2e324afab1d6e2db85622889b364c640",
   "diagram_count": 72,
   "coefficient_slots": 5999,
-  "registered_diagrams": 2,
-  "registered_slots": 120,
+  "registered_diagrams": 3,
+  "registered_slots": 132,
   "entries": [
     {
       "diagram": "Q01",
@@ -48,6 +48,37 @@
         {
           "path": "doc/three_loop_master_coefficients/Q01_51_60.md",
           "sha256": "ec415cc1b796abf5a983301462ec9c84deaf4770878c0bea34fccedbd4885f00"
+        }
+      ]
+    },
+    {
+      "diagram": "Q08",
+      "family": "Q08_full",
+      "basis_id": "Q08_final12",
+      "status": "REGISTERED_EXACT_PROJECTED_SCALAR_COEFFICIENTS",
+      "coefficient_slots": 12,
+      "nonzero": 12,
+      "physical_normalization_reconciled": false,
+      "independent_exact_audit_sha256": "5131089698cdf15038e8387cb03771b79797c650869c9271ae482653d21e687d",
+      "independent_exact_audit_format": "common_report.independent_audits compact UTF-8 JSON",
+      "common_report_sha256": "7988f14c7f430f86b244086bf908d9aaf7671805a7ce28e95ff2d743a19d52d0",
+      "candidate_manifest_sha256": "ccbbb18882727d44ef83fae9a8f2d38c10261a8acbb857bfc92b12fd3d7bc9aa",
+      "files": [
+        {
+          "path": "data/three_loop_master_coefficients/Q08.json",
+          "sha256": "0034812623bdd76ba1fd17ea0476ae78183c81f1af8fb39d69e1d28f559a7525"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q08.md",
+          "sha256": "a3f7a6c3ee117d6977923cc1681a2e341253f6fa0d9c633c4c6ace32336ed1eb"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q08_0001_0010.md",
+          "sha256": "5698dfbe0e90d3ddab05c8ba3a506c1daac879b23e0d5865484930fcdf19ea13"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q08_0011_0012.md",
+          "sha256": "903b2671986e72aee6dbfd6ee26d2bf6c146581661905f12fd9086b2cc00aa63"
         }
       ]
     },
