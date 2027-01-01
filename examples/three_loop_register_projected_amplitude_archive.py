@@ -18,6 +18,10 @@ DATA=Path("data/three_loop_projected_amplitudes")
 DOC=Path("doc/three_loop_projected_amplitudes")
 # Reviewed original payload/manifest byte receipts, not a general auto-approval.
 APPROVED={
+    "Q22":("2f5ae196a13c80e3a68008bf88f95027d75051efdfcad93ced67bd2cca0d0eae",
+           "7f1c0f8537b836d8256b1336ea99c9f38c9823e2d2dcf3f03d6a8b676b1294ed"),
+    "Q25":("f3537b1c7de1171b0fce9f4ce8d1bcb64352e356b04202a7fd8e72a43a3121dc",
+           "d1c3a1c6e8d4f42ebc9382b8210854f744f92a13d771adf5e45e438b078c78d6"),
     "Q07":("ae2d85a6ccc444807a0d68e7f7b8b278342463bec198c1f18b960ba16f890dd5",
            "88cc53c7c9f4a54571fe4a07550c8d347869484b3cd56d3e963e1f290636c872"),
     "Q47":("030140665713073f0407e4fca0e194c05636a86a09a5cbf458076bfcaeda0fe5",

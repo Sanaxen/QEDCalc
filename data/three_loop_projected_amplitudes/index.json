@@ -4,7 +4,7 @@
   "catalogue_sha256": "00f78b6a9dda66c01e3299d246a8b0bff8d069a110242e8f2a561ed96cd82a99",
   "definitions_sha256": "44856f998e182076dad37e23354c616f2e324afab1d6e2db85622889b364c640",
   "diagram_count": 72,
-  "registered_diagrams": 10,
+  "registered_diagrams": 12,
   "entries": [
     {
       "diagram": "Q01",
@@ -316,6 +316,128 @@
         {
           "path": "doc/three_loop_projected_amplitudes/Q10_scalar_0201_0276.md",
           "sha256": "ce75bc40501fa7543d30feb796a22061a4d0058d40fa78214dbb6b11310420bc"
+        }
+      ]
+    },
+    {
+      "diagram": "Q22",
+      "family": "Q22_full",
+      "basis_id": "Q22_final30",
+      "status": "REGISTERED_EXACT_PROJECTED_AMPLITUDE",
+      "counts": {
+        "scalar": 342,
+        "canonical": 425
+      },
+      "canonical_nonzero_count": 425,
+      "formula_roundtrip_matches": 767,
+      "physical_normalization_reconciled": false,
+      "candidate_json_sha256": "2f5ae196a13c80e3a68008bf88f95027d75051efdfcad93ced67bd2cca0d0eae",
+      "candidate_manifest_sha256": "7f1c0f8537b836d8256b1336ea99c9f38c9823e2d2dcf3f03d6a8b676b1294ed",
+      "files": [
+        {
+          "path": "data/three_loop_projected_amplitudes/Q22.json",
+          "sha256": "627291930d89484506c86edcb07805390f1fea9e22d336257682424df8ab3817"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q22.md",
+          "sha256": "7544ddb0010842a1546e9dfe92676853730ec9516ed678563c693b0e48681edb"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q22_canonical_0001_0100.md",
+          "sha256": "e8deffb4d3125c22152e7d7fef15169b899861b5bee5adc5157e8fd3c5255c02"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q22_canonical_0101_0200.md",
+          "sha256": "b20d11f6cb830807bc9b1f8089673b91cd71a29ce00b7a665a393cef4a41cf69"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q22_canonical_0201_0300.md",
+          "sha256": "e357361602cd219cda3c84d77e467c0250d6251df9fbb66f555bbc90cfcebb21"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q22_canonical_0301_0400.md",
+          "sha256": "952a6f700a4226416610f4a0483f79d4948fbe57d21362a2a29598cdbbaa85d6"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q22_canonical_0401_0425.md",
+          "sha256": "9b0db998ce855fee2371d9dc4f63c242e67e81bc5ea596bd3661a623c96170a0"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q22_scalar_0001_0100.md",
+          "sha256": "e23133ab5a023a7395b6be776b3f29e13228eb458633d40c14f9b64477480184"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q22_scalar_0101_0200.md",
+          "sha256": "2dfdff60c399d18ae2bb7d795126f056405021d9dc1ee39ad5b46e9af160c658"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q22_scalar_0201_0300.md",
+          "sha256": "3ba12ce96d14b9f657ef7bf435b328f2b966798bb3d85160a2a9c229767a764c"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q22_scalar_0301_0342.md",
+          "sha256": "fbe953902ff96d2565a099bae478aa3f22107b98d67bbbcf95749ec5724a39f7"
+        }
+      ]
+    },
+    {
+      "diagram": "Q25",
+      "family": "Q22_full",
+      "basis_id": "Q22_final30",
+      "status": "REGISTERED_EXACT_PROJECTED_AMPLITUDE",
+      "counts": {
+        "scalar": 384,
+        "canonical": 425
+      },
+      "canonical_nonzero_count": 425,
+      "formula_roundtrip_matches": 809,
+      "physical_normalization_reconciled": false,
+      "candidate_json_sha256": "f3537b1c7de1171b0fce9f4ce8d1bcb64352e356b04202a7fd8e72a43a3121dc",
+      "candidate_manifest_sha256": "d1c3a1c6e8d4f42ebc9382b8210854f744f92a13d771adf5e45e438b078c78d6",
+      "files": [
+        {
+          "path": "data/three_loop_projected_amplitudes/Q25.json",
+          "sha256": "244a1dcc3de9392edc92e7d585a0f0a2bbf38bafebd011596fd2f09b2ac17baf"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q25.md",
+          "sha256": "9ed75e4673748b9c8da420a2311b41553e6756d8e6d7882c5eec42d803820842"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q25_canonical_0001_0100.md",
+          "sha256": "db6995c049178ae3352d1a7d6ff4fe8fc7520865189280b413b9ee02f5e60223"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q25_canonical_0101_0200.md",
+          "sha256": "1559419e30987c5995bf139c493963836f190c3adef42ae9ff3c844ca3a2711b"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q25_canonical_0201_0300.md",
+          "sha256": "b661ebbd6b7c4bbda3869f5c9ba2e9c38e611d71a8e07eddeea7e10f77c2575c"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q25_canonical_0301_0400.md",
+          "sha256": "a1def52c4eee6a7cda8a299ecb2de28f6666f2818f4bd81887423fe70002bacc"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q25_canonical_0401_0425.md",
+          "sha256": "328fe4f9932092b70f63ea0aa2828c4f28573a3a0e52c4a65b82509568b5926c"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q25_scalar_0001_0100.md",
+          "sha256": "9af1f856f23a068c5970987008fdd7eef79009b3a059d6de252a9e8f36cad5c1"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q25_scalar_0101_0200.md",
+          "sha256": "40b0b8640146e08e19d17e4c14a95ee90b98254b5abbe56935a32d92499c31b8"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q25_scalar_0201_0300.md",
+          "sha256": "46fe8eb3fe19ff83c11937d762207fc1804e31279d2d94268015a4315c0d4bb1"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q25_scalar_0301_0384.md",
+          "sha256": "13720d7db41bd4676434987bcef46de51a73a0954d3a3ef0bf65759a152d6404"
         }
       ]
     },
