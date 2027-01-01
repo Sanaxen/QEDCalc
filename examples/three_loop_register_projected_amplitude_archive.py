@@ -91,7 +91,7 @@ def source_review(root,obj):
         actual_native=[{k:v for k,v in r.items() if k!="numerator_powers"} for r in obj["sections"]["native"]["rows"]]
         require(a.rows_from_pairs(field,pairs)==actual_native and canonical_keys==targets,
                 "native source coefficient/target replay mismatch")
-    elif g in ("Q48","Q02","Q45","Q10","Q50"):
+    elif g in ("Q48","Q02","Q45","Q10","Q50","Q07","Q47"):
         review_direct_partner(root,obj,raw,field,definitions,topo)
     else:
         require(g=="Q08" and len(sources)==4,"Q08 source count")
@@ -140,7 +140,7 @@ def review_direct_partner(root,obj,raw,field,definitions,topo):
     else:
         # Approved A archives can be registered before C if reduction gaps
         # remain. Pin the reviewed payload and actual preparation code.
-        require(g in ("Q02","Q45","Q10","Q50"),"missing expected registered C archive")
+        require(g in ("Q02","Q45","Q10","Q50","Q07","Q47"),"missing expected registered C archive")
         for p in ("examples/three_loop_direct_family_batch.py","examples/three_loop_family_reduction_reuse.py"):
             raw_code=(root/p).read_bytes().replace(b"\r\n",b"\n")
             require(sig["code"][p] in (inv.sha(raw_code),inv.sha(raw_code.replace(b"\n",b"\r\n"))),

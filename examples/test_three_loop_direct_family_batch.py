@@ -46,6 +46,31 @@ class DirectFamilyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             b.transform(topo,tops["Q10"],d,{**b.PROFILES["Q50"],"reflection":False})
 
+    def test_q07_q47_signed_coordinates_and_numerator(self):
+        expected={"Q07":[1,2,3,4,3,5,6,7,8],"Q47":[5,3,4,3,2,1,7,6,8]}
+        for g,mapping in expected.items():
+            with self.subTest(diagram=g):
+                sig,d,topo,atoms,raw,reg,rules,mapped=b.context(b.ROOT,g)
+                self.assertEqual(sig["basis"]["basis_id"],"Q07_final30")
+                self.assertEqual(sig["raw_to_registered"],mapping)
+                self.assertEqual(sig["seed"],[1,1,2,1,1,1,1,1,0,0,0,0])
+                self.assertEqual(sig["physical_sign"],-1)
+                self.assertTrue(all(sp.expand(x+reg[i-1])==0 for x,i in zip(mapped,mapping)))
+                self.assertEqual(abs(sp.linear_eq_to_matrix([rules[a] for a in atoms],atoms)[0].det()),1)
+                m2,m=sp.symbols("m2 m");mass={m2:m**2}
+                field=b.core.ExactField(sig["symbols"],sig["points"])
+                for i in range(len(raw)):
+                    expr=raw[i].xreplace(rules).xreplace(mass)
+                    rows,seed,_,_=b.direct.map_numerator(expr,atoms,[x.xreplace(mass) for x in mapped],
+                        [x.xreplace(mass) for x in reg],d["physical_count"],field)
+                    result=list(seed);result[mapping[i]-1]-=1
+                    self.assertEqual(rows,[{"indices":result,"rational":field.encode(field.exact(1))}])
+        _,d,topo,*_=b.context(b.ROOT,"Q47")
+        tops={r["id"]:r for r in b.inv.read_json(b.ROOT/b.inv.TOPOLOGIES)["diagrams"]}
+        for bad in ({**b.PROFILES["Q47"],"reflection":False},
+                    {**b.PROFILES["Q47"],"loop_map":dict(zip("klr","klr"))}):
+            with self.assertRaises(ValueError):b.transform(topo,tops["Q07"],d,bad)
+
     def test_wrong_mapping_rejected(self):
         _,d,t,*_=b.context(b.ROOT,"Q48")
         tops={r["id"]:r for r in b.inv.read_json(b.ROOT/b.inv.TOPOLOGIES)["diagrams"]}

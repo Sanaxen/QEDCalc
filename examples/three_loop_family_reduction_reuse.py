@@ -20,7 +20,8 @@ OUT=Path("output/three_loop_family_coefficient_reduction")
 # Q02 historical envelope; Q10 raw propagator powers have r=9,d=2,
 # and the historical Q10 numerator boundary used s=4. Actual demand may
 # increase any component. These are initial gap seeds, not closure proofs.
-FLOORS={"Q02_full":(9,4,2),"Q10_full":(9,4,2)}
+# Q07 historical full-master envelope r8s4d2; physical seed r=9.
+FLOORS={"Q02_full":(9,4,2),"Q10_full":(9,4,2),"Q07_full":(9,4,2)}
 
 
 def config_bytes(family,definition):

@@ -22,6 +22,18 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual({r["diagram"] for r in rows if r["status"]==p.DONE},set(entries))
             self.assertEqual(p.main(p.ROOT,p.parser().parse_args(["--plan-only","--family","Q10_full"])),0)
 
+    def test_q07_family_common_dispatch(self):
+        # Use actual catalogue and profile, independent of host checkpoints.
+        with patch.object(p,"inspect_direct",return_value=({"status":"READY_TO_PREPARE"},None)):
+            rows=p.plan(p.ROOT,family="Q07_full")
+        self.assertEqual([r["diagram"] for r in rows],["Q07","Q47"])
+        self.assertEqual(sum(r["slots"] for r in rows),60)
+        if any(r["status"]==p.DONE for r in rows):return
+        self.assertTrue(all(r["route"]=="direct" for r in rows))
+        with patch.object(p,"launch",return_value=2) as launch:
+            self.assertEqual(p.execute(p.ROOT,rows),2)
+            launch.assert_called_once_with(p.ROOT,"three_loop_direct_family_batch",["--family","Q07_full"],guarded=True,hours=None)
+
     def test_registered_skips_even_with_approved_gap(self):
         rows=[row("Q10","Q10_full",p.DONE),row("Q50","Q10_full",p.DONE)]
         with patch.object(p.legacy,"plan",return_value=rows),patch.object(p,"projected_registry",return_value={}), \
