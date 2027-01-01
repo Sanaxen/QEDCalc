@@ -71,6 +71,31 @@ class DirectFamilyTests(unittest.TestCase):
                     {**b.PROFILES["Q47"],"loop_map":dict(zip("klr","klr"))}):
             with self.assertRaises(ValueError):b.transform(topo,tops["Q07"],d,bad)
 
+    def test_q22_q25_signed_coordinates_and_numerator(self):
+        expected={"Q22":[1,2,3,4,5,4,6,7,8],"Q25":[4,5,4,3,2,1,7,8,6]}
+        for g,mapping in expected.items():
+            with self.subTest(diagram=g):
+                sig,d,topo,atoms,raw,reg,rules,mapped=b.context(b.ROOT,g)
+                self.assertEqual(sig["basis"]["basis_id"],"Q22_final30")
+                self.assertEqual(sig["raw_to_registered"],mapping)
+                self.assertEqual(sig["seed"],[1,1,1,2,1,1,1,1,0,0,0,0])
+                self.assertEqual(sig["physical_sign"],-1)
+                self.assertTrue(all(sp.expand(x+reg[i-1])==0 for x,i in zip(mapped,mapping)))
+                self.assertEqual(abs(sp.linear_eq_to_matrix([rules[a] for a in atoms],atoms)[0].det()),1)
+                m2,m=sp.symbols("m2 m");mass={m2:m**2}
+                field=b.core.ExactField(sig["symbols"],sig["points"])
+                for i in range(len(raw)):
+                    expr=raw[i].xreplace(rules).xreplace(mass)
+                    rows,seed,_,_=b.direct.map_numerator(expr,atoms,[x.xreplace(mass) for x in mapped],
+                        [x.xreplace(mass) for x in reg],d["physical_count"],field)
+                    result=list(seed);result[mapping[i]-1]-=1
+                    self.assertEqual(rows,[{"indices":result,"rational":field.encode(field.exact(1))}])
+        _,d,topo,*_=b.context(b.ROOT,"Q25")
+        tops={r["id"]:r for r in b.inv.read_json(b.ROOT/b.inv.TOPOLOGIES)["diagrams"]}
+        for bad in ({**b.PROFILES["Q25"],"reflection":False},
+                    {**b.PROFILES["Q25"],"loop_map":dict(zip("klr","klr"))}):
+            with self.assertRaises(ValueError):b.transform(topo,tops["Q22"],d,bad)
+
     def test_wrong_mapping_rejected(self):
         _,d,t,*_=b.context(b.ROOT,"Q48")
         tops={r["id"]:r for r in b.inv.read_json(b.ROOT/b.inv.TOPOLOGIES)["diagrams"]}

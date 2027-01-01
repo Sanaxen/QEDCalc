@@ -76,6 +76,23 @@ class FamilyReuseTests(unittest.TestCase):
         self.assertIn(b"topologies: [Q07_full], sectors: [255]",files["jobs.yaml"])
         self.assertIn(b"run_firefly: true",files["jobs.yaml"])
 
+    def test_q22_gap_job_registered_scope(self):
+        _,_,defs,cat,_=f.inv.load_scope(f.inv.ROOT)
+        family="Q22_full";definition=defs["families"][family]
+        keys={f.inv.parse_key(k,family) for k in next(c for c in cat["families"] if c["family"]==family)["masters"]}
+        self.assertEqual(len(keys),30)
+        missing={(1,1,1,2,1,1,1,1,0,0,0,0)}
+        files,seed=f.gap_files(family,definition,defs["kinematics_yaml"],keys,missing)
+        self.assertEqual(seed,{"r":9,"s":3,"d":2})
+        self.assertEqual(f.inv.sha(files["config/integralfamilies.yaml"]),definition["source_config_sha256"])
+        with TemporaryDirectory() as tmp:
+            p=Path(tmp)/f.TARGET;p.write_bytes(files[f.TARGET])
+            self.assertEqual(f.inv.key_file(p,family),keys|missing)
+        self.assertIn(b"topologies: [Q22_full], sectors: [255]",files["jobs.yaml"])
+        self.assertIn(b"run_firefly: true",files["jobs.yaml"])
+        _,larger=f.gap_files(family,definition,defs["kinematics_yaml"],keys,{(1,1,1,2,1,1,1,1,-5,0,0,0)})
+        self.assertEqual(larger,{"r":9,"s":5,"d":2})
+
     def test_q10_family_orchestration(self):
         sig={"symbols":["d","m","z"],"points":[[101,3,5,7],[103,7,11,13],[107,13,17,19]]}
         def prepared(g,k):return {"signature":sig,"fingerprint":g},{"rows":[{"indices":list(k)}]},None

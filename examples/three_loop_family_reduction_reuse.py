@@ -21,7 +21,8 @@ OUT=Path("output/three_loop_family_coefficient_reduction")
 # and the historical Q10 numerator boundary used s=4. Actual demand may
 # increase any component. These are initial gap seeds, not closure proofs.
 # Q07 historical full-master envelope r8s4d2; physical seed r=9.
-FLOORS={"Q02_full":(9,4,2),"Q10_full":(9,4,2),"Q07_full":(9,4,2)}
+# Q22 historical full-master envelope r8s3d2; physical seed r=9.
+FLOORS={"Q02_full":(9,4,2),"Q10_full":(9,4,2),"Q07_full":(9,4,2),"Q22_full":(9,3,2)}
 
 
 def config_bytes(family,definition):

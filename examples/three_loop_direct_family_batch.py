@@ -26,8 +26,10 @@ PROFILES={"Q48":{"family":"Q08_full","representative":"Q08","loop_map":{"k":"k",
           "Q10":{"family":"Q10_full","representative":"Q10","loop_map":{"k":"k","l":"l","r":"r"},"reflection":False},
           "Q50":{"family":"Q10_full","representative":"Q10","loop_map":{"k":"k","l":"l","r":"r"},"reflection":True},
           "Q07":{"family":"Q07_full","representative":"Q07","loop_map":{"k":"k","l":"l","r":"r"},"reflection":False},
-          "Q47":{"family":"Q07_full","representative":"Q07","loop_map":{"k":"l","l":"k","r":"r"},"reflection":True}}
-FAMILY_GROUPS={"Q02_full":("Q02","Q45"),"Q10_full":("Q10","Q50"),"Q07_full":("Q07","Q47")}
+          "Q47":{"family":"Q07_full","representative":"Q07","loop_map":{"k":"l","l":"k","r":"r"},"reflection":True},
+          "Q22":{"family":"Q22_full","representative":"Q22","loop_map":{"k":"k","l":"l","r":"r"},"reflection":False},
+          "Q25":{"family":"Q22_full","representative":"Q22","loop_map":{"k":"l","l":"r","r":"k"},"reflection":True}}
+FAMILY_GROUPS={"Q02_full":("Q02","Q45"),"Q10_full":("Q10","Q50"),"Q07_full":("Q07","Q47"),"Q22_full":("Q22","Q25")}
 
 
 def raw_denominators(topo):
