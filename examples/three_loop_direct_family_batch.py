@@ -29,7 +29,17 @@ PROFILES={"Q48":{"family":"Q08_full","representative":"Q08","loop_map":{"k":"k",
           "Q47":{"family":"Q07_full","representative":"Q07","loop_map":{"k":"l","l":"k","r":"r"},"reflection":True},
           "Q22":{"family":"Q22_full","representative":"Q22","loop_map":{"k":"k","l":"l","r":"r"},"reflection":False},
           "Q25":{"family":"Q22_full","representative":"Q22","loop_map":{"k":"l","l":"r","r":"k"},"reflection":True}}
-FAMILY_GROUPS={"Q02_full":("Q02","Q45"),"Q10_full":("Q10","Q50"),"Q07_full":("Q07","Q47"),"Q22_full":("Q22","Q25")}
+FAMILY_GROUPS={"Q02_full":("Q02","Q45"),"Q10_full":("Q10","Q50"),"Q07_full":("Q07","Q47"),"Q22_full":("Q22","Q25"),
+               "Q05_full":("Q05","Q42"),"Q09_full":("Q09","Q49"),"Q18_full":("Q18","Q38"),
+               "Q20_full":("Q20","Q40"),"Q17_full":("Q17","Q37"),"Q12_full":("Q12","Q35")}
+# Registered representatives and their unique reflected loop permutations.
+# Each profile is revalidated against photon endpoints and all denominators.
+for family,permutation in {"Q05_full":"rkl","Q09_full":"krl","Q18_full":"krl",
+                           "Q20_full":"klr","Q17_full":"lkr","Q12_full":"lrk"}.items():
+    representative,partner=FAMILY_GROUPS[family]
+    for g,reflection,mapping in ((representative,False,"klr"),(partner,True,permutation)):
+        PROFILES[g]={"family":family,"representative":representative,
+                     "loop_map":dict(zip("klr",mapping)),"reflection":reflection}
 
 
 def raw_denominators(topo):

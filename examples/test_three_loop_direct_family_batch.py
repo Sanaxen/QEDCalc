@@ -96,6 +96,50 @@ class DirectFamilyTests(unittest.TestCase):
                     {**b.PROFILES["Q25"],"loop_map":dict(zip("klr","klr"))}):
             with self.assertRaises(ValueError):b.transform(topo,tops["Q22"],d,bad)
 
+    def test_six_family_signed_coordinates_and_all_denominator_cancellations(self):
+        # Expected maps are fixed independently from the production profile table.
+        cases={
+            "Q05":("Q05_full",31,"klr",False,[1,2,3,2,4,5,6,7,8]),
+            "Q42":("Q05_full",31,"rkl",True,[5,4,2,3,2,1,8,6,7]),
+            "Q09":("Q09_full",32,"klr",False,[1,2,3,4,5,2,6,7,8]),
+            "Q49":("Q09_full",32,"krl",True,[2,5,4,3,2,1,6,8,7]),
+            "Q18":("Q18_full",36,"klr",False,[1,2,3,4,5,4,6,7,8]),
+            "Q38":("Q18_full",36,"krl",True,[4,5,4,3,2,1,6,8,7]),
+            "Q20":("Q20_full",38,"klr",False,[1,2,3,4,3,5,6,7,8]),
+            "Q40":("Q20_full",38,"klr",True,[5,3,4,3,2,1,6,7,8]),
+            "Q17":("Q17_full",61,"klr",False,[1,2,3,4,3,5,6,7,8]),
+            "Q37":("Q17_full",61,"lkr",True,[5,3,4,3,2,1,7,6,8]),
+            "Q12":("Q12_full",63,"klr",False,[1,2,3,4,5,4,6,7,8]),
+            "Q35":("Q12_full",63,"lrk",True,[4,5,4,3,2,1,7,8,6]),
+        }
+        tops={r["id"]:r for r in b.inv.read_json(b.ROOT/b.inv.TOPOLOGIES)["diagrams"]}
+        for g,(family,count,perm,reflection,mapping) in cases.items():
+            with self.subTest(diagram=g):
+                sig,d,topo,atoms,raw,reg,rules,mapped=b.context(b.ROOT,g)
+                self.assertEqual(sig["basis"]["master_count"],count)
+                self.assertEqual(sig["basis"]["family"],family)
+                self.assertEqual(sig["profile"]["loop_map"],dict(zip("klr",perm)))
+                self.assertEqual(sig["profile"]["reflection"],reflection)
+                self.assertEqual(sig["raw_to_registered"],mapping)
+                seed=[mapping.count(i) for i in range(1,13)]
+                self.assertEqual(sig["seed"],seed)
+                self.assertEqual(sig["physical_sign"],-1)
+                self.assertEqual(abs(sp.linear_eq_to_matrix([rules[a] for a in atoms],atoms)[0].det()),1)
+                self.assertTrue(all(sp.expand(x+reg[i-1])==0 for x,i in zip(mapped,mapping)))
+                m2,m=sp.symbols("m2 m");mass={m2:m**2}
+                field=b.core.ExactField(sig["symbols"],sig["points"])
+                for i,x in enumerate(raw):
+                    rows,_,_,_=b.direct.map_numerator(x.xreplace(rules).xreplace(mass),atoms,
+                        [e.xreplace(mass) for e in mapped],[e.xreplace(mass) for e in reg],d["physical_count"],field)
+                    result=seed.copy();result[mapping[i]-1]-=1
+                    self.assertEqual(rows,[{"indices":result,"rational":field.encode(field.exact(1))}])
+                profile=sig["profile"];rep=tops[profile["representative"]]
+                with self.assertRaises(ValueError):
+                    b.transform(topo,rep,d,{**profile,"reflection":not reflection})
+                bad=dict(profile["loop_map"]);bad["k"],bad["l"]=bad["l"],bad["k"]
+                with self.assertRaises(ValueError):
+                    b.transform(topo,rep,d,{**profile,"loop_map":bad})
+
     def test_wrong_mapping_rejected(self):
         _,d,t,*_=b.context(b.ROOT,"Q48")
         tops={r["id"]:r for r in b.inv.read_json(b.ROOT/b.inv.TOPOLOGIES)["diagrams"]}

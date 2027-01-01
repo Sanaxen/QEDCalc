@@ -48,6 +48,30 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(p.execute(p.ROOT,rows),2)
             launch.assert_called_once_with(p.ROOT,"three_loop_direct_family_batch",["--family","Q22_full"],guarded=True,hours=None)
 
+    def test_six_new_families_dispatch_once_each_and_continue_after_gap(self):
+        expected={"Q05_full":("Q05","Q42",62),"Q09_full":("Q09","Q49",64),
+                  "Q18_full":("Q18","Q38",72),"Q20_full":("Q20","Q40",76),
+                  "Q17_full":("Q17","Q37",122),"Q12_full":("Q12","Q35",126)}
+        diagrams={g for a,b,_ in expected.values() for g in (a,b)}
+        # Force only these diagrams unregistered so the test remains meaningful
+        # after their actual promotion. No host trace or solver is launched.
+        registered=p.legacy.registry(p.ROOT)
+        with patch.object(p.legacy,"registry",return_value={k:v for k,v in registered.items() if k not in diagrams}), \
+             patch.object(p,"inspect_direct",return_value=({"status":"READY_TO_PREPARE"},None)), \
+             patch.dict(p.gap.APPROVED,{},clear=True),patch.object(p,"pending_review",return_value=None):
+            rows=[r for r in p.plan(p.ROOT) if r["diagram"] in diagrams]
+        self.assertEqual(len(rows),12)
+        for family,(a,b,slots) in expected.items():
+            group=[r for r in rows if r["family"]==family]
+            self.assertEqual([r["diagram"] for r in group],[a,b])
+            self.assertEqual(sum(r["slots"] for r in group),slots)
+            self.assertTrue(all(r["route"]=="direct" and not r["synthesis_ready"] for r in group))
+        with patch.object(p,"launch",return_value=2) as launch:
+            self.assertEqual(p.execute(p.ROOT,rows,all_ready=True),2)
+            self.assertEqual(launch.call_count,6)
+            self.assertEqual({tuple(c.args[2]) for c in launch.call_args_list},{("--family",f) for f in expected})
+            self.assertTrue(all(c.args[1]=="three_loop_direct_family_batch" and c.kwargs["guarded"] for c in launch.call_args_list))
+
     def test_registered_skips_even_with_approved_gap(self):
         rows=[row("Q10","Q10_full",p.DONE),row("Q50","Q10_full",p.DONE)]
         with patch.object(p.legacy,"plan",return_value=rows),patch.object(p,"projected_registry",return_value={}), \

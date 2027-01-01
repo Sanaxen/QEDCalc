@@ -93,6 +93,28 @@ class FamilyReuseTests(unittest.TestCase):
         _,larger=f.gap_files(family,definition,defs["kinematics_yaml"],keys,{(1,1,1,2,1,1,1,1,-5,0,0,0)})
         self.assertEqual(larger,{"r":9,"s":5,"d":2})
 
+    def test_six_family_gap_jobs_registered_scope_and_demand_expansion(self):
+        _,_,defs,cat,_=f.inv.load_scope(f.inv.ROOT)
+        cases={"Q05_full":(31,3),"Q09_full":(32,2),"Q18_full":(36,1),
+               "Q20_full":(38,1),"Q17_full":(61,2),"Q12_full":(63,2)}
+        for family,(count,d) in cases.items():
+            with self.subTest(family=family):
+                definition=defs["families"][family]
+                keys={f.inv.parse_key(k,family) for k in next(c for c in cat["families"] if c["family"]==family)["masters"]}
+                self.assertEqual(len(keys),count)
+                demand=tuple(batch.context(batch.ROOT,batch.FAMILY_GROUPS[family][0])[0]["seed"])
+                files,seed=f.gap_files(family,definition,defs["kinematics_yaml"],keys,{demand})
+                self.assertEqual(seed,{"r":9,"s":3,"d":d})
+                self.assertEqual(f.inv.sha(files["config/integralfamilies.yaml"]),definition["source_config_sha256"])
+                with TemporaryDirectory() as tmp:
+                    p=Path(tmp)/f.TARGET;p.write_bytes(files[f.TARGET])
+                    self.assertEqual(f.inv.key_file(p,family),keys|{demand})
+                self.assertIn(("topologies: ["+family+"], sectors: [255]").encode(),files["jobs.yaml"])
+                self.assertIn(b"run_firefly: true",files["jobs.yaml"])
+                expanded=list(demand);expanded[0]+=5;expanded[8]=-6
+                _,larger=f.gap_files(family,definition,defs["kinematics_yaml"],keys,{tuple(expanded)})
+                self.assertEqual(larger,{"r":14,"s":6,"d":6})
+
     def test_q10_family_orchestration(self):
         sig={"symbols":["d","m","z"],"points":[[101,3,5,7],[103,7,11,13],[107,13,17,19]]}
         def prepared(g,k):return {"signature":sig,"fingerprint":g},{"rows":[{"indices":list(k)}]},None

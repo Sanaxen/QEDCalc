@@ -22,7 +22,11 @@ OUT=Path("output/three_loop_family_coefficient_reduction")
 # increase any component. These are initial gap seeds, not closure proofs.
 # Q07 historical full-master envelope r8s4d2; physical seed r=9.
 # Q22 historical full-master envelope r8s3d2; physical seed r=9.
-FLOORS={"Q02_full":(9,4,2),"Q10_full":(9,4,2),"Q07_full":(9,4,2),"Q22_full":(9,3,2)}
+# Six added families: historical registered candidate r8s3d{1,2,3},
+# lifted to physical seed r=9. Demand/anchors can expand the envelope.
+FLOORS={"Q02_full":(9,4,2),"Q10_full":(9,4,2),"Q07_full":(9,4,2),"Q22_full":(9,3,2),
+        "Q05_full":(9,3,3),"Q09_full":(9,3,2),"Q18_full":(9,3,1),
+        "Q20_full":(9,3,1),"Q17_full":(9,3,2),"Q12_full":(9,3,2)}
 
 
 def config_bytes(family,definition):

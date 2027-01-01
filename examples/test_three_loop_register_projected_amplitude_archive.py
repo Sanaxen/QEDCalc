@@ -38,12 +38,12 @@ class ProjectionPromotionTest(unittest.TestCase):
                     obj["sections"]["scalar"]["rows"][0]["rational"]=field.encode(field.exact(2))
                     with self.assertRaises(ValueError):p.review_direct_partner(direct.ROOT,obj,raw,field,definitions,topo)
 
-    def test_q22_q25_direct_replay_before_c_registration(self):
+    def test_q22_q25_and_six_new_families_direct_replay_before_c_registration(self):
         # Synthetic scalar source, real registered coordinate transformation.
         # This proves archive replay and tamper rejection, not the physical trace.
         from examples import three_loop_direct_family_batch as direct
         _,_,definitions,_,_=p.inv.load_scope(direct.ROOT)
-        for g in ("Q22","Q25"):
+        for g in ("Q22","Q25","Q05","Q42","Q09","Q49","Q18","Q38","Q20","Q40","Q17","Q37","Q12","Q35"):
             with self.subTest(diagram=g):
                 sig,definition,topo,atoms,raw,reg,rules,mapped=direct.context(direct.ROOT,g)
                 fp=p.core.digest(sig);field=p.core.ExactField(sig["symbols"],sig["points"])
@@ -51,7 +51,7 @@ class ProjectionPromotionTest(unittest.TestCase):
                 sc={"diagram":g,"fingerprint":fp,"rows":scalar,"rows_sha256":p.core.digest(scalar)}
                 sb=p.formula.compact(sc)
                 rows=[{"indices":sig["seed"],"rational":field.encode(field.exact(-1))}]
-                cp={"diagram":g,"family":"Q22_full","fingerprint":fp,"rows":rows,"rows_sha256":p.core.digest(rows),"scalar_sha256":p.inv.sha(sb)}
+                cp={"diagram":g,"family":sig["basis"]["family"],"fingerprint":fp,"rows":rows,"rows_sha256":p.core.digest(rows),"scalar_sha256":p.inv.sha(sb)}
                 cb=p.formula.compact(cp)
                 prep={"status":"DIRECT_FAMILY_DEMAND_READY","registry_promoted":False,"diagram":g,"signature":sig,
                       "fingerprint":fp,"canonical_projection_sha256":p.inv.sha(cb),"scalar_projection_sha256":p.inv.sha(sb),
