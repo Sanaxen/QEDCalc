@@ -24,7 +24,8 @@ class PipelineTests(unittest.TestCase):
 
     def test_q07_family_common_dispatch(self):
         # Use actual catalogue and profile, independent of host checkpoints.
-        with patch.object(p,"inspect_direct",return_value=({"status":"READY_TO_PREPARE"},None)):
+        with patch.object(p,"inspect_direct",return_value=({"status":"READY_TO_PREPARE"},None)), \
+             patch.dict(p.gap.APPROVED,{},clear=True):
             rows=p.plan(p.ROOT,family="Q07_full")
         self.assertEqual([r["diagram"] for r in rows],["Q07","Q47"])
         self.assertEqual(sum(r["slots"] for r in rows),60)

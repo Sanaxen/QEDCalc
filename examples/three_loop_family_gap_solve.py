@@ -17,7 +17,11 @@ from examples import three_loop_projected_amplitude_archive as pa
 from examples import three_loop_direct_family_batch as batch
 
 inv,core,require=reuse.inv,reuse.core,reuse.require
-APPROVED={"Q10_full":{
+APPROVED={"Q07_full":{
+    "review_sha256":"db297a79bdc67df9681bbe723fe42686e51aea21fcbfdb8d96c4c35fad37c042",
+    "review_digest":"e064dc0641066732c45385389387f810d700fb2fc8d01188cfe3efd9f75737f9",
+    "candidate":"output/three_loop_family_coefficient_reduction/Q07_full/b09a2f74b3559b94a2697c23c23b174d3ba64390ce3f966509cb17757e274d29/fresh_candidate"},
+    "Q10_full":{
     "review_sha256":"2c6b71135b1da0072acbc65a1c74c917a0edb3b079fcfc74dd223c7967201ba8",
     "review_digest":"8dbee482e350362c44ab993de6a62f96773c2ee8c0d162ab86e50f2c714addb7",
     "candidate":"output/three_loop_family_coefficient_reduction/Q10_full/c819164d2dacacef7484941e84222c2d7752ae806a88e5043464de507590da9d/fresh_candidate"},
@@ -55,6 +59,13 @@ def reviewed(root,family,raw,targets,masters,definition,kinematics):
                 and len(target_union&masters)==2 and missing==unresolved==target_union-masters
                 and cov["rule_count"]==cov["zero_rule_count"]==0 and not r["source_files"] and not r["exports"],
                 "Q10 reviewed gap membership differs")
+    if family=="Q07_full":
+        require(targets["Q07"]==targets["Q47"] and len(target_union)==400
+                and len(target_union&masters)==12 and missing==unresolved==target_union-masters
+                and cov["rule_count"]==41 and cov["zero_rule_count"]==0
+                and len(r["source_files"])==5
+                and [(e["status"],e.get("rule_count")) for e in r["exports"]]==[("ACCEPTED",41),("REJECTED",None)],
+                "Q07 reviewed gap membership or historical source disposition differs")
     files,seed=reuse.gap_files(family,definition,kinematics,masters,missing)
     require(seed==r["gap_seed"] and len(missing|masters)==r["gap_mandatory_count"]
             and [{"path":p,"sha256":inv.sha(b)} for p,b in sorted(files.items())]==r["gap_files"],

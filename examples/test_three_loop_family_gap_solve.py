@@ -53,6 +53,24 @@ class FamilyGapSolveTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             g.reviewed(root,family,raw,*args)
 
+    def test_q07_reviewed_real_demand(self):
+        root=g.inv.ROOT;family="Q07_full"
+        _,_,defs,cat,_=g.inv.load_scope(root)
+        masters={g.inv.parse_key(k,family) for k in next(c for c in cat["families"] if c["family"]==family)["masters"]}
+        targets={name:{tuple(row["indices"]) for row in g.inv.read_json(root/g.pa.REGISTRY.parent/(name+".json"))["sections"]["canonical"]["rows"]}
+                 for name in ("Q07","Q47")}
+        raw=(root/"data/three_loop_coefficient_demands/Q07_full/reuse_review.json").read_bytes()
+        args=(targets,masters,defs["families"][family],defs["kinematics_yaml"])
+        review,files,missing=g.reviewed(root,family,raw,*args)
+        self.assertEqual(len(missing),388)
+        self.assertEqual(review["gap_seed"],{"r":9,"s":4,"d":2})
+        self.assertEqual(len(files[g.reuse.TARGET].splitlines()),418)
+        self.assertEqual(targets["Q07"],targets["Q47"])
+        self.assertEqual(len(targets["Q07"]&masters),12)
+        with self.assertRaises(ValueError):g.reviewed(root,family,raw+b" ",*args)
+        targets["Q47"].pop()
+        with self.assertRaises(ValueError):g.reviewed(root,family,raw,*args)
+
     def test_check_and_solve_sequence(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);project=root/"candidate";project.mkdir()
