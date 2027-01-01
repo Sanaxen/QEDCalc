@@ -4,7 +4,7 @@
   "catalogue_sha256": "00f78b6a9dda66c01e3299d246a8b0bff8d069a110242e8f2a561ed96cd82a99",
   "definitions_sha256": "44856f998e182076dad37e23354c616f2e324afab1d6e2db85622889b364c640",
   "diagram_count": 72,
-  "registered_diagrams": 12,
+  "registered_diagrams": 14,
   "entries": [
     {
       "diagram": "Q01",
@@ -165,6 +165,67 @@
         {
           "path": "doc/three_loop_projected_amplitudes/Q02_scalar_0301_0330.md",
           "sha256": "db453c8dc9a5c8393099e64213cc54af8dcb164ace6a47e717ac1d61100f6cd5"
+        }
+      ]
+    },
+    {
+      "diagram": "Q05",
+      "family": "Q05_full",
+      "basis_id": "Q05_final31",
+      "status": "REGISTERED_EXACT_PROJECTED_AMPLITUDE",
+      "counts": {
+        "scalar": 328,
+        "canonical": 416
+      },
+      "canonical_nonzero_count": 416,
+      "formula_roundtrip_matches": 744,
+      "physical_normalization_reconciled": false,
+      "candidate_json_sha256": "4055bf920caaca53e5f5e8c5d9bca75f8f70767a6de78bdb052d7e0648ad83bf",
+      "candidate_manifest_sha256": "804baf03fcf6e39a57239ba2a9bc14f95e3b874402bbd0420116e55c00622d43",
+      "files": [
+        {
+          "path": "data/three_loop_projected_amplitudes/Q05.json",
+          "sha256": "9444e08dbc3e9958b7c295ed626992499f0315e9fb0b418c9af283f6619c931f"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q05.md",
+          "sha256": "d7942dd2bd07d3f03dba84b7c307f12ca75c7a54d81b2f072f96c1397e48af73"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q05_canonical_0001_0100.md",
+          "sha256": "1743aaef29450d9dfa98df75e35c6365f3a44f3a87b0699c3e688fc9a00a7602"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q05_canonical_0101_0200.md",
+          "sha256": "63cd0fbcdff28f528f34481186c35d5d9f9e54391428c853bb1189a29e4a6b72"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q05_canonical_0201_0300.md",
+          "sha256": "753827f478cedddc29354a2f4e79509dca296ff1b78d9f4956a0159116502199"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q05_canonical_0301_0400.md",
+          "sha256": "e83a6b7b9e7c4c7e93cad8d4c11c157c6f78fe6e238bf9ad7b437fd4b3cca14e"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q05_canonical_0401_0416.md",
+          "sha256": "064335883f410c8236255006f17fb6cd6ac40c190a2b69a150b5d36b7d1a0963"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q05_scalar_0001_0100.md",
+          "sha256": "1aed766257f3f9230514906577b9d1a4044ecb4b18c4459a1e44d38d9587c1f1"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q05_scalar_0101_0200.md",
+          "sha256": "2c2eb1c86ec57420a791b0bd96155c25b56cd3e3607b5b35be3cb3f032685a2d"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q05_scalar_0201_0300.md",
+          "sha256": "8c544848aedf1633561ad880c17cae31fc654b5cf9eec9ecf2f7d19adcfe0e55"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q05_scalar_0301_0328.md",
+          "sha256": "4b880ed313c160c58a6ad4c44600d328b420560283431a39c7716a9abd6b6eb6"
         }
       ]
     },
@@ -543,6 +604,67 @@
         {
           "path": "doc/three_loop_projected_amplitudes/Q41_native_0901_0910.md",
           "sha256": "9486c6de6d964e5845d3d94b1124b3dbdeac571516c6c8a8724d660c0d4b0af1"
+        }
+      ]
+    },
+    {
+      "diagram": "Q42",
+      "family": "Q05_full",
+      "basis_id": "Q05_final31",
+      "status": "REGISTERED_EXACT_PROJECTED_AMPLITUDE",
+      "counts": {
+        "scalar": 389,
+        "canonical": 416
+      },
+      "canonical_nonzero_count": 416,
+      "formula_roundtrip_matches": 805,
+      "physical_normalization_reconciled": false,
+      "candidate_json_sha256": "79416eac7a7f736307d3bd46d9eded63c221d2407cf5ffb41c5daf84b9a8a878",
+      "candidate_manifest_sha256": "a2d3e39391bcd52c1b900ac7742c9888a0a7191c34a57de8d46a7c8a3eee62e1",
+      "files": [
+        {
+          "path": "data/three_loop_projected_amplitudes/Q42.json",
+          "sha256": "a0eebc06d856384f198494fa97629d9b8f0fcfde56d90e717f3aab7ca0de98ef"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q42.md",
+          "sha256": "0c3a8b540ebdb0887538c3965bb5eab5f6da44c21621df56550fde7dfe6ddd93"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q42_canonical_0001_0100.md",
+          "sha256": "a839fad19dd94e28506fde5d908139959a77b9b9da128d5a0ce301c5f3eea6fa"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q42_canonical_0101_0200.md",
+          "sha256": "e1615d9978473d913dd60595cc886ad5a7ca00d28a9400f0f598b4a69cff891b"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q42_canonical_0201_0300.md",
+          "sha256": "ef5110eacbaf19038ca6e0ef715569e3f60f97dddaaa8a5a2311533dd0aebd19"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q42_canonical_0301_0400.md",
+          "sha256": "85cf3dd0523eb8a027d2867b708fd1c30260df35adc24ad3eb39da7a068923ea"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q42_canonical_0401_0416.md",
+          "sha256": "441da25cc46030b118fea9aecb17c597918c4eefda3f5fab6881a2da3168a615"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q42_scalar_0001_0100.md",
+          "sha256": "b6fb8854687a11ad6c4254ead0c81bffa3fce39b6216ebfa3763744f3daac60a"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q42_scalar_0101_0200.md",
+          "sha256": "03070f11169dd07a31fb21b7f58c2c92c78de110257bf2d876e387cef3c4ff80"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q42_scalar_0201_0300.md",
+          "sha256": "1520eeb06f636b3976fe2bc1ff186d5ef4977b95a674d5dc87547689f37554f6"
+        },
+        {
+          "path": "doc/three_loop_projected_amplitudes/Q42_scalar_0301_0389.md",
+          "sha256": "ae700169285fb9385f6f35ea24bffdd73e70a7a44d8687b4b2e23e77b525ba97"
         }
       ]
     },
