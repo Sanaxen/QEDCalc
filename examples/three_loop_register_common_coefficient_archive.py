@@ -16,7 +16,11 @@ from three_loop import exact_coefficient_archive as archive
 require=archive.require
 STATUS="REGISTERED_EXACT_PROJECTED_SCALAR_COEFFICIENTS"
 # Explicit reviewed host receipts, not an automatic promotion of any report.
-APPROVED={"Q10":("57bbe5ca39236a5f9bbd933e526da310aefa5e9d5bd6e1b556afc28a6e38e4fd",
+APPROVED={"Q07":("3e9fb91cdeb7daf323a78ccceb8e5eba395f44dc28342d05d39bfc4244b1bf93",
+                 "41c6f392476fdb43ceeb037892461aba45f48bf58aa212886c2ef88ae0de4a68"),
+          "Q47":("e68279ca1514bdef9385cf1a9d5822233276db1c001ccd29e698857dfe856720",
+                 "91b6b737e5776625d230480832c2e6ecd2be1ea256dc9a3c5353bc261c077011"),
+          "Q10":("57bbe5ca39236a5f9bbd933e526da310aefa5e9d5bd6e1b556afc28a6e38e4fd",
                  "798e69285c1bfd4485ad17f342d728e9c62e5350a6271a920628ab23f86336f9"),
           "Q50":("461df80f14cd8289eccc5c82874d95ec1b05af0030ed332a851fc12555277692",
                  "f48bfeac6e26dec7f913472c9976d30a041194b7ae5a63b7ba7f386c0d81f241"),
