@@ -17,7 +17,11 @@ from examples import three_loop_projected_amplitude_archive as pa
 from examples import three_loop_direct_family_batch as batch
 
 inv,core,require=reuse.inv,reuse.core,reuse.require
-APPROVED={"Q07_full":{
+APPROVED={"Q22_full":{
+    "review_sha256":"c75fa037a0ae04879bc4f68498410cda8dbde0b9081cf6cd4a0aa47776ee2ce3",
+    "review_digest":"4510ef91e7bb378cd5dc721e5f628b6849a1f05ac356a301ac32bd90391133c6",
+    "candidate":"output/three_loop_family_coefficient_reduction/Q22_full/cfdf46b597d4e2ba337ca65edfcca044ef1ad7bcbdb0c125790d683c0b9a762e/fresh_candidate"},
+    "Q07_full":{
     "review_sha256":"db297a79bdc67df9681bbe723fe42686e51aea21fcbfdb8d96c4c35fad37c042",
     "review_digest":"e064dc0641066732c45385389387f810d700fb2fc8d01188cfe3efd9f75737f9",
     "candidate":"output/three_loop_family_coefficient_reduction/Q07_full/b09a2f74b3559b94a2697c23c23b174d3ba64390ce3f966509cb17757e274d29/fresh_candidate"},
@@ -66,6 +70,13 @@ def reviewed(root,family,raw,targets,masters,definition,kinematics):
                 and len(r["source_files"])==5
                 and [(e["status"],e.get("rule_count")) for e in r["exports"]]==[("ACCEPTED",41),("REJECTED",None)],
                 "Q07 reviewed gap membership or historical source disposition differs")
+    if family=="Q22_full":
+        require(targets["Q22"]==targets["Q25"] and len(target_union)==425
+                and len(target_union&masters)==7 and missing==unresolved==target_union-masters
+                and cov["rule_count"]==38 and cov["zero_rule_count"]==0
+                and len(r["source_files"])==5
+                and [(e["status"],e.get("rule_count")) for e in r["exports"]]==[("ACCEPTED",38)],
+                "Q22 reviewed gap membership or historical source disposition differs")
     files,seed=reuse.gap_files(family,definition,kinematics,masters,missing)
     require(seed==r["gap_seed"] and len(missing|masters)==r["gap_mandatory_count"]
             and [{"path":p,"sha256":inv.sha(b)} for p,b in sorted(files.items())]==r["gap_files"],
