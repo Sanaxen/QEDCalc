@@ -17,7 +17,11 @@ from examples import three_loop_projected_amplitude_archive as pa
 from examples import three_loop_direct_family_batch as batch
 
 inv,core,require=reuse.inv,reuse.core,reuse.require
-APPROVED={"Q09_full":{
+APPROVED={"Q18_full":{
+    "review_sha256":"9b676276a20d32fe265f1eba06f9bb70141b5409ebdb5efe260b255426194713",
+    "review_digest":"7fcb2f5b5331f7fe9658970e1b522d59612318d9b2ed39a84ee53389b171dd35",
+    "candidate":"output/three_loop_family_coefficient_reduction/Q18_full/1066f668ca376440e2a9e324bc0def79fa1ec62d6a628f5f0ad1669f553c5124/fresh_candidate"},
+    "Q09_full":{
     "review_sha256":"e0f19089dc18b76d703aa98141807e23a65151ea8a5daad5c1c3113fd1a4b9e3",
     "review_digest":"015ba41f1707fe229ed7ea8f10a7082ff2c87b7fda9f46edd92b03925b82d3f6",
     "candidate":"output/three_loop_family_coefficient_reduction/Q09_full/c6de879b8dcd1d402b78f03ad3101fbb404ac9c8a386f35ddf0175ae9c721e22/fresh_candidate"},
@@ -103,6 +107,15 @@ def reviewed(root,family,raw,targets,masters,definition,kinematics):
                 and [(e["status"],e.get("rule_count"),e.get("zero_rule_count")) for e in r["exports"]]
                     ==[("ACCEPTED",21,0)],
                 "Q09 reviewed gap membership or historical source disposition differs")
+    if family=="Q18_full":
+        require(targets["Q18"]==targets["Q38"] and len(target_union)==396
+                and len(target_union&masters)==17 and missing==unresolved==target_union-masters
+                and cov["rule_count"]==2 and cov["zero_rule_count"]==0
+                and len(r["source_files"])==5
+                and r["individual_coverage"]=={g:cov for g in targets}
+                and [(e["status"],e.get("rule_count"),e.get("zero_rule_count")) for e in r["exports"]]
+                    ==[("ACCEPTED",2,0)],
+                "Q18 reviewed gap membership or historical source disposition differs")
     files,seed=reuse.gap_files(family,definition,kinematics,masters,missing)
     require(seed==r["gap_seed"] and len(missing|masters)==r["gap_mandatory_count"]
             and [{"path":p,"sha256":inv.sha(b)} for p,b in sorted(files.items())]==r["gap_files"],
