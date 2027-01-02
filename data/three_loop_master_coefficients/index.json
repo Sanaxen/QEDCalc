@@ -4,8 +4,8 @@
   "definitions_sha256": "44856f998e182076dad37e23354c616f2e324afab1d6e2db85622889b364c640",
   "diagram_count": 72,
   "coefficient_slots": 5999,
-  "registered_diagrams": 16,
-  "registered_slots": 478,
+  "registered_diagrams": 18,
+  "registered_slots": 550,
   "entries": [
     {
       "diagram": "Q01",
@@ -266,6 +266,45 @@
       ]
     },
     {
+      "diagram": "Q18",
+      "family": "Q18_full",
+      "basis_id": "Q18_final36",
+      "status": "REGISTERED_EXACT_PROJECTED_SCALAR_COEFFICIENTS",
+      "coefficient_slots": 36,
+      "nonzero": 36,
+      "physical_normalization_reconciled": false,
+      "independent_exact_audit_sha256": "c0e269b337a7aa7bfadf17f45fe72860dedf5281669afa0604e61fa16961f0cb",
+      "independent_exact_audit_format": "common_report.independent_audits compact UTF-8 JSON",
+      "common_report_sha256": "041e1dcea77501b556f1665034286c7fc3e3455d01bb4d37d8e39c4359f24b31",
+      "candidate_manifest_sha256": "703a8d59ea771ca4e1073b890870a9c98884b5a07719380c55677ea51547970d",
+      "files": [
+        {
+          "path": "data/three_loop_master_coefficients/Q18.json",
+          "sha256": "e9802beb5df093f17ab53967fd1ccfb3d34c5bc5f7661c5683f7a831deba3cf6"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q18.md",
+          "sha256": "67858d311b3da9559de982916a4d3850477b57eb1c8751134eff1ae3a5447da3"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q18_0001_0010.md",
+          "sha256": "dbaa89a3128c5706da045c40a1793375a17329dc49f5c1320301e6b86819bd86"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q18_0011_0020.md",
+          "sha256": "ce869ad8a1f6e681bc669d532f9bb60dc20f3718211e0fc5490db6edd1dd8caf"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q18_0021_0030.md",
+          "sha256": "5c601f93d0dd27e8e3851231f90f2dd2dff75304c349a75d5e1daee15078f645"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q18_0031_0036.md",
+          "sha256": "8a88faaee22d6903c5b66c762fc68874594266d33a748a786666627057215ce8"
+        }
+      ]
+    },
+    {
       "diagram": "Q22",
       "family": "Q22_full",
       "basis_id": "Q22_final30",
@@ -332,6 +371,45 @@
         {
           "path": "doc/three_loop_master_coefficients/Q25_0021_0030.md",
           "sha256": "e7394a4906c943a940ef3f63c7cd9eb3bf8fd197019f04fee40473c08755e154"
+        }
+      ]
+    },
+    {
+      "diagram": "Q38",
+      "family": "Q18_full",
+      "basis_id": "Q18_final36",
+      "status": "REGISTERED_EXACT_PROJECTED_SCALAR_COEFFICIENTS",
+      "coefficient_slots": 36,
+      "nonzero": 36,
+      "physical_normalization_reconciled": false,
+      "independent_exact_audit_sha256": "2eee2fa0633fe8e75da8bef3bf00da56fd9e03bd186ca154c96c95319c1e7f63",
+      "independent_exact_audit_format": "common_report.independent_audits compact UTF-8 JSON",
+      "common_report_sha256": "4fde83e584fa3bbee0ef8e53940f71b80aa5ffc8ea5a69b5329d475d9f680957",
+      "candidate_manifest_sha256": "7da178c8dae48c0a08e804f08ec29917be944834d683a402a89204c07aed67e9",
+      "files": [
+        {
+          "path": "data/three_loop_master_coefficients/Q38.json",
+          "sha256": "806f77b55eca9a0d82132b2e1b5a986f0a22b89fa9404eb6698c63f660d07280"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q38.md",
+          "sha256": "33efbc7f8ba5312d2e69159196801b751f0184f434b24d1201dafa92ede09d0a"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q38_0001_0010.md",
+          "sha256": "a923743a5f1396f3bea8d63e406c11332b948c42fe631029d52ffa4bfd990e86"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q38_0011_0020.md",
+          "sha256": "58b3ae1a6f51ef701be2f6819ea0f35abc0dacfdae402a7a7ac6786e3e393041"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q38_0021_0030.md",
+          "sha256": "341e0c5f96735948a7236daa4443af2fb51aed875dd4002fff88eea91ebb01d7"
+        },
+        {
+          "path": "doc/three_loop_master_coefficients/Q38_0031_0036.md",
+          "sha256": "84e8bcfc2396228e7ef473e115fd4e9bc6d389f5fc32b9a68883dc44782242ae"
         }
       ]
     },
